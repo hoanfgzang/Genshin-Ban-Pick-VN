@@ -28,3 +28,7 @@ def not_found(code: str, message: str) -> AppError:
 
 def conflict(code: str, message: str) -> AppError:
     return AppError(status.HTTP_409_CONFLICT, code, message)
+
+
+def too_many_requests(code: str, message: str) -> AppError:
+    return AppError(status.HTTP_429_TOO_MANY_REQUESTS, code, message)

@@ -25,6 +25,7 @@ Ngôn ngữ giao diện & thông báo lỗi: **tiếng Việt**. Mã nguồn, t�
 | Chọn vũ khí + tinh luyện, nhập 3 ải, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `MatchScoringPhase.tsx` |
 | Nhà Lữ Hành chọn nguyên tố | ✅ Xong (commit gần nhất) | `services/traveler.py`, `TravelerElementDialog.tsx` |
 | Danh sách trận gần đây (20) | ✅ Xong (trong Lobby) | `GET /api/me/matches`, `LobbyPage.tsx` |
+| Góp ý & Cải tiến hệ thống (`/feedback`) | ✅ Xong | `routers/feedbacks.py`, `features/feedback/`, `pages/FeedbackPage.tsx` |
 | Tinh chỉnh UI bảng draft | 🔧 Đang làm (theo git log) | `features/match/DraftSlotsBoard.tsx`, `DualRosterGrid.tsx` |
 | Hồ sơ công khai / xem kho người khác | ❌ Chưa có | — |
 | Thống kê tỷ lệ thắng, thành tích tổng hợp | ❌ Chưa có (mới có dữ liệu thô trong `matches.state_json`) | — |
@@ -73,9 +74,9 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 | Role | Làm được |
 |---|---|
 | Guest | xem Bộ luật, xem trận (khán giả), lưu kho trên trình duyệt |
-| Player | + kho nhân vật trên server, tạo/tham gia trận |
+| Player | + kho nhân vật trên server, tạo/tham gia trận, gửi góp ý (`/feedback`) |
 | Admin | + CRUD bộ luật |
-| Super admin | + đổi role người dùng (`/admin/users`, hoặc CLI `set_role` + `ADMIN_SECRET_KEY`) |
+| Super admin | + đổi role người dùng (`/admin/users`, hoặc CLI `set_role` + `ADMIN_SECRET_KEY`), xem & quản lý toàn bộ góp ý người dùng (`/feedback`) |
 
 ## 6. Dữ liệu game
 
@@ -88,4 +89,4 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 - Backend (Python) là **nguồn quyết định** kết quả trận; frontend không được là nơi tin cậy duy nhất.
 - Mọi chuỗi hiển thị cho người dùng: tiếng Việt, giọng văn nhất quán với chuỗi sẵn có.
 
-_Cập nhật lần cuối: 2026-11-28 (cập nhật mốc thời gian ải sang 10:00)._
+_Cập nhật lần cuối: 2026-11-29 (thêm trang Góp ý `/feedback`)._

@@ -89,6 +89,13 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** cho phép nhập thời gian phòng từ `00:00` đến `10:00`; các trận cũ đã lưu sẵn `chamberDiffs`/`finalScore` trong `state_json` không bị ảnh hưởng.
 - **Bằng chứng / liên kết:** `app/services/cost_engine.py`, `app/schemas/match.py`, `app/schemas/ruleset.py`, `web/src/domain/cost.ts`, `web/src/features/match/MatchScoringPhase.tsx`
 
+### ADR-016: Trang Góp ý (`/feedback`) lưu bảng `feedbacks` SQLite, bảo mật chỉ Chủ hệ thống xem được, cooldown 60s
+- 2026-11-29 · Accepted · Decided (chủ dự án yêu cầu và chốt phân quyền Root Admin)
+- **Bối cảnh:** cần kênh để người dùng đã đăng ký tài khoản UID Genshin gửi đóng góp, gợi ý cải tiến hệ thống về máy chủ, đồng thời đảm bảo mọi nội dung feedback chỉ Chủ hệ thống (Root Admin / `SEED_ADMIN_UID`) mới có quyền xem và xử lý (Admin giải đấu thường không có quyền quản lý feedback).
+- **Quyết định:** thêm bảng `feedbacks` (`id`, `user_id`, `user_uid`, `user_display_name`, `title`, `content`, `status` ∈ `new | read | acknowledged`, `created_at`, `updated_at`) được khởi tạo qua `Base.metadata.create_all`; router `/api/feedbacks` cho phép `POST` với `get_current_user` (chỉ trả `{id, createdAt}` và kiểm tra cooldown 60 giây dựa trên `MAX(created_at)` theo `user_id`), còn `GET / PATCH / DELETE` đều bắt buộc `require_super_admin` (`user.role == "admin" and user.uid == SEED_ADMIN_UID`). Phía frontend thêm route `/feedback`, biểu mẫu `Tiêu đề ngắn + Nội dung chi tiết` cho mọi tài khoản đã đăng ký (`Player`, `Admin` thường) và chỉ mở bảng quản trị khi `user.isSuperAdmin === true`.
+- **Hệ quả / đánh đổi:** tương thích ngược hoàn toàn với `gbp.db` sẵn có (bảng mới độc lập); người dùng Khách (`isGuest`), `Player` và cả `Admin` thường đều không thể đọc bất kỳ feedback nào từ server; cooldown dựa trên DB giữ hiệu lực qua restart mà không cần bộ nhớ tạm.
+- **Bằng chứng / liên kết:** `app/core/deps.py`, `app/models/feedback.py`, `app/schemas/feedback.py`, `app/routers/feedbacks.py`, `web/src/features/feedback/`, `web/src/pages/FeedbackPage.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -104,4 +111,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-11-28 (thêm ADR-015 mốc 10:00 mỗi phòng)._
+_Cập nhật lần cuối: 2026-11-29 (thêm ADR-016 trang Góp ý `/feedback`)._

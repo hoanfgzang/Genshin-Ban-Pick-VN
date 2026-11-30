@@ -13,6 +13,7 @@ function renderShell(initialEntries: string[] = ['/']) {
           <Route path="/profile" element={<div>Profile Content</div>} />
           <Route path="/rules" element={<div>Rules Content</div>} />
           <Route path="/lobby" element={<div>Lobby Content</div>} />
+          <Route path="/feedback" element={<div>Feedback Content</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -38,6 +39,7 @@ describe('components/layout/AppShell', () => {
     expect(within(drawerNav).getByRole('link', { name: 'Kho nhân vật' })).toBeInTheDocument()
     expect(within(drawerNav).getByRole('link', { name: 'Bộ luật' })).toBeInTheDocument()
     expect(within(drawerNav).getByRole('link', { name: 'Tạo trận' })).toBeInTheDocument()
+    expect(within(drawerNav).getByRole('link', { name: 'Góp ý' })).toBeInTheDocument()
 
     await user.click(within(drawerNav).getByRole('link', { name: 'Bộ luật' }))
 

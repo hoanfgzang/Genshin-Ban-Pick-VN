@@ -13,8 +13,8 @@ from .core.config import get_settings
 from .core.database import Base, async_session_maker, engine
 from .core.errors import AppError
 from .core.security import hash_password
-from .models import Match, RuleSet, User, UserCharacter  # noqa: F401
-from .routers import admin_users, auth, catalog, inventory, matches, rulesets, ws_match
+from .models import Feedback, Match, RuleSet, User, UserCharacter  # noqa: F401
+from .routers import admin_users, auth, catalog, feedbacks, inventory, matches, rulesets, ws_match
 from .schemas.ruleset import default_ruleset_config
 from .services.room_manager import room_manager
 
@@ -120,6 +120,7 @@ def create_app(
     application.include_router(inventory.router)
     application.include_router(rulesets.router)
     application.include_router(admin_users.router)
+    application.include_router(feedbacks.router)
     application.include_router(matches.router)
     application.include_router(ws_match.router)
 

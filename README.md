@@ -18,6 +18,9 @@
   - Tạo phòng theo bộ luật, mời đối thủ qua link/mã 6 ký tự, chọn bên **Xanh Dương (Trái)** hoặc **Đỏ (Phải)**.
   - Tự động gắn cung mệnh & level từ kho khi Pick nhân vật; cho phép điền **Vũ khí (`R1–R5`)** ngay cạnh nhân vật lúc đang Pick hoặc trong khoảng thời gian trống sau khi Ban/Pick xong.
   - Nhập thời gian hoàn thành 3 ải (`Phút : Giây`), hệ thống lấy `10:00 − thời gian nhập` ở mỗi ải cộng vào điểm Cost — **bên có tổng điểm thấp nhất thắng**.
+- **Đóng góp & Góp ý (`/feedback`)**:
+  - Người dùng đã đăng ký tài khoản UID Genshin (`Player` / `Admin`) gửi đề xuất cải tiến hoặc báo lỗi về máy chủ (có giới hạn chờ 60 giây chống spam).
+  - Toàn bộ feedback được bảo mật trên server và **chỉ Chủ hệ thống (Admin gốc)** mới có quyền xem, tìm kiếm, đánh dấu trạng thái (`Mới` / `Đã xem` / `Đã ghi nhận`) hoặc xóa.
 
 ## Cài đặt & chạy local
 

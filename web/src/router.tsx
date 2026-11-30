@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { AdminUsersPage } from '@/pages/AdminUsersPage'
+import { FeedbackPage } from '@/pages/FeedbackPage'
 import { HomePage } from '@/pages/HomePage'
 import { LobbyPage } from '@/pages/LobbyPage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -19,6 +20,7 @@ export const routes = [
       { index: true, element: <HomePage /> },
       { path: 'rules', element: <RulesPage /> },
       { path: 'lobby', element: <LobbyPage /> },
+      { path: 'feedback', element: <FeedbackPage /> },
       { path: 'match/:code', element: <MatchPage /> },
       { path: 'admin/users', element: <AdminUsersPage /> },
       {

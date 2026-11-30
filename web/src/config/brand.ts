@@ -2,6 +2,6 @@
 export const BRAND = {
   name: 'Genshin Ban/Pick VN',
   shortName: 'GBP VN',
-  tagline: 'Ban/Pick nhân vật Genshin Impact — cân bằng, realtime, nhiều bộ luật',
+  tagline: 'Ban/Pick nhân vật Genshin Impact — cân bằng, nhiều bộ luật',
   logo: '/logo-placeholder.svg',
 } as const

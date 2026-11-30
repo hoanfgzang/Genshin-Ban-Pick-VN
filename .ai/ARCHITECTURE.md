@@ -43,10 +43,10 @@ Phân lớp: **router (mỏng) → service (nghiệp vụ) → model (ORM)**; `s
 | `main.py` | `create_app(db_engine, session_factory)`; lifespan; CORS; handler lỗi; seed admin + ruleset mặc định | Tests tiêm engine tạm — giữ chữ ký này |
 | `core/config.py` | `Settings` (pydantic-settings, `app/.env`), `ROOT_DIR/APP_DIR/DATA_DIR/WEB_DATA_DIR` | `get_settings()` có `lru_cache` |
 | `core/database.py` | `Base`, `create_engine_and_session`, `get_db` | async SQLAlchemy |
-| `core/deps.py` | `get_optional_user`, `get_current_user`, `require_admin`, `require_super_admin_or_secret` | Role đọc từ DB |
+| `core/deps.py` | `get_optional_user`, `get_current_user`, `require_admin`, `require_super_admin`, `require_super_admin_or_secret` | Role đọc từ DB |
 | `core/errors.py` | `AppError` + helper `unauthorized/forbidden/bad_request/not_found/conflict` | Dùng helper này, không tự `HTTPException` |
 | `core/security.py` | PBKDF2 hash, JWT encode/decode | |
-| `models/` | `User`, `UserCharacter`, `RuleSet`, `Match` | Match giữ `state_json` + `ruleset_snapshot` |
+| `models/` | `User`, `UserCharacter`, `RuleSet`, `Match`, `Feedback` | Match giữ `state_json` + `ruleset_snapshot` |
 | `schemas/` | `CamelModel` (alias camelCase, `populate_by_name`) | Thêm field = đổi hợp đồng với `web/src/services/types.ts` |
 | `services/draft_engine.py` | **Toàn bộ luật trận**, hàm thuần `MatchState → MatchState` | 1521 dòng — vùng nhạy cảm |
 | `services/room_manager.py` | Singleton `room_manager`: kết nối WS, khóa theo phòng, timer, lưu DB, broadcast | Trạng thái in-memory, 1 process |
@@ -90,13 +90,13 @@ sequenceDiagram
 | Lớp | Thư mục | Quy tắc phụ thuộc |
 |---|---|---|
 | Trang | `pages/` | ghép feature; không chứa logic nghiệp vụ lớn |
-| Tính năng | `features/{auth,inventory,match,rules}` | UI + store + logic riêng của tính năng |
+| Tính năng | `features/{auth,feedback,inventory,match,rules}` | UI + store + logic riêng của tính năng |
 | UI nền | `components/ui`, `components/layout` | không import từ `features/` |
 | Domain | `domain/` | **TS thuần**: không import React/DOM/`services` |
 | Services | `services/` | `types.ts` (interface + DTO) → `http/*` hoặc `mock/*`; chỉ `services/` gọi `fetch` |
 | Hạ tầng | `lib/` (`cn`, `storage`), `config/brand.ts` | |
 
-- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`.
+- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`.
 - **Auth:** `authStore` (zustand) gọi `authService`. Token: `localStorage`/`sessionStorage` + cookie httpOnly; request gửi Bearer + `credentials: 'include'`.
 - **Match:** `useMatchSocket(code)` tải state qua REST rồi mở WS, tự reconnect (1,5s), ping 25s; `sendAction(payload)` gửi `{action,...}`. `useCountdownSeconds(deadlineIso)` đếm ngược từ `turnDeadlineAt`.
 - **Mock:** `VITE_API_MODE=mock` → chỉ `auth` + `inventory` dùng localStorage. Các service còn lại luôn HTTP.
@@ -120,6 +120,7 @@ sequenceDiagram
 | `user_characters` | PK `(user_id, character_slug)`; CHECK C 0..6, level ∈ 90/95/100 | `PUT inventory` xóa-rồi-chèn |
 | `rulesets` | `id` UUID | `config_json`; luôn còn ≥1 bộ; đúng 1 default (xử lý trong router) |
 | `matches` | `id` UUID, `code` unique | `state_json` (toàn bộ `MatchState`), `ruleset_snapshot`, `host/blue/red_user_id` (không FK) |
+| `feedbacks` | `id` UUID, `user_id` indexed | `title`, `content`, `status` ∈ `new/read/acknowledged`; cooldown 60s theo `created_at` |
 
 - Bảng tạo bằng `create_all`; **không migration**. Đổi cột = DB cũ không tự cập nhật (ADR-004, Open-01).
 - Thay đổi shape của `state_json`/`config_json` phải **đọc được dữ liệu cũ** (Pydantic default / `model_validator(mode="before")`).
@@ -152,4 +153,4 @@ sequenceDiagram
 
 Một tiến trình; không migration; không CI; token WS ở query string; không rate-limit; JWT không thu hồi. Danh sách đầy đủ: `../docs/PROJECT_ANALYSIS.md` §13. Chỉ xử lý khi có task riêng được duyệt.
 
-_Cập nhật lần cuối: 2026-11-28 (thiết lập ban đầu)._
+_Cập nhật lần cuối: 2026-11-29 (thêm bảng `feedbacks` và route `/feedback`)._

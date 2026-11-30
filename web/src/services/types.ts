@@ -253,3 +253,34 @@ export interface AdminUserService {
   updateRole(userId: string, role: ManagedRole, adminSecret?: string): Promise<AdminUserItem>
   updateRoleByUid(uid: string, role: ManagedRole, adminSecret?: string): Promise<AdminUserItem>
 }
+
+export type FeedbackStatus = 'new' | 'read' | 'acknowledged'
+
+export interface CreateFeedbackInput {
+  title: string
+  content: string
+}
+
+export interface FeedbackSubmitted {
+  id: string
+  createdAt: string
+}
+
+export interface FeedbackAdminItem {
+  id: string
+  userId: string
+  uid: string
+  displayName: string
+  title: string
+  content: string
+  status: FeedbackStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FeedbackService {
+  submit(input: CreateFeedbackInput): Promise<FeedbackSubmitted>
+  list(params?: { q?: string; status?: FeedbackStatus | 'all' }): Promise<FeedbackAdminItem[]>
+  updateStatus(id: string, status: FeedbackStatus): Promise<FeedbackAdminItem>
+  remove(id: string): Promise<void>
+}

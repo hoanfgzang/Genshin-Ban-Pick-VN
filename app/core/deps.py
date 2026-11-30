@@ -55,6 +55,13 @@ async def require_admin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+async def require_super_admin(user: User = Depends(get_current_user)) -> User:
+    settings = get_settings()
+    if user.role != "admin" or user.uid != settings.SEED_ADMIN_UID:
+        raise forbidden("Chỉ Chủ hệ thống (Super Admin) mới có quyền thực hiện thao tác này.")
+    return user
+
+
 async def require_super_admin_or_secret(
     x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
     user: User | None = Depends(get_optional_user),

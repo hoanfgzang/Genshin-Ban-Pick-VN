@@ -16,6 +16,7 @@ const NAV: NavItem[] = [
   { to: '/profile', label: 'Kho nhân vật' },
   { to: '/rules', label: 'Bộ luật' },
   { to: '/lobby', label: 'Tạo trận' },
+  { to: '/feedback', label: 'Góp ý' },
 ]
 
 export function AppShell() {
