@@ -7,10 +7,12 @@ import {
   calcCharacterCost,
   calcWeaponCost,
   calcWeaponRefinementSeconds,
+  findSignatureWeaponCustomCost,
   formatCost,
   formatSeconds,
   getCharacterCustomCosts,
-  getWeaponCustomCosts,
+  getOtherWeaponCustomCosts,
+  round2,
 } from '@/domain/cost'
 import type { CostRules } from '@/domain/ruleset'
 import { REFINEMENTS, type Refinement, type WeaponRarity } from '@/domain/weapon'
@@ -59,9 +61,11 @@ export function WeaponPickerModal({
 
   if (!character) return null
 
-  const charCustomList = getCharacterCustomCosts(character.slug, costRules)
+  const effectiveCharSlug = pick?.characterSlug ?? character.slug
+  const charConstellation = pick?.constellation ?? 0
+  const charCustomList = getCharacterCustomCosts(effectiveCharSlug, costRules)
   const baseCharCost = pick
-    ? calcCharacterCost(character.slug, pick.constellation, costRules, null)
+    ? calcCharacterCost(effectiveCharSlug, pick.constellation, costRules, null)
     : 0
 
   return (
@@ -172,11 +176,20 @@ export function WeaponPickerModal({
 
         <div className="grid max-h-[52dvh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:max-h-96 sm:grid-cols-2 lg:grid-cols-3">
           {candidates.map((w) => {
-            const cost = calcWeaponCost(w.slug, costRules)
-            const refSec = calcWeaponRefinementSeconds(w.slug, refinement, costRules)
-            const wCustomList = getWeaponCustomCosts(w.slug, costRules)
-            const isSelectedBase = initialWeaponSlug === w.slug && !pick?.weaponCustomCostId
+            const baseCost = calcWeaponCost(w.slug, costRules)
+            const sigRule = findSignatureWeaponCustomCost(w.slug, effectiveCharSlug, costRules)
+            const cost = sigRule
+              ? calcWeaponCost(w.slug, costRules, sigRule.id, charConstellation)
+              : baseCost
+            const refSec = sigRule
+              ? calcWeaponRefinementSeconds(w.slug, refinement, costRules, sigRule.id)
+              : calcWeaponRefinementSeconds(w.slug, refinement, costRules)
+            const wCustomList = sigRule ? [] : getOtherWeaponCustomCosts(w.slug, costRules)
+            const isSelectedMain = sigRule
+              ? initialWeaponSlug === w.slug && pick?.weaponCustomCostId === sigRule.id
+              : initialWeaponSlug === w.slug && !pick?.weaponCustomCostId
             const isSelectedAny = initialWeaponSlug === w.slug
+            const costChangedBySig = Boolean(sigRule && round2(cost) !== round2(baseCost))
 
             return (
               <div
@@ -185,46 +198,63 @@ export function WeaponPickerModal({
                   'flex flex-col overflow-hidden rounded-lg border transition',
                   isSelectedAny
                     ? 'border-gold bg-gold/10'
-                    : 'border-line bg-bg/50 hover:border-gold/60',
+                    : sigRule
+                      ? 'border-gold/55 bg-gold/5 hover:border-gold-strong'
+                      : 'border-line bg-bg/50 hover:border-gold/60',
                 )}
               >
                 <button
                   type="button"
                   onClick={() => {
-                    onSelect(w.slug, refinement, null)
+                    onSelect(w.slug, refinement, sigRule ? sigRule.id : null)
                     onClose()
                   }}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2.5 p-2 text-left transition hover:bg-panel-2',
-                    isSelectedBase && 'bg-gold/15',
+                    'flex cursor-pointer flex-col gap-1.5 p-2 text-left transition hover:bg-panel-2',
+                    isSelectedMain && 'bg-gold/15',
                   )}
                 >
-                  <div
-                    className={cn(
-                      'flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gradient-to-br p-0.5',
-                      w.rarity === 5 ? 'from-r5-from to-r5-to' : 'from-r4-from to-r4-to',
-                    )}
-                  >
-                    <img src={w.icon} alt="" className="size-full object-contain" loading="lazy" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-semibold text-text">{w.name}</div>
-                    <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                      <span className="text-muted">
-                        {w.rarity}★ · R{refinement}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <span className={cost > 0 ? 'font-bold text-gold-strong' : 'text-muted'}>
-                          +{formatCost(cost)} cost
+                  <div className="flex w-full items-center gap-2.5">
+                    <div
+                      className={cn(
+                        'flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gradient-to-br p-0.5',
+                        w.rarity === 5 ? 'from-r5-from to-r5-to' : 'from-r4-from to-r4-to',
+                      )}
+                    >
+                      <img src={w.icon} alt="" className="size-full object-contain" loading="lazy" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-semibold text-text">{w.name}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                        <span className="text-muted">
+                          {w.rarity}★ · R{refinement}
                         </span>
-                        {refSec > 0 && (
-                          <span className="rounded bg-pyro/20 px-1 font-bold text-pyro">
-                            +{formatSeconds(refSec)}
+                        <div className="flex items-center gap-1">
+                          {costChangedBySig && (
+                            <span className="font-mono text-[10px] text-muted line-through">
+                              {formatCost(baseCost)}
+                            </span>
+                          )}
+                          <span className={cost > 0 ? 'font-bold text-gold-strong' : 'text-muted'}>
+                            +{formatCost(cost)} cost
                           </span>
-                        )}
+                          {refSec > 0 && (
+                            <span className="rounded bg-pyro/20 px-1 font-bold text-pyro">
+                              +{formatSeconds(refSec)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
+                  {sigRule && (
+                    <div className="flex w-full items-center gap-1.5 rounded border border-gold/40 bg-gold/10 px-1.5 py-0.5 text-[10px]">
+                      <span className="shrink-0 rounded bg-gold px-1 font-black text-bg">
+                        Trấn · C{charConstellation}
+                      </span>
+                      <span className="truncate text-text">{sigRule.note}</span>
+                    </div>
+                  )}
                 </button>
 
                 {wCustomList.length > 0 && (

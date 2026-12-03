@@ -102,11 +102,16 @@ export interface CharacterCustomCost {
   note: string
 }
 
+export type WeaponCustomCostMode = 'other' | 'signature'
+
 export interface WeaponCustomCost {
   id: string
+  mode?: WeaponCustomCostMode
   cost: number
   refinementSeconds: number[]
   note: string
+  characterSlug?: string | null
+  constellationCosts?: number[] | null
 }
 
 export interface CostRules {

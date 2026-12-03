@@ -96,6 +96,13 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** tương thích ngược hoàn toàn với `gbp.db` sẵn có (bảng mới độc lập); người dùng Khách (`isGuest`), `Player` và cả `Admin` thường đều không thể đọc bất kỳ feedback nào từ server; cooldown dựa trên DB giữ hiệu lực qua restart mà không cần bộ nhớ tạm.
 - **Bằng chứng / liên kết:** `app/core/deps.py`, `app/models/feedback.py`, `app/schemas/feedback.py`, `app/routers/feedbacks.py`, `web/src/features/feedback/`, `web/src/pages/FeedbackPage.tsx`
 
+### ADR-017: Mở rộng Custom Cost vũ khí hỗ trợ luật Tự động theo Vũ khí Trấn (`mode: "signature"`) & cung mệnh C0–C6
+- 2026-12-03 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2)
+- **Bối cảnh:** nhiều bộ luật giải đấu cần tăng cost cuối của một vũ khí khi được trang bị cho nhân vật sở hữu trấn ở một mốc cung mệnh nhất định trở đi (hoặc khác nhau theo từng cung mệnh C0–C6), ví dụ Crimson Moon's Semblance gốc `0.5` cost tăng thành `1` cost khi Arlecchino từ `C1` trở đi cầm, nhưng người chơi có thể quên chọn hoặc chọn nhầm mức Custom Cost thủ công.
+- **Quyết định:** mở rộng `WeaponCustomCost` (tương thích ngược mặc định `mode="other"`) thêm `mode: Literal["other", "signature"]`, `character_slug: str | None`, và `constellation_costs: list[float] | None` (7 giá trị cost cuối cho `C0–C6`, làm nguồn sự thật duy nhất). Khi `mode == "signature"`: bắt buộc chọn nhân vật cùng loại vũ khí (không trùng nhân vật trên cùng vũ khí, không dùng slug giới tính Nhà Lữ Hành), tự sinh ghi chú `"Trấn <Tên nhân vật>"` nếu để trống (vẫn sửa thêm được), vẫn giữ mảng `refinement_seconds` 5 phần tử (`R1–R5`). Trong trận đấu (`draft_engine.set_pick_weapon` & `WeaponPickerModal`), khi nhân vật khớp luật Trấn của vũ khí, server **tự động khóa** vào luật Trấn (từ chối `SIGNATURE_CUSTOM_COST_LOCKED` nếu cố truyền ID `"other"`), ẩn các mục `"other"` trên giao diện chọn vũ khí, và luôn gắn nhãn/ghi chú `Trấn` cho mọi cung mệnh (kể cả `C0` giữ nguyên cost gốc). Đồng thời mở rộng CSV bảng Cost Vũ khí thêm các cột `characterSlug,c0..c6` với `type="signature"` trong khi vẫn tương thích ngược với file CSV cũ.
+- **Hệ quả / đánh đổi:** không cần migration SQLite vì toàn bộ trường mới có giá trị mặc định trong `config_json`/`ruleset_snapshot`; giảm sai sót trọng tài khi tính cost vũ khí trấn; logic đồng bộ ở hai nơi (`cost_engine.py` ↔ `domain/cost.ts`) đi kèm test hai phía.
+- **Bằng chứng / liên kết:** `app/schemas/ruleset.py`, `app/services/cost_engine.py`, `app/services/draft_engine.py`, `web/src/domain/ruleset.ts`, `web/src/domain/cost.ts`, `web/src/features/rules/WeaponCostOverrides.tsx`, `web/src/features/rules/costCsv.ts`, `web/src/features/match/WeaponPickerModal.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -111,4 +118,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-11-29 (thêm ADR-016 trang Góp ý `/feedback`)._
+_Cập nhật lần cuối: 2026-12-03 (thêm ADR-017 Custom Cost vũ khí trấn theo nhân vật & cung mệnh C0–C6)._

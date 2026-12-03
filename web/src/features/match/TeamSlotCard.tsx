@@ -1,7 +1,13 @@
 import type { DragEvent } from 'react'
 import { ElementIcon } from '@/components/ui/ElementIcon'
 import type { Element } from '@/domain/character'
-import { formatCost, formatSeconds, getCharacterCustomCosts } from '@/domain/cost'
+import {
+  formatCost,
+  formatSeconds,
+  getCharacterCustomCosts,
+  getWeaponCustomCostMode,
+  getWeaponCustomCosts,
+} from '@/domain/cost'
 import type { CostRules } from '@/domain/ruleset'
 import { resolveCharacterForOwned } from '@/domain/traveler'
 import { getWeapon } from '@/domain/weapons'
@@ -59,6 +65,15 @@ export function TeamSlotCard({
     : false
   const hasCharCustomActive = Boolean(pick.characterCustomCostNote)
   const hasWeaponCustomActive = Boolean(pick.weaponCustomCostNote)
+  const activeWeaponCustom =
+    costRules && pick.weaponSlug && pick.weaponCustomCostId
+      ? getWeaponCustomCosts(pick.weaponSlug, costRules).find(
+          (wc) => wc.id === pick.weaponCustomCostId,
+        )
+      : undefined
+  const isWeaponSignatureActive = Boolean(
+    activeWeaponCustom && getWeaponCustomCostMode(activeWeaponCustom) === 'signature',
+  )
 
   const cardInner = (
     <>
@@ -212,7 +227,7 @@ export function TeamSlotCard({
         onClick={onClickWeapon}
         title={
           weapon
-            ? `${weapon.name} (R${pick.refinement} · +${formatCost(pick.weaponCost)} cost${weaponRefSec > 0 ? ` · +${formatSeconds(weaponRefSec)}` : ''}${hasWeaponCustomActive ? ` · ĐK VK: ${pick.weaponCustomCostNote}` : ''})`
+            ? `${weapon.name} (R${pick.refinement} · +${formatCost(pick.weaponCost)} cost${weaponRefSec > 0 ? ` · +${formatSeconds(weaponRefSec)}` : ''}${hasWeaponCustomActive ? ` · ${isWeaponSignatureActive ? 'Trấn' : 'ĐK VK'}: ${pick.weaponCustomCostNote}` : ''})`
             : canEditWeapon
               ? 'Mặc định: Vũ khí 4★ (0 cost) · Bấm để chọn vũ khí khác'
               : 'Vũ khí 4★ (Mặc định · 0 cost)'
@@ -247,8 +262,13 @@ export function TeamSlotCard({
                 </span>
               )}
               {hasWeaponCustomActive && (
-                <span className="absolute bottom-0.5 left-0.5 rounded bg-hydro/90 px-1 py-0.2 text-[8px] font-black text-bg">
-                  ĐK
+                <span
+                  className={cn(
+                    'absolute bottom-0.5 left-0.5 rounded px-1 py-0.2 text-[8px] font-black text-bg',
+                    isWeaponSignatureActive ? 'bg-gold-strong' : 'bg-hydro/90',
+                  )}
+                >
+                  {isWeaponSignatureActive ? 'Trấn' : 'ĐK'}
                 </span>
               )}
               {pick.weaponCost > 0 && (

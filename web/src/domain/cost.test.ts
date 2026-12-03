@@ -6,7 +6,9 @@ import {
   calcWeaponCost,
   calcWeaponRefinementSeconds,
   findActiveCostMilestone,
+  findSignatureWeaponCustomCost,
   formatCostMilestoneSummary,
+  getOtherWeaponCustomCosts,
 } from './cost'
 import { createDefaultRuleSetConfig } from './ruleset'
 import { getWeapon, WEAPONS_LIST } from './weapons'
@@ -120,6 +122,47 @@ describe('domain/cost', () => {
     expect(calcWeaponCost('favonius-warbow', withCustom, 'wc-1')).toBe(0.5)
     expect(calcWeaponRefinementSeconds('favonius-warbow', 4, withCustom)).toBe(0)
     expect(calcWeaponRefinementSeconds('favonius-warbow', 4, withCustom, 'wc-1')).toBe(6)
+  })
+
+  it('tính chính xác Custom Cost vũ khí trấn theo cung mệnh C0–C6', () => {
+    const { costRules } = createDefaultRuleSetConfig()
+    const withSig = {
+      ...costRules,
+      weaponCostOverrides: { 'crimson-moon-s-semblance': 0.5 },
+      weaponCustomCosts: {
+        'crimson-moon-s-semblance': [
+          {
+            id: 'wc-sig',
+            mode: 'signature' as const,
+            cost: 0.5,
+            refinementSeconds: [0, 5, 10, 15, 20],
+            note: 'Trấn Arlecchino',
+            characterSlug: 'arlecchino',
+            constellationCosts: [0.5, 1, 1, 1.5, 1.5, 2, 2.5],
+          },
+          {
+            id: 'wc-other',
+            mode: 'other' as const,
+            cost: 0.25,
+            refinementSeconds: [0, 0, 0, 0, 0],
+            note: 'Điều kiện khác',
+          },
+        ],
+      },
+    }
+
+    const sig = findSignatureWeaponCustomCost('crimson-moon-s-semblance', 'arlecchino', withSig)
+    expect(sig?.id).toBe('wc-sig')
+    expect(findSignatureWeaponCustomCost('crimson-moon-s-semblance', 'hu-tao', withSig)).toBeUndefined()
+    expect(getOtherWeaponCustomCosts('crimson-moon-s-semblance', withSig).map((x) => x.id)).toEqual([
+      'wc-other',
+    ])
+
+    expect(calcWeaponCost('crimson-moon-s-semblance', withSig)).toBe(0.5)
+    expect(calcWeaponCost('crimson-moon-s-semblance', withSig, 'wc-sig', 0)).toBe(0.5)
+    expect(calcWeaponCost('crimson-moon-s-semblance', withSig, 'wc-sig', 1)).toBe(1)
+    expect(calcWeaponCost('crimson-moon-s-semblance', withSig, 'wc-sig', 3)).toBe(1.5)
+    expect(calcWeaponCost('crimson-moon-s-semblance', withSig, 'wc-sig', 6)).toBe(2.5)
   })
 
   it('xác định mốc cost hiện tại và tóm tắt mốc chính xác', () => {

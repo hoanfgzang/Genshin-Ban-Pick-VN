@@ -3,7 +3,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { Chip } from '@/components/ui/Chip'
 import { ElementIcon } from '@/components/ui/ElementIcon'
 import { ELEMENT_LABEL, WEAPON_LABEL, type Rarity, type WeaponType, WEAPONS } from '@/domain/character'
-import { COST_CHARACTERS } from '@/domain/characters'
+import { COST_CHARACTER_BY_SLUG, COST_CHARACTERS } from '@/domain/characters'
 import { isTravelerElementSlug } from '@/domain/traveler'
 import {
   calcCharacterCost,
@@ -12,6 +12,8 @@ import {
   calcWeaponRefinementSeconds,
   formatCost,
   formatSeconds,
+  getWeaponCustomCostMode,
+  round2,
 } from '@/domain/cost'
 import {
   getStepBaseSeconds,
@@ -609,38 +611,99 @@ export function RuleSetViewer({ ruleset }: Props) {
                             )
                           })}
                         </tr>
-                        {customList.map((wc) => (
-                          <tr key={`${w.slug}-${wc.id}`} className="bg-hydro/5 text-xs">
-                            <td className="py-1.5 pr-3 pl-9">
-                              <span className="mr-1.5 rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
-                                Điều kiện
-                              </span>
-                              <span className="text-text">{wc.note}</span>
-                            </td>
-                            <td
-                              className={cn(
-                                'px-2 py-1.5 text-center font-mono',
-                                wc.cost > 0 ? 'font-semibold text-hydro' : 'text-muted/60',
-                              )}
+                        {customList.map((wc) => {
+                          const isSig = getWeaponCustomCostMode(wc) === 'signature'
+                          const sigChar =
+                            isSig && wc.characterSlug
+                              ? COST_CHARACTER_BY_SLUG.get(wc.characterSlug)
+                              : undefined
+                          const sigCosts =
+                            isSig && wc.constellationCosts && wc.constellationCosts.length === 7
+                              ? wc.constellationCosts
+                              : null
+                          const sigMin = sigCosts ? Math.min(...sigCosts) : wc.cost
+                          const sigMax = sigCosts ? Math.max(...sigCosts) : wc.cost
+                          const sigRangeLabel =
+                            round2(sigMin) === round2(sigMax)
+                              ? formatCost(sigMin)
+                              : `${formatCost(sigMin)}–${formatCost(sigMax)}`
+
+                          return (
+                            <tr
+                              key={`${w.slug}-${wc.id}`}
+                              className={cn('text-xs', isSig ? 'bg-gold/8' : 'bg-hydro/5')}
                             >
-                              {formatCost(wc.cost)}
-                            </td>
-                            {REFINEMENTS.map((r, rIdx) => {
-                              const val = wc.refinementSeconds[rIdx] ?? 0
-                              return (
-                                <td
-                                  key={r}
-                                  className={cn(
-                                    'px-2 py-1.5 text-center font-mono',
-                                    val > 0 ? 'font-semibold text-pyro' : 'text-muted/60',
-                                  )}
-                                >
-                                  {val > 0 ? `+${formatSeconds(val)}` : '0s'}
-                                </td>
-                              )
-                            })}
-                          </tr>
-                        ))}
+                              <td className="py-1.5 pr-3 pl-9">
+                                {isSig ? (
+                                  <div className="flex flex-col gap-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="rounded bg-gold/25 px-1.5 py-0.5 text-[10px] font-bold text-gold-strong">
+                                        Trấn · {sigChar?.name ?? wc.characterSlug}
+                                      </span>
+                                      <span className="text-text">{wc.note}</span>
+                                    </div>
+                                    {sigCosts && (
+                                      <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                                        {CONSTELLATIONS.map((cLvl) => {
+                                          const val = sigCosts[cLvl] ?? 0
+                                          const changed = round2(val) !== round2(baseCost)
+                                          return (
+                                            <span
+                                              key={cLvl}
+                                              className={cn(
+                                                'rounded border px-1.5 py-0.5',
+                                                changed
+                                                  ? 'border-gold/50 bg-gold/15 font-bold text-gold-strong'
+                                                  : 'border-line/70 bg-bg/50 text-muted',
+                                              )}
+                                            >
+                                              C{cLvl}: {formatCost(val)}
+                                            </span>
+                                          )
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <>
+                                    <span className="mr-1.5 rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
+                                      Điều kiện
+                                    </span>
+                                    <span className="text-text">{wc.note}</span>
+                                  </>
+                                )}
+                              </td>
+                              <td
+                                className={cn(
+                                  'px-2 py-1.5 text-center font-mono',
+                                  isSig
+                                    ? sigMax > 0
+                                      ? 'font-semibold text-gold-strong'
+                                      : 'text-muted/60'
+                                    : wc.cost > 0
+                                      ? 'font-semibold text-hydro'
+                                      : 'text-muted/60',
+                                )}
+                              >
+                                {isSig ? sigRangeLabel : formatCost(wc.cost)}
+                              </td>
+                              {REFINEMENTS.map((r, rIdx) => {
+                                const val = wc.refinementSeconds[rIdx] ?? 0
+                                return (
+                                  <td
+                                    key={r}
+                                    className={cn(
+                                      'px-2 py-1.5 text-center font-mono',
+                                      val > 0 ? 'font-semibold text-pyro' : 'text-muted/60',
+                                    )}
+                                  >
+                                    {val > 0 ? `+${formatSeconds(val)}` : '0s'}
+                                  </td>
+                                )
+                              })}
+                            </tr>
+                          )
+                        })}
                       </Fragment>
                     )
                   })}

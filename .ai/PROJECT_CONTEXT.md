@@ -19,7 +19,7 @@ Ngôn ngữ giao diện & thông báo lỗi: **tiếng Việt**. Mã nguồn, t�
 | Chế độ Khách (kho cục bộ, xem trận) | ✅ Xong | `web/src/services/mock/`, `authStore` |
 | Phân quyền Player / Admin / Super admin | ✅ Xong | `app/core/deps.py`, `routers/admin_users.py`, `pages/AdminUsersPage.tsx` |
 | Kho nhân vật cá nhân (C0–C6, Lv 90/95/100) | ✅ Xong | `routers/inventory.py`, `features/inventory/`, `pages/ProfilePage.tsx` |
-| Bộ luật & Cost (CRUD, CSV, custom cost, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
+| Bộ luật & Cost (CRUD, CSV, custom cost & vũ khí trấn C0–C6, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
 | Phòng đấu 1v1 realtime, BO1/BO3 | ✅ Xong | `services/draft_engine.py`, `room_manager.py`, `features/match/` |
 | Timer lượt, reserve time, overtime/forfeit, undo | ✅ Xong | `draft_engine.py`, `room_manager.py` |
 | Chọn vũ khí + tinh luyện, nhập 3 ải, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `MatchScoringPhase.tsx` |
@@ -89,4 +89,4 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 - Backend (Python) là **nguồn quyết định** kết quả trận; frontend không được là nơi tin cậy duy nhất.
 - Mọi chuỗi hiển thị cho người dùng: tiếng Việt, giọng văn nhất quán với chuỗi sẵn có.
 
-_Cập nhật lần cuối: 2026-11-29 (thêm trang Góp ý `/feedback`)._
+_Cập nhật lần cuối: 2026-12-03 (cập nhật Custom Cost vũ khí trấn theo nhân vật & cung mệnh C0–C6)._

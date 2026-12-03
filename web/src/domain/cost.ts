@@ -1,5 +1,11 @@
 import { getCharacter } from './characters'
-import type { CharacterCustomCost, CostMilestone, CostRules, WeaponCustomCost } from './ruleset'
+import type {
+  CharacterCustomCost,
+  CostMilestone,
+  CostRules,
+  WeaponCustomCost,
+  WeaponCustomCostMode,
+} from './ruleset'
 import { isTravelerElementSlug, TRAVELER_GENDER_SLUGS } from './traveler'
 import { getWeapon } from './weapons'
 
@@ -13,12 +19,36 @@ export function getCharacterCustomCosts(slug: string, costRules: CostRules): Cha
   return costRules.characterCustomCosts?.[slug] ?? []
 }
 
+export function getWeaponCustomCostMode(item: WeaponCustomCost): WeaponCustomCostMode {
+  return item.mode === 'signature' ? 'signature' : 'other'
+}
+
 export function getWeaponCustomCosts(
   slug: string | null | undefined,
   costRules: CostRules,
 ): WeaponCustomCost[] {
   if (!slug) return []
   return costRules.weaponCustomCosts?.[slug] ?? []
+}
+
+export function findSignatureWeaponCustomCost(
+  weaponSlug: string | null | undefined,
+  characterSlug: string | null | undefined,
+  costRules: CostRules,
+): WeaponCustomCost | undefined {
+  if (!weaponSlug || !characterSlug) return undefined
+  return getWeaponCustomCosts(weaponSlug, costRules).find(
+    (item) => getWeaponCustomCostMode(item) === 'signature' && item.characterSlug === characterSlug,
+  )
+}
+
+export function getOtherWeaponCustomCosts(
+  weaponSlug: string | null | undefined,
+  costRules: CostRules,
+): WeaponCustomCost[] {
+  return getWeaponCustomCosts(weaponSlug, costRules).filter(
+    (item) => getWeaponCustomCostMode(item) === 'other',
+  )
 }
 
 export function calcCharacterCost(
@@ -56,11 +86,20 @@ export function calcWeaponCost(
   slug: string | null | undefined,
   costRules: CostRules,
   customCostId?: string | null,
+  constellation = 0,
 ): number {
   if (!slug) return 0
   if (customCostId) {
     const custom = getWeaponCustomCosts(slug, costRules).find((item) => item.id === customCostId)
     if (custom) {
+      if (
+        getWeaponCustomCostMode(custom) === 'signature' &&
+        custom.constellationCosts &&
+        custom.constellationCosts.length === 7
+      ) {
+        const c = Math.max(0, Math.min(6, Math.trunc(constellation)))
+        return round2(custom.constellationCosts[c] ?? 0)
+      }
       return round2(custom.cost ?? 0)
     }
   }

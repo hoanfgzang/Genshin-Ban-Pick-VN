@@ -11,6 +11,7 @@ from app.services.cost_engine import (
     calc_cost_penalty_seconds,
     calc_weapon_cost,
     calc_weapon_refinement_seconds,
+    find_signature_weapon_custom_cost,
 )
 
 
@@ -198,3 +199,100 @@ def test_custom_cost_rules_and_calculations() -> None:
     assert calc_weapon_refinement_seconds("favonius-warbow", 5, rules) == 0.0
     assert calc_weapon_refinement_seconds("favonius-warbow", 5, rules, "wc-1") == 8.0
     assert calc_weapon_refinement_seconds("favonius-warbow", 5, rules, "unknown-id") == 0.0
+
+
+def test_signature_weapon_custom_cost_validation_and_calculation() -> None:
+    # Luật Trấn: tự sinh ghi chú nếu để trống, đọc mảng 7 mức C0–C6
+    sig = WeaponCustomCost(
+        id="wc-sig",
+        mode="signature",
+        refinement_seconds=[0.0, 5.0, 10.0, 15.0, 20.0],
+        note="",
+        character_slug="arlecchino",
+        constellation_costs=[0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5],
+    )
+    assert sig.note == "Trấn Arlecchino"
+    assert sig.cost == 0.5
+
+    # Thiếu nhân vật trấn hoặc chọn slug giới tính Nhà Lữ Hành -> lỗi
+    with pytest.raises(ValidationError):
+        WeaponCustomCost(
+            id="wc-err",
+            mode="signature",
+            constellation_costs=[0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+        )
+    with pytest.raises(ValidationError):
+        WeaponCustomCost(
+            id="wc-err-trv",
+            mode="signature",
+            character_slug="traveler-boy",
+            constellation_costs=[0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+        )
+    # Sai loại vũ khí (Furina dùng Kiếm Đơn, không cầm Thương Crimson Moon's Semblance) -> lỗi
+    with pytest.raises(ValidationError):
+        CostRules(
+            weapon_custom_costs={
+                "crimson-moon-s-semblance": [
+                    WeaponCustomCost(
+                        id="wc-wrong-type",
+                        mode="signature",
+                        character_slug="furina",
+                        constellation_costs=[0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+                    )
+                ]
+            }
+        )
+    # Trùng nhân vật trấn trên cùng vũ khí -> lỗi
+    with pytest.raises(ValidationError):
+        CostRules(
+            weapon_custom_costs={
+                "crimson-moon-s-semblance": [
+                    WeaponCustomCost(
+                        id="wc-1",
+                        mode="signature",
+                        character_slug="arlecchino",
+                        constellation_costs=[0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+                    ),
+                    WeaponCustomCost(
+                        id="wc-2",
+                        mode="signature",
+                        character_slug="arlecchino",
+                        constellation_costs=[0.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5],
+                    ),
+                ]
+            }
+        )
+
+    # Tương thích ngược JSON cũ không có field mode/characterSlug/constellationCosts
+    legacy = CostRules.model_validate(
+        {
+            "weaponCustomCosts": {
+                "crimson-moon-s-semblance": [
+                    {
+                        "id": "wc-legacy",
+                        "cost": 1.5,
+                        "refinementSeconds": [0, 5, 10, 15, 20],
+                        "note": "Điều kiện cũ",
+                    }
+                ]
+            }
+        }
+    )
+    assert legacy.weapon_custom_costs["crimson-moon-s-semblance"][0].mode == "other"
+    assert legacy.weapon_custom_costs["crimson-moon-s-semblance"][0].character_slug is None
+
+    # Tính Cost cuối theo cung mệnh (VD: Arlecchino + Crimson Moon's Semblance gốc 0.5)
+    rules = CostRules(
+        weapon_cost_overrides={"crimson-moon-s-semblance": 0.5},
+        weapon_custom_costs={"crimson-moon-s-semblance": [sig]},
+    )
+    matched = find_signature_weapon_custom_cost("crimson-moon-s-semblance", "arlecchino", rules)
+    assert matched is not None
+    assert matched.id == "wc-sig"
+    assert find_signature_weapon_custom_cost("crimson-moon-s-semblance", "hu-tao", rules) is None
+
+    assert calc_weapon_cost("crimson-moon-s-semblance", rules) == 0.5
+    assert calc_weapon_cost("crimson-moon-s-semblance", rules, "wc-sig", constellation=0) == 0.5
+    assert calc_weapon_cost("crimson-moon-s-semblance", rules, "wc-sig", constellation=1) == 1.0
+    assert calc_weapon_cost("crimson-moon-s-semblance", rules, "wc-sig", constellation=3) == 1.5
+    assert calc_weapon_cost("crimson-moon-s-semblance", rules, "wc-sig", constellation=6) == 2.5

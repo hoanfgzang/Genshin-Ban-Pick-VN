@@ -1,6 +1,6 @@
 import { ELEMENT_LABEL, WEAPON_LABEL, type Character } from '@/domain/character'
 import { COST_CHARACTER_BY_SLUG, COST_CHARACTERS } from '@/domain/characters'
-import { round2 } from '@/domain/cost'
+import { getWeaponCustomCostMode, round2 } from '@/domain/cost'
 import type { CharacterCustomCost, CostRules, WeaponCustomCost } from '@/domain/ruleset'
 import type { Weapon } from '@/domain/weapon'
 import { WEAPON_BY_SLUG, WEAPONS_LIST } from '@/domain/weapons'
@@ -334,7 +334,28 @@ export function parseCharacterCostCsv(
 
 export function exportWeaponCostCsv(weapons: readonly Weapon[], costRules: CostRules): string {
   const lines: string[] = [
-    csvRow(['slug', 'name', 'rarity', 'weaponType', 'type', 'cost', 'r1', 'r2', 'r3', 'r4', 'r5', 'note']),
+    csvRow([
+      'slug',
+      'name',
+      'rarity',
+      'weaponType',
+      'type',
+      'cost',
+      'r1',
+      'r2',
+      'r3',
+      'r4',
+      'r5',
+      'note',
+      'characterSlug',
+      'c0',
+      'c1',
+      'c2',
+      'c3',
+      'c4',
+      'c5',
+      'c6',
+    ]),
   ]
   const customMap = costRules.weaponCustomCosts ?? {}
 
@@ -357,22 +378,60 @@ export function exportWeaponCostCsv(weapons: readonly Weapon[], costRules: CostR
         round2(baseCost),
         ...[0, 1, 2, 3, 4].map((idx) => round2(baseRef[idx] ?? 0)),
         '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
       ]),
     )
 
     for (const custom of customMap[w.slug] ?? []) {
-      lines.push(
-        csvRow([
-          w.slug,
-          w.name,
-          `${w.rarity}★`,
-          WEAPON_LABEL[w.weaponType],
-          'custom',
-          round2(custom.cost),
-          ...[0, 1, 2, 3, 4].map((idx) => round2(custom.refinementSeconds[idx] ?? 0)),
-          custom.note,
-        ]),
-      )
+      const isSig = getWeaponCustomCostMode(custom) === 'signature'
+      if (isSig) {
+        const sigCosts =
+          custom.constellationCosts && custom.constellationCosts.length === 7
+            ? custom.constellationCosts
+            : Array.from({ length: 7 }, () => round2(custom.cost))
+        lines.push(
+          csvRow([
+            w.slug,
+            w.name,
+            `${w.rarity}★`,
+            WEAPON_LABEL[w.weaponType],
+            'signature',
+            round2(sigCosts[0] ?? 0),
+            ...[0, 1, 2, 3, 4].map((idx) => round2(custom.refinementSeconds[idx] ?? 0)),
+            custom.note,
+            custom.characterSlug ?? '',
+            ...[0, 1, 2, 3, 4, 5, 6].map((idx) => round2(sigCosts[idx] ?? 0)),
+          ]),
+        )
+      } else {
+        lines.push(
+          csvRow([
+            w.slug,
+            w.name,
+            `${w.rarity}★`,
+            WEAPON_LABEL[w.weaponType],
+            'custom',
+            round2(custom.cost),
+            ...[0, 1, 2, 3, 4].map((idx) => round2(custom.refinementSeconds[idx] ?? 0)),
+            custom.note,
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+          ]),
+        )
+      }
     }
   }
 
@@ -420,6 +479,8 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
 
   const typeCol = col('type')
   const noteCol = col('note')
+  const charSlugCol = col('characterslug') >= 0 ? col('characterslug') : col('character')
+  const cCols = [0, 1, 2, 3, 4, 5, 6].map((i) => col(`c${i}`))
 
   const nextCostOverrides: Record<string, number> = { ...costRules.weaponCostOverrides }
   const nextRefOverrides: Record<string, number[]> = { ...costRules.weaponRefinementOverrides }
@@ -429,6 +490,7 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
 
   const touchedSlugs = new Set<string>()
   const clearedCustomForSlug = new Set<string>()
+  const seenSigCharsByWeapon = new Map<string, Set<string>>()
   const unknownRows: string[] = []
   let overriddenCount = 0
   let resetToDefaultCount = 0
@@ -450,8 +512,28 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       continue
     }
 
-    const baseCost = parseNonNegativeNumber(r[costCol] ?? '', delimiter)
-    if (baseCost === null) {
+    const rawType = typeCol >= 0 ? (r[typeCol] ?? '').trim().toLowerCase() : ''
+    const note = noteCol >= 0 ? (r[noteCol] ?? '').trim() : ''
+    const isSignature = rawType === 'signature'
+    const isCustom =
+      rawType === 'custom' || rawType === 'other' || (rawType === '' && note.length > 0)
+
+    if (
+      rawType &&
+      rawType !== 'base' &&
+      rawType !== 'custom' &&
+      rawType !== 'other' &&
+      rawType !== 'signature'
+    ) {
+      return {
+        ok: false,
+        error: `Dòng ${lineNo} (${weapon.name}): cột "type" chỉ nhận "base", "custom" hoặc "signature".`,
+      }
+    }
+
+    const rawCostCell = (r[costCol] ?? '').trim()
+    const baseCost = parseNonNegativeNumber(rawCostCell, delimiter)
+    if (!isSignature && baseCost === null) {
       return {
         ok: false,
         error: `Dòng ${lineNo} (${weapon.name}): giá trị cột "cost" không hợp lệ (phải là số >= 0).`,
@@ -470,24 +552,77 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       refSeconds.push(val)
     }
 
-    const rawType = typeCol >= 0 ? (r[typeCol] ?? '').trim().toLowerCase() : ''
-    const note = noteCol >= 0 ? (r[noteCol] ?? '').trim() : ''
-    const isCustom = rawType === 'custom' || (rawType === '' && note.length > 0)
-
-    if (rawType && rawType !== 'base' && rawType !== 'custom') {
-      return {
-        ok: false,
-        error: `Dòng ${lineNo} (${weapon.name}): cột "type" chỉ nhận "base" hoặc "custom".`,
-      }
-    }
-
     touchedSlugs.add(weapon.slug)
     if (!clearedCustomForSlug.has(weapon.slug)) {
       delete nextCustomCosts[weapon.slug]
       clearedCustomForSlug.add(weapon.slug)
+      seenSigCharsByWeapon.set(weapon.slug, new Set())
     }
 
-    if (isCustom) {
+    if (isSignature) {
+      if (charSlugCol < 0 || cCols.some((idx) => idx < 0)) {
+        return {
+          ok: false,
+          error: `Dòng ${lineNo} (${weapon.name}): dòng "signature" yêu cầu đủ các cột characterSlug và c0..c6.`,
+        }
+      }
+      const rawChar = (r[charSlugCol] ?? '').trim()
+      if (!rawChar) {
+        return {
+          ok: false,
+          error: `Dòng ${lineNo} (${weapon.name}): dòng "signature" bắt buộc phải có nhân vật ở cột "characterSlug".`,
+        }
+      }
+      const normCharSlug = rawChar.toLowerCase().replace(/^traveler-(?:boy|girl)-/, 'traveler-')
+      const char =
+        COST_CHARACTER_BY_SLUG.get(normCharSlug) ?? CHAR_BY_NORM_NAME.get(normalizeVi(rawChar))
+      if (!char) {
+        return {
+          ok: false,
+          error: `Dòng ${lineNo} (${weapon.name}): không nhận diện được nhân vật trấn "${rawChar}".`,
+        }
+      }
+      if (char.weapon !== weapon.weaponType) {
+        return {
+          ok: false,
+          error: `Dòng ${lineNo} (${weapon.name}): nhân vật ${char.name} không sử dụng loại vũ khí của ${weapon.name}.`,
+        }
+      }
+      const seenChars = seenSigCharsByWeapon.get(weapon.slug) ?? new Set<string>()
+      if (seenChars.has(char.slug)) {
+        return {
+          ok: false,
+          error: `Dòng ${lineNo} (${weapon.name}): trùng nhân vật trấn "${char.name}" trên cùng vũ khí.`,
+        }
+      }
+      seenChars.add(char.slug)
+      seenSigCharsByWeapon.set(weapon.slug, seenChars)
+
+      const cCosts: number[] = []
+      for (let k = 0; k < 7; k += 1) {
+        const val = parseNonNegativeNumber(r[cCols[k]] ?? '', delimiter)
+        if (val === null) {
+          return {
+            ok: false,
+            error: `Dòng ${lineNo} (${weapon.name}): giá trị cột C${k} cho luật Trấn không hợp lệ (phải là số >= 0).`,
+          }
+        }
+        cCosts.push(val)
+      }
+
+      const list = nextCustomCosts[weapon.slug] ?? []
+      list.push({
+        id: `wc-${list.length + 1}`,
+        mode: 'signature',
+        cost: cCosts[0] ?? 0,
+        refinementSeconds: refSeconds,
+        note: (note || `Trấn ${char.name}`).slice(0, 300),
+        characterSlug: char.slug,
+        constellationCosts: cCosts,
+      })
+      nextCustomCosts[weapon.slug] = list
+      customEntries += 1
+    } else if (isCustom) {
       if (!note) {
         return {
           ok: false,
@@ -497,13 +632,15 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       const list = nextCustomCosts[weapon.slug] ?? []
       list.push({
         id: `wc-${list.length + 1}`,
-        cost: baseCost,
+        mode: 'other',
+        cost: baseCost ?? 0,
         refinementSeconds: refSeconds,
         note: note.slice(0, 300),
       })
       nextCustomCosts[weapon.slug] = list
       customEntries += 1
     } else {
+      const safeBaseCost = baseCost ?? 0
       const defaultCost =
         weapon.rarity === 5 ? costRules.defaultWeapon5Cost : costRules.defaultWeapon4Cost
       const defaultRef =
@@ -515,13 +652,13 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
         weapon.slug in nextCostOverrides || weapon.slug in nextRefOverrides
       let changedToOverride = false
 
-      if (round2(baseCost) === round2(defaultCost)) {
+      if (round2(safeBaseCost) === round2(defaultCost)) {
         delete nextCostOverrides[weapon.slug]
       } else {
-        if (round2(nextCostOverrides[weapon.slug] ?? -1) !== round2(baseCost)) {
+        if (round2(nextCostOverrides[weapon.slug] ?? -1) !== round2(safeBaseCost)) {
           changedToOverride = true
         }
-        nextCostOverrides[weapon.slug] = baseCost
+        nextCostOverrides[weapon.slug] = safeBaseCost
       }
 
       if (arraysEqual(refSeconds, defaultRef)) {

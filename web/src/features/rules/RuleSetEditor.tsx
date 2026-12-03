@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { toast } from '@/components/ui/toast'
 import { COST_CHARACTER_BY_SLUG } from '@/domain/characters'
+import { getWeaponCustomCostMode, round2 } from '@/domain/cost'
 import {
   createDefaultRuleSetConfig,
   TIE_BREAK_OPTIONS,
@@ -106,10 +107,44 @@ export function RuleSetEditor({
       }
     }
     for (const [slug, items] of Object.entries(config.costRules.weaponCustomCosts ?? {})) {
-      if (items.some((item) => !item.note.trim())) {
-        const weaponName = WEAPON_BY_SLUG.get(slug)?.name ?? slug
-        toast.error(`Vũ khí "${weaponName}" có Custom Cost chưa nhập ghi chú điều kiện kích hoạt.`)
-        return
+      const weaponInfo = WEAPON_BY_SLUG.get(slug)
+      const weaponName = weaponInfo?.name ?? slug
+      const seenSigChars = new Set<string>()
+      for (const item of items) {
+        if (getWeaponCustomCostMode(item) === 'signature') {
+          const charSlug = item.characterSlug?.trim() ?? ''
+          if (!charSlug) {
+            toast.error(`Vũ khí "${weaponName}" có Custom Cost trấn chưa chọn nhân vật áp dụng.`)
+            return
+          }
+          const charInfo = COST_CHARACTER_BY_SLUG.get(charSlug)
+          if (!charInfo) {
+            toast.error(`Vũ khí "${weaponName}" có nhân vật trấn không hợp lệ (${charSlug}).`)
+            return
+          }
+          if (weaponInfo && charInfo.weapon !== weaponInfo.weaponType) {
+            toast.error(
+              `Nhân vật "${charInfo.name}" không sử dụng loại vũ khí của "${weaponName}".`,
+            )
+            return
+          }
+          if (seenSigChars.has(charSlug)) {
+            toast.error(
+              `Vũ khí "${weaponName}" bị trùng nhân vật trấn "${charInfo.name}". Mỗi nhân vật chỉ được cấu hình 1 dòng.`,
+            )
+            return
+          }
+          seenSigChars.add(charSlug)
+          if (!item.constellationCosts || item.constellationCosts.length !== 7) {
+            toast.error(
+              `Vũ khí "${weaponName}" (Trấn ${charInfo.name}) chưa có đủ 7 mức Cost C0–C6.`,
+            )
+            return
+          }
+        } else if (!item.note.trim()) {
+          toast.error(`Vũ khí "${weaponName}" có Custom Cost chưa nhập ghi chú điều kiện kích hoạt.`)
+          return
+        }
       }
     }
 
@@ -143,7 +178,33 @@ export function RuleSetEditor({
           .filter(([slug, items]) => WEAPON_BY_SLUG.has(slug) && items.length > 0)
           .map(([slug, items]) => [
             slug,
-            items.map((item) => ({ ...item, note: item.note.trim() })),
+            items.map((item) => {
+              if (getWeaponCustomCostMode(item) === 'signature') {
+                const charSlug = item.characterSlug?.trim() ?? ''
+                const charName = COST_CHARACTER_BY_SLUG.get(charSlug)?.name ?? charSlug
+                const cCosts = (item.constellationCosts ?? Array(7).fill(item.cost)).map((v) =>
+                  round2(Math.max(0, v)),
+                )
+                return {
+                  id: item.id,
+                  mode: 'signature' as const,
+                  cost: cCosts[0] ?? 0,
+                  refinementSeconds: item.refinementSeconds,
+                  note: item.note.trim() || `Trấn ${charName}`,
+                  characterSlug: charSlug,
+                  constellationCosts: cCosts,
+                }
+              }
+              return {
+                id: item.id,
+                mode: 'other' as const,
+                cost: round2(Math.max(0, item.cost)),
+                refinementSeconds: item.refinementSeconds,
+                note: item.note.trim(),
+                characterSlug: null,
+                constellationCosts: null,
+              }
+            }),
           ]),
       )
       const cleanedConfig: RuleSetConfig = {

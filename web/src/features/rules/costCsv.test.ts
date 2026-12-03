@@ -113,11 +113,97 @@ describe('features/rules/costCsv', () => {
     expect(parsed.nextCustomCosts['favonius-warbow']).toEqual([
       {
         id: 'wc-1',
+        mode: 'other',
         cost: 1,
         refinementSeconds: [0, 2, 4, 6, 8],
         note: 'Cầm cho Yelan',
       },
     ])
+  })
+
+  it('xuất và nhập CSV vũ khí hỗ trợ Custom Cost Trấn theo C0–C6 và tương thích ngược CSV cũ', () => {
+    const { costRules } = createDefaultRuleSetConfig()
+    const withSignature = {
+      ...costRules,
+      weaponCostOverrides: { 'crimson-moon-s-semblance': 0.5 },
+      weaponCustomCosts: {
+        'crimson-moon-s-semblance': [
+          {
+            id: 'wc-1',
+            mode: 'signature' as const,
+            cost: 0.5,
+            refinementSeconds: [0, 5, 10, 15, 20],
+            note: 'Trấn Arlecchino',
+            characterSlug: 'arlecchino',
+            constellationCosts: [0.5, 1, 1, 1, 1, 1, 1],
+          },
+          {
+            id: 'wc-2',
+            mode: 'other' as const,
+            cost: 0.75,
+            refinementSeconds: [0, 2, 4, 6, 8],
+            note: 'Điều kiện khác',
+          },
+        ],
+      },
+    }
+
+    const subset = WEAPONS_LIST.filter((w) => w.slug === 'crimson-moon-s-semblance')
+    const csv = exportWeaponCostCsv(subset, withSignature)
+    expect(csv).toContain('characterSlug,c0,c1,c2,c3,c4,c5,c6')
+
+    const parsed = parseWeaponCostCsv(csv, createDefaultRuleSetConfig().costRules)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.nextCostOverrides['crimson-moon-s-semblance']).toBe(0.5)
+    expect(parsed.nextCustomCosts['crimson-moon-s-semblance']).toEqual([
+      {
+        id: 'wc-1',
+        mode: 'signature',
+        cost: 0.5,
+        refinementSeconds: [0, 5, 10, 15, 20],
+        note: 'Trấn Arlecchino',
+        characterSlug: 'arlecchino',
+        constellationCosts: [0.5, 1, 1, 1, 1, 1, 1],
+      },
+      {
+        id: 'wc-2',
+        mode: 'other',
+        cost: 0.75,
+        refinementSeconds: [0, 2, 4, 6, 8],
+        note: 'Điều kiện khác',
+      },
+    ])
+
+    // Tương thích ngược CSV định dạng cũ (không có cột characterSlug/c0..c6)
+    const legacyCsv = [
+      'slug,name,rarity,weaponType,type,cost,r1,r2,r3,r4,r5,note',
+      'favonius-warbow,Cung Tây Phong,4★,Cung,base,0.5,0,0,0,0,0,',
+      'favonius-warbow,Cung Tây Phong,4★,Cung,custom,1,0,2,4,6,8,Cầm cho Yelan',
+    ].join('\n')
+    const legacyParsed = parseWeaponCostCsv(legacyCsv, createDefaultRuleSetConfig().costRules)
+    expect(legacyParsed.ok).toBe(true)
+    if (!legacyParsed.ok) return
+    expect(legacyParsed.nextCustomCosts['favonius-warbow']?.[0]?.mode).toBe('other')
+
+    // Dòng signature tự sinh note nếu để trống và báo lỗi khi sai loại vũ khí
+    const autoNoteCsv = [
+      'slug,type,cost,r1,r2,r3,r4,r5,note,characterSlug,c0,c1,c2,c3,c4,c5,c6',
+      'crimson-moon-s-semblance,signature,,0,5,10,15,20,,arlecchino,0.5,1,1,1,1,1,1',
+    ].join('\n')
+    const autoParsed = parseWeaponCostCsv(autoNoteCsv, createDefaultRuleSetConfig().costRules)
+    expect(autoParsed.ok).toBe(true)
+    if (autoParsed.ok) {
+      expect(autoParsed.nextCustomCosts['crimson-moon-s-semblance']?.[0]?.note).toBe(
+        'Trấn Arlecchino',
+      )
+    }
+
+    const wrongTypeCsv = [
+      'slug,type,cost,r1,r2,r3,r4,r5,note,characterSlug,c0,c1,c2,c3,c4,c5,c6',
+      'crimson-moon-s-semblance,signature,,0,5,10,15,20,,furina,0.5,1,1,1,1,1,1',
+    ].join('\n')
+    expect(parseWeaponCostCsv(wrongTypeCsv, createDefaultRuleSetConfig().costRules).ok).toBe(false)
   })
 
   it('xuất và nhập CSV hỗ trợ 7 biến thể Nhà Lữ Hành theo 7 hệ', () => {

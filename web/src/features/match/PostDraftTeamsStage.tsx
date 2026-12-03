@@ -247,9 +247,10 @@ export function PostDraftTeamsStage({
                   )
                 }
                 if (p.weaponCustomCostNote && p.weaponSlug) {
+                  const chName = getCharacter(p.characterSlug)?.name ?? p.characterSlug
                   const wpName = getWeapon(p.weaponSlug)?.name ?? p.weaponSlug
                   items.push(
-                    `• ${wpName} (R${p.refinement} · ${formatCost(p.weaponCost)} cost): ${p.weaponCustomCostNote}`,
+                    `• ${wpName} (R${p.refinement} · ${formatCost(p.weaponCost)} cost · ${chName} C${p.constellation}): ${p.weaponCustomCostNote}`,
                   )
                 }
                 return items.map((line, i) => <li key={`${p.slot}-${i}`}>{line}</li>)

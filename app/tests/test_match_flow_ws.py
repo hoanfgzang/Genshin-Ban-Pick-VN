@@ -1815,5 +1815,212 @@ def test_submit_scores_admin_and_cross_side_ws(test_client: TestClient) -> None:
         assert state["winnerSide"] == "blue"
 
 
+def test_signature_weapon_auto_lock_and_constellation_cost_in_match_ws(
+    test_client: TestClient,
+) -> None:
+    all_chars, _, _ = _load_sample_catalog()
+    arlecchino = next(c for c in all_chars if c["slug"] == "arlecchino")
+    other_polearm = next(
+        c for c in all_chars if c["weapon"] == "polearm" and c["slug"] != "arlecchino"
+    )
+    filler_chars = [
+        c for c in all_chars if c["slug"] not in (arlecchino["slug"], other_polearm["slug"])
+    ]
+
+    # Blue có Arlecchino C1 + 1 nhân vật thương khác C0; Red có Arlecchino C0 (test allowDuplicatePick)
+    blue_roster = [arlecchino, other_polearm, *filler_chars[:14]]
+    red_roster = [arlecchino, *filler_chars[14:29]]
+
+    token_a, _ = _register_and_seed_inventory(
+        test_client, "888888901", "Sig Blue", blue_roster, constellation=1, level=90
+    )
+    token_b, _ = _register_and_seed_inventory(
+        test_client, "888888902", "Sig Red", red_roster, constellation=0, level=90
+    )
+
+    settings = get_settings()
+    admin_token = test_client.post(
+        "/api/auth/login",
+        json={
+            "uid": settings.SEED_ADMIN_UID,
+            "password": settings.SEED_ADMIN_PASSWORD,
+            "remember": True,
+        },
+    ).json()["token"]
+
+    cfg = default_ruleset_config().model_dump(by_alias=True)
+    cfg["allowDuplicatePick"] = True
+    cfg["draftSteps"] = [
+        {"step": 1, "side": "blue", "action": "pick"},
+        {"step": 2, "side": "red", "action": "pick"},
+        {"step": 3, "side": "blue", "action": "pick"},
+        {"step": 4, "side": "red", "action": "pick"},
+    ]
+    cfg["costRules"]["weaponCostOverrides"] = {"crimson-moon-s-semblance": 0.5}
+    cfg["costRules"]["weaponCustomCosts"] = {
+        "crimson-moon-s-semblance": [
+            {
+                "id": "wc-sig-arle",
+                "mode": "signature",
+                "cost": 0.5,
+                "refinementSeconds": [0.0, 5.0, 10.0, 15.0, 20.0],
+                "note": "",
+                "characterSlug": "arlecchino",
+                "constellationCosts": [0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            },
+            {
+                "id": "wc-other",
+                "mode": "other",
+                "cost": 0.25,
+                "refinementSeconds": [0.0, 0.0, 0.0, 0.0, 0.0],
+                "note": "Điều kiện khác",
+            },
+        ]
+    }
+
+    rs_res = test_client.post(
+        "/api/rulesets",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={
+            "name": "Luật Vũ khí Trấn Test",
+            "description": "Test signature weapon auto cost",
+            "isActive": True,
+            "isDefault": False,
+            "config": cfg,
+        },
+    )
+    assert rs_res.status_code == 200
+    rs_id = rs_res.json()["id"]
+
+    code = test_client.post(
+        "/api/matches",
+        headers={"Authorization": f"Bearer {token_a}"},
+        json={"rulesetId": rs_id},
+    ).json()["code"]
+
+    with (
+        test_client.websocket_connect(f"/ws/matches/{code}?token={token_a}") as ws_a,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={token_b}") as ws_b,
+    ):
+        ws_a.receive_json()
+        ws_b.receive_json()
+
+        def recv_both() -> dict:
+            st = ws_a.receive_json()
+            ws_b.receive_json()
+            return st
+
+        ws_a.send_json({"action": "select_side", "side": "blue"})
+        recv_both()
+        ws_b.send_json({"action": "select_side", "side": "red"})
+        recv_both()
+        ws_a.send_json({"action": "set_ready", "ready": True})
+        recv_both()
+        ws_b.send_json({"action": "set_ready", "ready": True})
+        recv_both()
+
+        ws_a.send_json({"action": "draft_pick_or_ban", "characterSlug": arlecchino["slug"]})
+        recv_both()
+        ws_b.send_json({"action": "draft_pick_or_ban", "characterSlug": arlecchino["slug"]})
+        recv_both()
+        ws_a.send_json({"action": "draft_pick_or_ban", "characterSlug": other_polearm["slug"]})
+        recv_both()
+        ws_b.send_json({"action": "draft_pick_or_ban", "characterSlug": filler_chars[14]["slug"]})
+        state = recv_both()["state"]
+        assert state["status"] == "weapon_phase"
+
+        # 1) Blue Arlecchino C1 chọn Crimson Moon's Semblance (không truyền weaponCustomCostId) -> tự động khóa vào luật Trấn (1.0 cost)
+        ws_a.send_json(
+            {
+                "action": "set_weapon",
+                "slot": 0,
+                "weaponSlug": "crimson-moon-s-semblance",
+                "refinement": 1,
+                "weaponCustomCostId": None,
+            }
+        )
+        state = recv_both()["state"]
+        blue_arle = state["sides"]["blue"]["picks"][0]
+        assert blue_arle["constellation"] == 1
+        assert blue_arle["weaponCost"] == 1.0
+        assert blue_arle["weaponCustomCostId"] == "wc-sig-arle"
+        assert blue_arle["weaponCustomCostNote"] == "Trấn Arlecchino"
+
+        # 2) Blue Arlecchino C1 cố gắng chọn Custom Cost "Khác" để né luật Trấn -> bị chặn
+        ws_a.send_json(
+            {
+                "action": "set_weapon",
+                "slot": 0,
+                "weaponSlug": "crimson-moon-s-semblance",
+                "refinement": 1,
+                "weaponCustomCostId": "wc-other",
+            }
+        )
+        err_locked = ws_a.receive_json()
+        assert err_locked["type"] == "match:error"
+        assert err_locked["code"] == "SIGNATURE_CUSTOM_COST_LOCKED"
+
+        # 3) Red Arlecchino C0 chọn Crimson Moon's Semblance -> giữ nguyên 0.5 cost nhưng vẫn gắn nhãn/ghi chú Trấn
+        ws_b.send_json(
+            {
+                "action": "set_weapon",
+                "slot": 0,
+                "weaponSlug": "crimson-moon-s-semblance",
+                "refinement": 1,
+            }
+        )
+        state = recv_both()["state"]
+        red_arle = state["sides"]["red"]["picks"][0]
+        assert red_arle["constellation"] == 0
+        assert red_arle["weaponCost"] == 0.5
+        assert red_arle["weaponCustomCostId"] == "wc-sig-arle"
+        assert red_arle["weaponCustomCostNote"] == "Trấn Arlecchino"
+
+        # 4) Nhân vật thương khác (Blue slot 1) chọn Crimson Moon's Semblance -> tính cost gốc 0.5, không kích hoạt Trấn
+        ws_a.send_json(
+            {
+                "action": "set_weapon",
+                "slot": 1,
+                "weaponSlug": "crimson-moon-s-semblance",
+                "refinement": 1,
+            }
+        )
+        state = recv_both()["state"]
+        blue_other = state["sides"]["blue"]["picks"][1]
+        assert blue_other["weaponCost"] == 0.5
+        assert blue_other["weaponCustomCostId"] is None
+        assert blue_other["weaponCustomCostNote"] is None
+
+        # 5) Nhân vật thương khác cố truyền ID luật Trấn của Arlecchino -> bị từ chối
+        ws_a.send_json(
+            {
+                "action": "set_weapon",
+                "slot": 1,
+                "weaponSlug": "crimson-moon-s-semblance",
+                "refinement": 1,
+                "weaponCustomCostId": "wc-sig-arle",
+            }
+        )
+        err_invalid = ws_a.receive_json()
+        assert err_invalid["type"] == "match:error"
+        assert err_invalid["code"] == "INVALID_CUSTOM_COST"
+
+        # 6) Nhân vật thương khác vẫn chọn được Custom Cost loại "Khác" bình thường
+        ws_a.send_json(
+            {
+                "action": "set_weapon",
+                "slot": 1,
+                "weaponSlug": "crimson-moon-s-semblance",
+                "refinement": 1,
+                "weaponCustomCostId": "wc-other",
+            }
+        )
+        state = recv_both()["state"]
+        blue_other = state["sides"]["blue"]["picks"][1]
+        assert blue_other["weaponCost"] == 0.25
+        assert blue_other["weaponCustomCostId"] == "wc-other"
+
+
+
 
 

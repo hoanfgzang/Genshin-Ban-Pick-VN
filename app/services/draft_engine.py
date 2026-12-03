@@ -30,6 +30,7 @@ from .cost_engine import (
     calc_cost_penalty_seconds,
     calc_weapon_cost,
     calc_weapon_refinement_seconds,
+    find_signature_weapon_custom_cost,
 )
 from .traveler import (
     TRAVELER_ELEMENT_SLUGS,
@@ -1204,7 +1205,19 @@ def set_pick_weapon(
         else None
     )
     w_note: str | None = None
-    if w_cid is not None:
+    sig_wcc = find_signature_weapon_custom_cost(
+        cleaned_slug, pick.character_slug, state.ruleset.cost_rules
+    )
+    if sig_wcc is not None:
+        if w_cid is not None and w_cid != sig_wcc.id:
+            char_label = char_info["name"] if char_info else pick.character_slug
+            raise bad_request(
+                "SIGNATURE_CUSTOM_COST_LOCKED",
+                f"{weapon_info['name']} là vũ khí trấn của {char_label} và tự động áp dụng mức Cost trấn.",
+            )
+        w_cid = sig_wcc.id
+        w_note = sig_wcc.note
+    elif w_cid is not None:
         matched_wcc = next(
             (
                 item
@@ -1215,6 +1228,11 @@ def set_pick_weapon(
         )
         if not matched_wcc:
             raise bad_request("INVALID_CUSTOM_COST", "Mức Custom Cost vũ khí không tồn tại.")
+        if matched_wcc.mode == "signature":
+            raise bad_request(
+                "INVALID_CUSTOM_COST",
+                "Mức Custom Cost vũ khí trấn không áp dụng cho nhân vật này.",
+            )
         w_note = matched_wcc.note
 
     next_state = state.model_copy(deep=True)
@@ -1228,6 +1246,7 @@ def set_pick_weapon(
         cleaned_slug,
         next_state.ruleset.cost_rules,
         w_cid,
+        constellation=target_pick.constellation,
     )
     target_pick.weapon_refinement_seconds = calc_weapon_refinement_seconds(
         cleaned_slug,

@@ -50,7 +50,7 @@ Phân lớp: **router (mỏng) → service (nghiệp vụ) → model (ORM)**; `s
 | `schemas/` | `CamelModel` (alias camelCase, `populate_by_name`) | Thêm field = đổi hợp đồng với `web/src/services/types.ts` |
 | `services/draft_engine.py` | **Toàn bộ luật trận**, hàm thuần `MatchState → MatchState` | 1521 dòng — vùng nhạy cảm |
 | `services/room_manager.py` | Singleton `room_manager`: kết nối WS, khóa theo phòng, timer, lưu DB, broadcast | Trạng thái in-memory, 1 process |
-| `services/cost_engine.py` | Cost, giây tinh luyện, phạt theo milestone, điểm 3 ải | |
+| `services/cost_engine.py` | Cost (nhân vật, vũ khí, vũ khí trấn theo C0–C6), giây tinh luyện, phạt theo milestone, điểm 3 ải | |
 | `services/traveler.py` | Chuẩn hóa slug/kho Traveler, migration cost cũ | |
 | `data_loader.py` | Đọc `web/src/data/*.json` | Coupling backend → thư mục web |
 
@@ -153,4 +153,4 @@ sequenceDiagram
 
 Một tiến trình; không migration; không CI; token WS ở query string; không rate-limit; JWT không thu hồi. Danh sách đầy đủ: `../docs/PROJECT_ANALYSIS.md` §13. Chỉ xử lý khi có task riêng được duyệt.
 
-_Cập nhật lần cuối: 2026-11-29 (thêm bảng `feedbacks` và route `/feedback`)._
+_Cập nhật lần cuối: 2026-12-03 (cập nhật Custom Cost vũ khí trấn theo nhân vật & C0–C6 — ADR-017)._

@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 
 from ..data_loader import get_character, get_weapon
-from ..schemas.ruleset import CostMilestone, CostRules
+from ..schemas.ruleset import CostMilestone, CostRules, WeaponCustomCost
 from .traveler import TRAVELER_GENDER_SLUGS, is_traveler_element_slug
 
 CHAMBER_BASE_SECONDS = 600  # Cố định cứng 10:00 mỗi ải
@@ -37,16 +37,37 @@ def calc_character_cost(
     return round(float(table[c]), 2)
 
 
+def find_signature_weapon_custom_cost(
+    weapon_slug: str | None,
+    character_slug: str | None,
+    cost_rules: CostRules,
+) -> WeaponCustomCost | None:
+    if not weapon_slug or not character_slug:
+        return None
+    for item in cost_rules.weapon_custom_costs.get(weapon_slug, []):
+        if item.mode == "signature" and item.character_slug == character_slug:
+            return item
+    return None
+
+
 def calc_weapon_cost(
     slug: str | None,
     cost_rules: CostRules,
     custom_cost_id: str | None = None,
+    constellation: int = 0,
 ) -> float:
     if not slug:
         return 0.0
     if custom_cost_id:
         for item in cost_rules.weapon_custom_costs.get(slug, []):
             if item.id == custom_cost_id:
+                if (
+                    item.mode == "signature"
+                    and item.constellation_costs is not None
+                    and len(item.constellation_costs) == 7
+                ):
+                    c = max(0, min(6, int(constellation)))
+                    return round(float(item.constellation_costs[c]), 2)
                 return round(float(item.cost), 2)
 
     if slug in cost_rules.weapon_cost_overrides:

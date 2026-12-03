@@ -6,9 +6,11 @@ from typing import Any, Literal
 from pydantic import Field, field_validator, model_validator
 
 from .auth import CamelModel
-from ..services.traveler import migrate_legacy_traveler_cost_dict
+from ..data_loader import get_character, get_weapon
+from ..services.traveler import is_traveler_gender_slug, migrate_legacy_traveler_cost_dict
 
 TieBreakRule = Literal["none", "lower_cost", "fewer_4star", "lower_cost_then_fewer_4star"]
+WeaponCustomCostMode = Literal["other", "signature"]
 
 
 class DraftStep(CamelModel):
@@ -69,9 +71,12 @@ class CharacterCustomCost(CamelModel):
 
 class WeaponCustomCost(CamelModel):
     id: str = Field(min_length=1, max_length=64)
+    mode: WeaponCustomCostMode = "other"
     cost: float = Field(default=0.0, ge=0)
     refinement_seconds: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
-    note: str = Field(min_length=1, max_length=300)
+    note: str = Field(default="", max_length=300)
+    character_slug: str | None = None
+    constellation_costs: list[float] | None = None
 
     @field_validator("id")
     @classmethod
@@ -93,13 +98,39 @@ class WeaponCustomCost(CamelModel):
     def check_ref_seconds(cls, v: list[float]) -> list[float]:
         return _validate_float_list(v, 5, "Custom R1–R5 (giây)")
 
-    @field_validator("note")
-    @classmethod
-    def check_note(cls, v: str) -> str:
-        cleaned = v.strip()
-        if not cleaned:
-            raise ValueError("Ghi chú điều kiện Custom Cost vũ khí không được để trống.")
-        return cleaned
+    @model_validator(mode="after")
+    def validate_mode_fields(self) -> WeaponCustomCost:
+        cleaned_note = self.note.strip()
+        if self.mode == "signature":
+            cleaned_char = (
+                self.character_slug.strip()
+                if isinstance(self.character_slug, str) and self.character_slug.strip()
+                else ""
+            )
+            if not cleaned_char:
+                raise ValueError("Custom Cost vũ khí trấn phải chọn nhân vật áp dụng.")
+            if is_traveler_gender_slug(cleaned_char):
+                raise ValueError("Hãy chọn đúng biến thể nguyên tố của Nhà Lữ Hành.")
+            if self.constellation_costs is None:
+                raise ValueError("Custom Cost vũ khí trấn phải có đủ 7 mức Cost C0–C6.")
+            self.character_slug = cleaned_char
+            self.constellation_costs = _validate_float_list(
+                self.constellation_costs, 7, "Custom Cost trấn C0–C6"
+            )
+            self.cost = self.constellation_costs[0]
+            if not cleaned_note:
+                char_info = get_character(cleaned_char)
+                char_name = char_info["name"] if char_info else cleaned_char
+                self.note = f"Trấn {char_name}"
+            else:
+                self.note = cleaned_note
+        else:
+            if not cleaned_note:
+                raise ValueError("Ghi chú điều kiện Custom Cost vũ khí không được để trống.")
+            self.note = cleaned_note
+            self.character_slug = None
+            self.constellation_costs = None
+        return self
 
 
 class CostRules(CamelModel):
@@ -207,11 +238,27 @@ class CostRules(CamelModel):
         cls, v: dict[str, list[WeaponCustomCost]]
     ) -> dict[str, list[WeaponCustomCost]]:
         for slug, items in v.items():
+            weapon_info = get_weapon(slug)
             seen: set[str] = set()
+            seen_sig_chars: set[str] = set()
             for item in items:
                 if item.id in seen:
                     raise ValueError(f"Trùng ID Custom Cost '{item.id}' cho vũ khí {slug}.")
                 seen.add(item.id)
+                if item.mode == "signature" and item.character_slug:
+                    if item.character_slug in seen_sig_chars:
+                        raise ValueError(
+                            f"Mỗi nhân vật chỉ được cấu hình tối đa 1 luật vũ khí trấn trên cùng vũ khí {slug}."
+                        )
+                    seen_sig_chars.add(item.character_slug)
+                    char_info = get_character(item.character_slug)
+                    if weapon_info is not None:
+                        if not char_info:
+                            raise ValueError(f"Nhân vật '{item.character_slug}' không tồn tại.")
+                        if weapon_info["weaponType"] != char_info["weapon"]:
+                            raise ValueError(
+                                f"Nhân vật {char_info['name']} không sử dụng loại vũ khí của {weapon_info['name']}."
+                            )
         return v
 
 
