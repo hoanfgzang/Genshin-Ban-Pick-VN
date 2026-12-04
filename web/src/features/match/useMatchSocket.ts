@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/components/ui/toast'
+import {
+  getServerNowMs,
+  recordOneWayClockSample,
+  recordRttClockSample,
+  subscribeServerClock,
+} from '@/lib/serverClock'
 import { matchService, type MatchState } from '@/services'
 
 interface WsNotice {
@@ -13,7 +19,16 @@ interface WsMessage {
   notice?: WsNotice
   code?: string
   message?: string
+  serverNow?: string
+  serverEpoch?: string
+  stateVersion?: number
+  clientTime?: number | null
 }
+
+const PING_INTERVAL_MS = 20_000
+const PONG_TIMEOUT_MS = 8_000
+const RESUME_PONG_TIMEOUT_MS = 5_000
+const RECONNECT_DELAY_MS = 1_500
 
 export function useMatchSocket(code: string | undefined) {
   const [state, setState] = useState<MatchState | null>(null)
@@ -27,6 +42,156 @@ export function useMatchSocket(code: string | undefined) {
     let active = true
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined
     let pingTimer: ReturnType<typeof setInterval> | undefined
+    let pongTimer: ReturnType<typeof setTimeout> | undefined
+    let resyncInFlight = false
+    let lastApplied: { epoch: string | null; version: number } = { epoch: null, version: -1 }
+
+    const clearPongTimer = () => {
+      if (pongTimer !== undefined) {
+        clearTimeout(pongTimer)
+        pongTimer = undefined
+      }
+    }
+
+    const sendPing = (ws: WebSocket, timeoutMs = PONG_TIMEOUT_MS) => {
+      if (ws.readyState !== WebSocket.OPEN) return
+      try {
+        ws.send(JSON.stringify({ action: 'ping', clientTime: Date.now() }))
+      } catch {
+        ws.close()
+        return
+      }
+      if (pongTimer === undefined) {
+        pongTimer = setTimeout(() => {
+          pongTimer = undefined
+          if (active && wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
+            ws.close()
+          }
+        }, timeoutMs)
+      }
+    }
+
+    const resyncFromRest = async (targetEpoch: string, targetVersion: number) => {
+      if (resyncInFlight || !active) return
+      resyncInFlight = true
+      try {
+        const fresh = await matchService.get(code)
+        if (!active) return
+        if (lastApplied.epoch === targetEpoch && lastApplied.version >= targetVersion) {
+          return
+        }
+        lastApplied = { epoch: targetEpoch, version: targetVersion }
+        setState(fresh)
+      } catch {
+        // ignore transient network error; next pong or reconnect will recover
+      } finally {
+        resyncInFlight = false
+      }
+    }
+
+    const connect = () => {
+      if (!active) return
+      clearTimeout(reconnectTimer)
+      reconnectTimer = undefined
+
+      const ws = new WebSocket(matchService.getWebSocketUrl(code))
+      wsRef.current = ws
+
+      ws.onopen = () => {
+        if (!active || wsRef.current !== ws) return
+        setConnected(true)
+        clearPongTimer()
+        clearInterval(pingTimer)
+        sendPing(ws, PONG_TIMEOUT_MS)
+        pingTimer = setInterval(() => {
+          sendPing(ws, PONG_TIMEOUT_MS)
+        }, PING_INTERVAL_MS)
+      }
+
+      ws.onmessage = (ev) => {
+        if (!active || wsRef.current !== ws) return
+        try {
+          const msg = JSON.parse(String(ev.data)) as WsMessage
+          const receivedAt = Date.now()
+          const serverNowMs =
+            typeof msg.serverNow === 'string' ? Date.parse(msg.serverNow) : Number.NaN
+
+          if (msg.type === 'match:state' && msg.state) {
+            const msgEpoch = typeof msg.serverEpoch === 'string' ? msg.serverEpoch : null
+            const msgVersion =
+              typeof msg.stateVersion === 'number' && Number.isFinite(msg.stateVersion)
+                ? msg.stateVersion
+                : null
+
+            if (
+              msgEpoch !== null &&
+              msgVersion !== null &&
+              lastApplied.epoch === msgEpoch &&
+              msgVersion < lastApplied.version
+            ) {
+              return
+            }
+
+            if (msgEpoch !== null && msgVersion !== null) {
+              lastApplied = { epoch: msgEpoch, version: msgVersion }
+            }
+            if (Number.isFinite(serverNowMs)) {
+              recordOneWayClockSample(serverNowMs, receivedAt)
+            }
+            setState(msg.state)
+            if (msg.notice?.message) {
+              if (msg.notice.tone === 'success') toast.success(msg.notice.message)
+              else if (msg.notice.tone === 'error') toast.error(msg.notice.message)
+              else toast.info(msg.notice.message)
+            }
+          } else if (msg.type === 'pong') {
+            clearPongTimer()
+            if (Number.isFinite(serverNowMs)) {
+              if (typeof msg.clientTime === 'number' && Number.isFinite(msg.clientTime)) {
+                recordRttClockSample(serverNowMs, msg.clientTime, receivedAt)
+              } else {
+                recordOneWayClockSample(serverNowMs, receivedAt)
+              }
+            }
+            const pongEpoch = typeof msg.serverEpoch === 'string' ? msg.serverEpoch : null
+            const pongVersion =
+              typeof msg.stateVersion === 'number' && Number.isFinite(msg.stateVersion)
+                ? msg.stateVersion
+                : null
+            if (
+              pongEpoch !== null &&
+              pongVersion !== null &&
+              ((lastApplied.epoch !== null && lastApplied.epoch !== pongEpoch) ||
+                (lastApplied.epoch === pongEpoch && pongVersion > lastApplied.version))
+            ) {
+              void resyncFromRest(pongEpoch, pongVersion)
+            }
+          } else if (msg.type === 'match:error' && msg.message) {
+            toast.error(msg.message)
+          }
+        } catch {
+          // ignore malformed frames
+        }
+      }
+
+      ws.onclose = () => {
+        if (!active || wsRef.current !== ws) return
+        setConnected(false)
+        clearInterval(pingTimer)
+        clearPongTimer()
+        reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS)
+      }
+    }
+
+    const handleResume = () => {
+      if (!active || document.visibilityState === 'hidden') return
+      const ws = wsRef.current
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        sendPing(ws, RESUME_PONG_TIMEOUT_MS)
+      } else if (!ws || ws.readyState === WebSocket.CLOSED) {
+        connect()
+      }
+    }
 
     const loadInitialAndConnect = async () => {
       try {
@@ -42,49 +207,8 @@ export function useMatchSocket(code: string | undefined) {
       }
       setLoading(false)
 
-      const connect = () => {
-        if (!active) return
-        const ws = new WebSocket(matchService.getWebSocketUrl(code))
-        wsRef.current = ws
-
-        ws.onopen = () => {
-          if (!active) return
-          setConnected(true)
-          clearInterval(pingTimer)
-          pingTimer = setInterval(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ action: 'ping' }))
-            }
-          }, 25000)
-        }
-
-        ws.onmessage = (ev) => {
-          if (!active) return
-          try {
-            const msg = JSON.parse(String(ev.data)) as WsMessage
-            if (msg.type === 'match:state' && msg.state) {
-              setState(msg.state)
-              if (msg.notice?.message) {
-                if (msg.notice.tone === 'success') toast.success(msg.notice.message)
-                else if (msg.notice.tone === 'error') toast.error(msg.notice.message)
-                else toast.info(msg.notice.message)
-              }
-            } else if (msg.type === 'match:error' && msg.message) {
-              toast.error(msg.message)
-            }
-          } catch {
-            // ignore malformed frames
-          }
-        }
-
-        ws.onclose = () => {
-          if (!active) return
-          setConnected(false)
-          clearInterval(pingTimer)
-          reconnectTimer = setTimeout(connect, 1500)
-        }
-      }
-
+      document.addEventListener('visibilitychange', handleResume)
+      window.addEventListener('online', handleResume)
       connect()
     }
 
@@ -94,6 +218,9 @@ export function useMatchSocket(code: string | undefined) {
       active = false
       clearTimeout(reconnectTimer)
       clearInterval(pingTimer)
+      clearPongTimer()
+      document.removeEventListener('visibilitychange', handleResume)
+      window.removeEventListener('online', handleResume)
       wsRef.current?.close()
       wsRef.current = null
     }
@@ -112,7 +239,7 @@ export function useMatchSocket(code: string | undefined) {
 }
 
 function computeCountdownSeconds(deadlineIso: string): number {
-  const raw = Math.ceil((new Date(deadlineIso).getTime() - Date.now()) / 1000)
+  const raw = Math.ceil((new Date(deadlineIso).getTime() - getServerNowMs()) / 1000)
   return raw === 0 ? 0 : raw
 }
 
@@ -130,11 +257,20 @@ export function useCountdownSeconds(deadlineIso: string | null): number | null {
     const update = () => {
       setRemaining(computeCountdownSeconds(deadlineIso))
     }
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'hidden') {
+        update()
+      }
+    }
     const initTimer = setTimeout(update, 0)
     const interval = setInterval(update, 250)
+    const unsubscribeClock = subscribeServerClock(update)
+    document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       clearTimeout(initTimer)
       clearInterval(interval)
+      unsubscribeClock()
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [deadlineIso])
 

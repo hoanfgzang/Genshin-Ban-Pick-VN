@@ -88,6 +88,7 @@ def create_app(
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Server-Time", "X-Server-Epoch", "X-State-Version"],
     )
 
     @application.exception_handler(AppError)

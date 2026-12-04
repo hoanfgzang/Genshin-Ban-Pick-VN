@@ -10,7 +10,10 @@ export const httpMatchService: MatchService = {
   },
 
   async get(code) {
-    return apiRequest<MatchState>(`/api/matches/${encodeURIComponent(code.trim().toUpperCase())}`)
+    return apiRequest<MatchState>(
+      `/api/matches/${encodeURIComponent(code.trim().toUpperCase())}`,
+      { cache: 'no-store' },
+    )
   },
 
   async listMyMatches() {

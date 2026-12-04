@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 from typing import Any
+from uuid import uuid4
 
 from fastapi import WebSocket
 from sqlalchemy import select
@@ -18,14 +19,47 @@ from .traveler import normalize_traveler_inventory_dict
 
 
 class RoomManager:
+    AUTO_LOCK_NOTICE: dict[str, str] = {
+        "tone": "info",
+        "message": "Hết thời gian chọn vũ khí — hệ thống đã tự động khóa vũ khí cả 2 bên.",
+    }
+
     def __init__(self) -> None:
         self._connections: dict[str, set[WebSocket]] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._phase_timers: dict[str, tuple[str, asyncio.Task[None]]] = {}
         self._session_factory: async_sessionmaker[AsyncSession] | None = None
+        self._server_epoch: str = uuid4().hex
+        self._state_versions: dict[str, int] = {}
 
     def bind_session_factory(self, factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = factory
+        self._server_epoch = uuid4().hex
+        self._state_versions.clear()
+
+    def get_room_meta(self, code: str) -> tuple[str, int]:
+        return (self._server_epoch, self._state_versions.get(code.upper(), 0))
+
+    def build_state_envelope(
+        self,
+        code: str,
+        state: MatchState,
+        notice: dict[str, str] | None = None,
+        *,
+        state_version: int | None = None,
+    ) -> dict[str, Any]:
+        epoch, current_version = self.get_room_meta(code)
+        version = current_version if state_version is None else state_version
+        payload: dict[str, Any] = {
+            "type": "match:state",
+            "state": state.model_dump(by_alias=True),
+            "serverNow": draft_engine.utc_now().isoformat(),
+            "serverEpoch": epoch,
+            "stateVersion": version,
+        }
+        if notice:
+            payload["notice"] = notice
+        return payload
 
     def _cancel_phase_timer(self, code: str) -> None:
         entry = self._phase_timers.pop(code.upper(), None)
@@ -155,6 +189,7 @@ class RoomManager:
         code = code.upper()
         lock = self._get_lock(code)
         next_state: MatchState | None = None
+        next_version: int | None = None
 
         async with lock:
             async with self._session_factory() as db:
@@ -171,7 +206,7 @@ class RoomManager:
                 next_state = draft_engine.auto_handle_timeout(state)
                 if next_state is None:
                     return None
-                await self._save_match_state(db, match, next_state)
+                next_version = await self._save_match_state(db, match, next_state)
                 timer_entry = self._phase_timers.get(code)
                 target_key = expected_timer_key or f"weapon:{state.turn_deadline_at}"
                 if timer_entry is not None and timer_entry[0] == target_key:
@@ -181,10 +216,8 @@ class RoomManager:
             await self.broadcast_state(
                 code,
                 next_state,
-                notice={
-                    "tone": "info",
-                    "message": "Hết thời gian chọn vũ khí — hệ thống đã tự động khóa vũ khí cả 2 bên.",
-                },
+                notice=self.AUTO_LOCK_NOTICE,
+                state_version=next_version,
             )
         return next_state
 
@@ -200,6 +233,7 @@ class RoomManager:
         code = code.upper()
         lock = self._get_lock(code)
         next_state: MatchState | None = None
+        next_version: int | None = None
         notice: dict[str, str] | None = None
 
         async with lock:
@@ -220,7 +254,7 @@ class RoomManager:
                 next_state = draft_engine.forfeit_draft_timeout(state)
                 if next_state is None:
                     return None
-                await self._save_match_state(db, match, next_state)
+                next_version = await self._save_match_state(db, match, next_state)
                 timer_entry = self._phase_timers.get(code)
                 if timer_entry is not None and (
                     expected_timer_key is None or timer_entry[0] == expected_timer_key
@@ -228,7 +262,12 @@ class RoomManager:
                     self._phase_timers.pop(code, None)
 
         if next_state is not None:
-            await self.broadcast_state(code, next_state, notice=notice)
+            await self.broadcast_state(
+                code,
+                next_state,
+                notice=notice,
+                state_version=next_version,
+            )
         return next_state
 
     def _get_lock(self, code: str) -> asyncio.Lock:
@@ -237,10 +276,61 @@ class RoomManager:
             self._locks[code] = asyncio.Lock()
         return self._locks[code]
 
+    async def match_exists(self, db: AsyncSession, code: str) -> bool:
+        res = await db.execute(select(Match.id).where(Match.code == code.upper()))
+        return res.scalar_one_or_none() is not None
+
     async def connect(self, code: str, ws: WebSocket) -> None:
         code = code.upper()
         await ws.accept()
         self._connections.setdefault(code, set()).add(ws)
+
+    async def _catchup_timeout_locked(
+        self,
+        db: AsyncSession,
+        match: Match,
+        state: MatchState,
+    ) -> tuple[MatchState, dict[str, str] | None]:
+        code = match.code.upper()
+        if (
+            state.status == "weapon_phase"
+            and state.turn_deadline_at
+            and draft_engine.is_deadline_expired(state.turn_deadline_at)
+        ):
+            timed_out = draft_engine.auto_handle_timeout(state)
+            if timed_out is not None:
+                await self._save_match_state(db, match, timed_out)
+                self._cancel_phase_timer(code)
+                return (timed_out, self.AUTO_LOCK_NOTICE)
+        elif state.status == "drafting" and draft_engine.is_draft_forfeit_expired(state):
+            forfeit_msg = self._forfeit_notice(state)
+            forfeited = draft_engine.forfeit_draft_timeout(state)
+            if forfeited is not None:
+                await self._save_match_state(db, match, forfeited)
+                self._cancel_phase_timer(code)
+                return (forfeited, forfeit_msg)
+        self._sync_phase_timer(code, state)
+        return (state, None)
+
+    async def connect_and_get_state(
+        self,
+        code: str,
+        ws: WebSocket,
+    ) -> tuple[MatchState, int, dict[str, str] | None] | None:
+        if not self._session_factory:
+            raise RuntimeError("RoomManager session factory not bound.")
+        code = code.upper()
+        lock = self._get_lock(code)
+        async with lock:
+            async with self._session_factory() as db:
+                match = await self._load_match_model(db, code)
+                if not match:
+                    return None
+                state = MatchState.model_validate(match.state_json)
+                state, catchup_notice = await self._catchup_timeout_locked(db, match, state)
+                version = self._state_versions.get(code, 0)
+                self._connections.setdefault(code, set()).add(ws)
+                return (state, version, catchup_notice)
 
     def disconnect(self, code: str, ws: WebSocket) -> None:
         code = code.upper()
@@ -255,22 +345,27 @@ class RoomManager:
         code: str,
         state: MatchState,
         notice: dict[str, str] | None = None,
+        *,
+        state_version: int | None = None,
+        exclude: WebSocket | None = None,
     ) -> None:
         code = code.upper()
-        conns = list(self._connections.get(code, set()))
+        conns = [ws for ws in self._connections.get(code, set()) if ws is not exclude]
         if not conns:
             return
-        payload: dict[str, Any] = {"type": "match:state", "state": state.model_dump(by_alias=True)}
-        if notice:
-            payload["notice"] = notice
-        dead: list[WebSocket] = []
-        for ws in conns:
+        payload = self.build_state_envelope(code, state, notice, state_version=state_version)
+
+        async def _send_one(ws: WebSocket) -> WebSocket | None:
             try:
-                await ws.send_json(payload)
+                await asyncio.wait_for(ws.send_json(payload), timeout=5.0)
+                return None
             except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.disconnect(code, ws)
+                return ws
+
+        results = await asyncio.gather(*(_send_one(ws) for ws in conns))
+        for dead_ws in results:
+            if dead_ws is not None:
+                self.disconnect(code, dead_ws)
 
     @staticmethod
     def _side_label(state: MatchState, side: SideName | None) -> str:
@@ -293,7 +388,7 @@ class RoomManager:
         }
         return normalize_traveler_inventory_dict(raw)
 
-    async def _save_match_state(self, db: AsyncSession, match: Match, state: MatchState) -> None:
+    async def _save_match_state(self, db: AsyncSession, match: Match, state: MatchState) -> int:
         match.status = state.status
         match.blue_user_id = state.sides["blue"].player.user_id if state.sides["blue"].player else None
         match.red_user_id = state.sides["red"].player.user_id if state.sides["red"].player else None
@@ -302,6 +397,10 @@ class RoomManager:
         if state.finished_at and not match.finished_at:
             match.finished_at = datetime.fromisoformat(state.finished_at)
         await db.commit()
+        code = match.code.upper()
+        next_version = self._state_versions.get(code, 0) + 1
+        self._state_versions[code] = next_version
+        return next_version
 
     async def get_state(self, db: AsyncSession, code: str) -> MatchState | None:
         match = await self._load_match_model(db, code)
@@ -344,11 +443,10 @@ class RoomManager:
         action = payload.get("action")
         notice: dict[str, str] | None = None
         expired_state: MatchState | None = None
+        expired_version: int | None = None
         expired_notice: dict[str, str] | None = None
-        auto_lock_notice = {
-            "tone": "info",
-            "message": "Hết thời gian chọn vũ khí — hệ thống đã tự động khóa vũ khí cả 2 bên.",
-        }
+        broadcast_version: int | None = None
+        auto_lock_notice = self.AUTO_LOCK_NOTICE
 
         try:
             async with lock:
@@ -366,7 +464,7 @@ class RoomManager:
                     ):
                         timed_out = draft_engine.auto_handle_timeout(state)
                         if timed_out is not None:
-                            await self._save_match_state(db, match, timed_out)
+                            expired_version = await self._save_match_state(db, match, timed_out)
                             self._cancel_phase_timer(code)
                             state = timed_out
                             expired_state = timed_out
@@ -375,7 +473,7 @@ class RoomManager:
                         forfeit_msg = self._forfeit_notice(state)
                         forfeited = draft_engine.forfeit_draft_timeout(state)
                         if forfeited is not None:
-                            await self._save_match_state(db, match, forfeited)
+                            expired_version = await self._save_match_state(db, match, forfeited)
                             self._cancel_phase_timer(code)
                             state = forfeited
                             expired_state = forfeited
@@ -398,6 +496,7 @@ class RoomManager:
                     ):
                         next_state = state
                         notice = expired_notice
+                        broadcast_version = expired_version
                     else:
                         if action == "select_side":
                             raw_side = payload.get("side")
@@ -612,14 +711,24 @@ class RoomManager:
                         else:
                             raise AppError(400, "UNKNOWN_ACTION", f"Hành động không hợp lệ: {action}")
 
-                        await self._save_match_state(db, match, next_state)
+                        broadcast_version = await self._save_match_state(db, match, next_state)
                         self._sync_phase_timer(code, next_state)
         except AppError:
             if expired_state is not None:
-                await self.broadcast_state(code, expired_state, notice=expired_notice)
+                await self.broadcast_state(
+                    code,
+                    expired_state,
+                    notice=expired_notice,
+                    state_version=expired_version,
+                )
             raise
 
-        await self.broadcast_state(code, next_state, notice=notice)
+        await self.broadcast_state(
+            code,
+            next_state,
+            notice=notice,
+            state_version=broadcast_version,
+        )
         return next_state
 
 

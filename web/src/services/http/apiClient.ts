@@ -1,3 +1,4 @@
+import { recordRttClockSample } from '@/lib/serverClock'
 import { readJSON, removeKey, writeJSON } from '@/lib/storage'
 import { ServiceError } from '../types'
 
@@ -47,6 +48,7 @@ export async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${token}`)
   }
 
+  const sentAt = Date.now()
   let res: Response
   try {
     res = await fetch(path, {
@@ -59,6 +61,15 @@ export async function apiRequest<T>(
       'NETWORK_ERROR',
       'Không thể kết nối tới máy chủ Backend. Vui lòng kiểm tra server Python đã chạy chưa.',
     )
+  }
+
+  const receivedAt = Date.now()
+  const rawServerTime = res.headers?.get?.('X-Server-Time')
+  if (rawServerTime) {
+    const serverMs = Number(rawServerTime)
+    if (Number.isFinite(serverMs) && serverMs > 0) {
+      recordRttClockSample(serverMs, sentAt, receivedAt)
+    }
   }
 
   if (!res.ok) {

@@ -8,6 +8,7 @@ from ..core.database import async_session_maker
 from ..core.errors import AppError
 from ..core.security import decode_access_token
 from ..models.user import User
+from ..services import draft_engine
 from ..services.room_manager import room_manager
 
 router = APIRouter(tags=["ws-match"])
@@ -35,19 +36,39 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
     code = code.upper()
     factory = room_manager._session_factory or async_session_maker
     async with factory() as db:
-        initial_state = await room_manager.get_state(db, code)
+        exists = await room_manager.match_exists(db, code)
 
-    if not initial_state:
+    if not exists:
         await websocket.close(code=4404, reason="Match not found")
         return
 
     user = await _resolve_ws_user(websocket)
-    await room_manager.connect(code, websocket)
+    await websocket.accept()
+
+    snapshot = await room_manager.connect_and_get_state(code, websocket)
+    if snapshot is None:
+        await websocket.close(code=4404, reason="Match not found")
+        return
+
+    initial_state, initial_version, catchup_notice = snapshot
 
     try:
         await websocket.send_json(
-            {"type": "match:state", "state": initial_state.model_dump(by_alias=True)}
+            room_manager.build_state_envelope(
+                code,
+                initial_state,
+                catchup_notice,
+                state_version=initial_version,
+            )
         )
+        if catchup_notice is not None:
+            await room_manager.broadcast_state(
+                code,
+                initial_state,
+                notice=catchup_notice,
+                state_version=initial_version,
+                exclude=websocket,
+            )
 
         while True:
             data = await websocket.receive_json()
@@ -55,7 +76,23 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                 continue
 
             if data.get("action") == "ping":
-                await websocket.send_json({"type": "pong"})
+                epoch, version = room_manager.get_room_meta(code)
+                raw_client_time = data.get("clientTime")
+                client_time = (
+                    raw_client_time
+                    if isinstance(raw_client_time, (int, float))
+                    and not isinstance(raw_client_time, bool)
+                    else None
+                )
+                await websocket.send_json(
+                    {
+                        "type": "pong",
+                        "serverNow": draft_engine.utc_now().isoformat(),
+                        "clientTime": client_time,
+                        "serverEpoch": epoch,
+                        "stateVersion": version,
+                    }
+                )
                 continue
 
             if not user:

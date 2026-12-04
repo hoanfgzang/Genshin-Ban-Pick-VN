@@ -103,6 +103,15 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** không cần migration SQLite vì toàn bộ trường mới có giá trị mặc định trong `config_json`/`ruleset_snapshot`; giảm sai sót trọng tài khi tính cost vũ khí trấn; logic đồng bộ ở hai nơi (`cost_engine.py` ↔ `domain/cost.ts`) đi kèm test hai phía.
 - **Bằng chứng / liên kết:** `app/schemas/ruleset.py`, `app/services/cost_engine.py`, `app/services/draft_engine.py`, `web/src/domain/ruleset.ts`, `web/src/domain/cost.ts`, `web/src/features/rules/WeaponCostOverrides.tsx`, `web/src/features/rules/costCsv.ts`, `web/src/features/match/WeaponPickerModal.tsx`
 
+### ADR-018: Đồng bộ đồng hồ Ban/Pick kiểu NTP-lite (`serverNow`), khóa nguyên tử kết nối WS & phát hiện drift (`serverEpoch`, `stateVersion`)
+- 2026-12-04 · Accepted · Decided (chủ dự án xác nhận chạy 1 worker và duyệt Phương án A)
+- **Bối cảnh:** Khi 2 người cùng mở trang Ban/Pick đang diễn ra, đồng hồ có thể lệch giữa 2 màn hình do (1) frontend trừ thẳng `turnDeadlineAt - Date.now()` theo đồng hồ thiết bị nên chỉ cần 1 bên lệch giờ hệ thống là hiển thị sai/âm giờ sớm, (2) race condition lúc kết nối WS trong `ws_match.py` đọc `initial_state` ngoài lock trước `connect()` khiến client bỏ lỡ broadcast hoặc bị ghi đè state cũ, và (3) kết nối half-open / chuyển tab không có `pong` timeout hoặc phát hiện drift.
+- **Quyết định:** Không thay đổi schema DB hay `MatchState` trong `state_json`. Bổ sung siêu dữ liệu cấp truyền tải:
+  - Backend: `RoomManager` sinh `serverEpoch` theo phiên chạy và bộ đếm `stateVersion` tăng đơn điệu theo từng phòng trong `_save_match_state` (dưới room lock); kết nối WS lấy snapshot + đăng ký `_connections[code]` nguyên tử trong `connect_and_get_state`; `broadcast_state` gửi song song có timeout 5s/socket; envelope `match:state` và `pong` trả thêm `serverNow`, `serverEpoch`, `stateVersion` (riêng `pong` echo `clientTime`); `GET /api/matches/{code}` trả `Cache-Control: no-store` và `X-Server-Time`, `X-Server-Epoch`, `X-State-Version` (expose trong CORS).
+  - Frontend: thêm `web/src/lib/serverClock.ts` hiệu chuẩn độ lệch `offsetMs = serverNowMs - (t0 + rtt/2)` từ HTTP `X-Server-Time` và WS `ping/pong` (và tự điều chỉnh nếu đồng hồ máy nhảy đột ngột > 1,5s); `useCountdownSeconds` dùng `getServerNowMs()`; `useMatchSocket` chặn ghi đè ngược khi `stateVersion < lastVersion` trong cùng `serverEpoch`, đặt `pong` timeout 8s để đóng/reconnect socket half-open, tự resync qua REST nếu `pong.stateVersion` mới hơn, và gửi `ping` ngay khi quay lại tab (`visibilitychange`/`online`).
+- **Hệ quả / đánh đổi:** Giữ 100% tương thích ngược với dữ liệu cũ và client `ping` cũ; đồng hồ 2 bên khớp nhau độc lập với đồng hồ hệ thống; vẫn giữ giả định 1 process/worker theo ADR-005.
+- **Bằng chứng / liên kết:** `app/main.py`, `app/services/room_manager.py`, `app/routers/ws_match.py`, `app/routers/matches.py`, `web/src/lib/serverClock.ts`, `web/src/services/http/apiClient.ts`, `web/src/services/http/matchService.ts`, `web/src/features/match/useMatchSocket.ts`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -118,4 +127,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-12-03 (thêm ADR-017 Custom Cost vũ khí trấn theo nhân vật & cung mệnh C0–C6)._
+_Cập nhật lần cuối: 2026-12-04 (thêm ADR-018 đồng bộ đồng hồ server-client kiểu NTP-lite & chống race condition WS)._

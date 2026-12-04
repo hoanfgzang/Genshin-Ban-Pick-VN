@@ -3,7 +3,7 @@ from __future__ import annotations
 import secrets
 import string
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,7 +15,7 @@ from ..models.ruleset import RuleSet
 from ..models.user import User
 from ..schemas.match import CreateMatchRequest, MatchState, MatchSummaryResponse
 from ..schemas.ruleset import RuleSetConfig
-from ..services.draft_engine import create_initial_match_state
+from ..services.draft_engine import create_initial_match_state, utc_now
 from ..services.room_manager import room_manager
 
 router = APIRouter(prefix="/api", tags=["matches"])
@@ -73,11 +73,17 @@ async def create_match(
 @router.get("/matches/{code}", response_model=MatchState)
 async def get_match(
     code: str,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> MatchState:
     state = await room_manager.get_state(db, code)
     if not state:
         raise not_found("MATCH_NOT_FOUND", "Không tìm thấy phòng đấu.")
+    epoch, version = room_manager.get_room_meta(code)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Server-Time"] = str(int(utc_now().timestamp() * 1000))
+    response.headers["X-Server-Epoch"] = epoch
+    response.headers["X-State-Version"] = str(version)
     return state
 
 

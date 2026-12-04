@@ -71,7 +71,7 @@ sequenceDiagram
   DE-->>RM: MatchState mới (hoặc AppError)
   RM->>DB: lưu state_json, status, người chơi, winner
   RM->>RM: đồng bộ timer
-  RM-->>C: broadcast {"type":"match:state","state":...,"notice":?} tới cả phòng
+  RM-->>C: broadcast {"type":"match:state","state":...,"serverNow","serverEpoch","stateVersion","notice":?} tới cả phòng (song song)
 ```
 
 - Lỗi nghiệp vụ → `AppError` → gửi lại **chỉ người gửi** `{"type":"match:error","code","message"}`.
@@ -98,7 +98,7 @@ sequenceDiagram
 
 - **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`.
 - **Auth:** `authStore` (zustand) gọi `authService`. Token: `localStorage`/`sessionStorage` + cookie httpOnly; request gửi Bearer + `credentials: 'include'`.
-- **Match:** `useMatchSocket(code)` tải state qua REST rồi mở WS, tự reconnect (1,5s), ping 25s; `sendAction(payload)` gửi `{action,...}`. `useCountdownSeconds(deadlineIso)` đếm ngược từ `turnDeadlineAt`.
+- **Match:** `useMatchSocket(code)` tải state qua REST (`cache: 'no-store'`, đọc header `X-Server-Time`) rồi mở WS (kết nối & lấy snapshot nguyên tử dưới room lock), tự reconnect (1,5s), gửi `ping` kèm `clientTime` ngay khi mở và mỗi 20s (có `pong` timeout 8s chống half-open, tự resync khi `pong.stateVersion` lệch hoặc khi quay lại tab `visibilitychange`/`online`), lọc bỏ `match:state` cũ theo `(serverEpoch, stateVersion)`. `useCountdownSeconds(deadlineIso)` đếm ngược dựa trên `getServerNowMs()` (`lib/serverClock.ts`, bù lệch đồng hồ server ↔ client kiểu NTP-lite).
 - **Mock:** `VITE_API_MODE=mock` → chỉ `auth` + `inventory` dùng localStorage. Các service còn lại luôn HTTP.
 - **Alias:** `@/` → `web/src/`.
 
@@ -110,7 +110,7 @@ sequenceDiagram
 | `domain/ruleset.ts` (`RuleSetConfig`) | `schemas/ruleset.py` | BE có validator migrate dữ liệu cũ — giữ tương thích |
 | `domain/inventory.ts` | `schemas/inventory.py` | level ∈ {90,95,100}, C ∈ 0..6 (cả CHECK constraint DB) |
 | `services/http/*` | `routers/*` | `ServiceError(code,message)` ← body `{code,message}` |
-| WS message `match:state / match:error / pong` | `ws_match.py`, `room_manager` | |
+| WS message `match:state / match:error / pong` | `ws_match.py`, `room_manager` | Envelope `match:state` & `pong` đính kèm `serverNow`, `serverEpoch`, `stateVersion` (+ `clientTime` trên `pong`); `GET /api/matches/{code}` trả `Cache-Control: no-store` và `X-Server-Time / X-Server-Epoch / X-State-Version` |
 
 ## 5. Dữ liệu & lưu trữ
 
@@ -153,4 +153,4 @@ sequenceDiagram
 
 Một tiến trình; không migration; không CI; token WS ở query string; không rate-limit; JWT không thu hồi. Danh sách đầy đủ: `../docs/PROJECT_ANALYSIS.md` §13. Chỉ xử lý khi có task riêng được duyệt.
 
-_Cập nhật lần cuối: 2026-12-03 (cập nhật Custom Cost vũ khí trấn theo nhân vật & C0–C6 — ADR-017)._
+_Cập nhật lần cuối: 2026-12-04 (đồng bộ đồng hồ server-client kiểu NTP-lite, khóa nguyên tử khi kết nối WS, `stateVersion` & phát hiện half-open — ADR-018)._

@@ -2021,6 +2021,110 @@ def test_signature_weapon_auto_lock_and_constellation_cost_in_match_ws(
         assert blue_other["weaponCustomCostId"] == "wc-other"
 
 
+def test_ws_clock_sync_metadata_and_state_version_progression(test_client: TestClient) -> None:
+    all_chars, _, _ = _load_sample_catalog()
+    blue_chars = all_chars[:24]
+    red_chars = all_chars[24:48]
+
+    token_a, _ = _register_and_seed_inventory(
+        test_client, "899100001", "Clock Blue", blue_chars, constellation=0, level=90
+    )
+    token_b, _ = _register_and_seed_inventory(
+        test_client, "899100002", "Clock Red", red_chars, constellation=0, level=90
+    )
+
+    rs_id = test_client.get("/api/rulesets").json()[0]["id"]
+    code = test_client.post(
+        "/api/matches",
+        headers={"Authorization": f"Bearer {token_a}"},
+        json={"rulesetId": rs_id},
+    ).json()["code"]
+
+    # 1) REST GET trả Cache-Control: no-store và metadata đồng bộ đồng hồ / phiên bản
+    rest_initial = test_client.get(f"/api/matches/{code}")
+    assert rest_initial.status_code == 200
+    assert rest_initial.headers.get("cache-control") == "no-store"
+    server_epoch = rest_initial.headers.get("x-server-epoch")
+    assert server_epoch
+    assert rest_initial.headers.get("x-state-version") == "0"
+    server_time_ms = int(rest_initial.headers["x-server-time"])
+    assert server_time_ms > 1_700_000_000_000
+
+    with (
+        test_client.websocket_connect(f"/ws/matches/{code}?token={token_a}") as ws_a,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={token_b}") as ws_b,
+    ):
+        init_a = ws_a.receive_json()
+        init_b = ws_b.receive_json()
+        for msg in (init_a, init_b):
+            assert msg["type"] == "match:state"
+            assert msg["serverEpoch"] == server_epoch
+            assert msg["stateVersion"] == 0
+            parsed_now = datetime.fromisoformat(msg["serverNow"])
+            assert parsed_now.tzinfo is not None
+
+        # 2) Ping có clientTime và ping kiểu cũ không có clientTime đều trả pong đầy đủ metadata
+        ws_a.send_json({"action": "ping", "clientTime": 1_733_000_000_123})
+        pong_with_ts = ws_a.receive_json()
+        assert pong_with_ts["type"] == "pong"
+        assert pong_with_ts["clientTime"] == 1_733_000_000_123
+        assert pong_with_ts["serverEpoch"] == server_epoch
+        assert pong_with_ts["stateVersion"] == 0
+        assert datetime.fromisoformat(pong_with_ts["serverNow"]).tzinfo is not None
+
+        ws_b.send_json({"action": "ping"})
+        pong_legacy = ws_b.receive_json()
+        assert pong_legacy["type"] == "pong"
+        assert pong_legacy["clientTime"] is None
+        assert pong_legacy["serverEpoch"] == server_epoch
+        assert pong_legacy["stateVersion"] == 0
+
+        # 3) Mỗi hành động tăng stateVersion đơn điệu và đồng nhất giữa 2 client
+        last_version = 0
+        for actor_ws, payload in (
+            (ws_a, {"action": "select_side", "side": "blue"}),
+            (ws_b, {"action": "select_side", "side": "red"}),
+            (ws_a, {"action": "set_ready", "ready": True}),
+            (ws_b, {"action": "set_ready", "ready": True}),
+            (ws_a, {"action": "draft_pick_or_ban", "characterSlug": all_chars[48]["slug"]}),
+        ):
+            actor_ws.send_json(payload)
+            msg_a = ws_a.receive_json()
+            msg_b = ws_b.receive_json()
+            assert msg_a["stateVersion"] == last_version + 1
+            assert msg_b["stateVersion"] == last_version + 1
+            assert msg_a["serverEpoch"] == server_epoch
+            assert msg_b["serverEpoch"] == server_epoch
+            assert datetime.fromisoformat(msg_a["serverNow"]).tzinfo is not None
+            last_version = msg_a["stateVersion"]
+
+        assert last_version == 5
+        assert msg_a["state"]["status"] == "drafting"
+        assert msg_a["state"]["currentStepIndex"] == 1
+        active_deadline = msg_a["state"]["turnDeadlineAt"]
+        assert active_deadline is not None
+
+        # 4) Khán giả truy cập giữa trận nhận đúng state, deadline và stateVersion mới nhất
+        rest_mid = test_client.get(f"/api/matches/{code}")
+        assert rest_mid.headers.get("x-state-version") == "5"
+        assert rest_mid.headers.get("x-server-epoch") == server_epoch
+
+        with test_client.websocket_connect(f"/ws/matches/{code}") as ws_spec:
+            spec_init = ws_spec.receive_json()
+            assert spec_init["type"] == "match:state"
+            assert spec_init["serverEpoch"] == server_epoch
+            assert spec_init["stateVersion"] == 5
+            assert spec_init["state"]["currentStepIndex"] == 1
+            assert spec_init["state"]["turnDeadlineAt"] == active_deadline
+
+            ws_spec.send_json({"action": "ping", "clientTime": 1_733_000_001_000})
+            spec_pong = ws_spec.receive_json()
+            assert spec_pong["type"] == "pong"
+            assert spec_pong["stateVersion"] == 5
+            assert spec_pong["serverEpoch"] == server_epoch
+
+
+
 
 
 
