@@ -19,19 +19,12 @@ import { getPriorGames } from '@/features/match/series'
 import { UndoRequestBanner } from '@/features/match/UndoRequestBanner'
 import { useCountdownSeconds, useMatchSocket } from '@/features/match/useMatchSocket'
 import { WeaponPickerModal } from '@/features/match/WeaponPickerModal'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
-import type { MatchPickSlot } from '@/services'
-
-const STATUS_LABEL: Record<string, string> = {
-  lobby: 'Phòng chờ chọn bên',
-  drafting: 'Đang Ban / Pick',
-  weapon_phase: 'Đội hình & Vũ khí',
-  scoring: 'Nhập thời gian 3 ải',
-  between_games: 'Nghỉ giữa ván',
-  finished: 'Đã kết thúc',
-}
+import type { MatchPickSlot, MatchState } from '@/services'
 
 export function MatchPage() {
+  const { t } = useT()
   const { code } = useParams<{ code: string }>()
   const user = useAuthStore((s) => s.user)
   const { state, loading, connected, notFound, sendAction } = useMatchSocket(code)
@@ -43,18 +36,39 @@ export function MatchPage() {
     null,
   )
 
-  if (loading) return <FullPageSpinner label="Đang kết nối phòng đấu…" />
+  if (loading) return <FullPageSpinner label={t('match.connecting')} />
 
   if (notFound || !state) {
     return (
       <div className="panel mx-auto max-w-md p-8 text-center">
-        <h1 className="text-xl font-bold text-danger">Không tìm thấy phòng đấu</h1>
-        <p className="mt-2 text-sm text-muted">Mã phòng "{code}" không tồn tại hoặc đã bị xóa.</p>
+        <h1 className="text-xl font-bold text-danger">{t('match.notFoundTitle')}</h1>
+        <p className="mt-2 text-sm text-muted">
+          {t('match.notFoundDesc', { code: code ?? '' })}
+        </p>
         <Link to="/lobby" className={buttonClass('primary', 'md', 'mt-5')}>
-          Quay lại Tạo trận
+          {t('match.backToLobby')}
         </Link>
       </div>
     )
+  }
+
+  const statusLabel = (status: MatchState['status']): string => {
+    switch (status) {
+      case 'lobby':
+        return t('match.status.lobby')
+      case 'drafting':
+        return t('match.status.drafting')
+      case 'weapon_phase':
+        return t('match.status.weapon_phase')
+      case 'scoring':
+        return t('match.status.scoring')
+      case 'between_games':
+        return t('match.status.between_games')
+      case 'finished':
+        return t('match.status.finished')
+      default:
+        return status
+    }
   }
 
   const isAdmin = Boolean(user && !user.isGuest && user.role === 'admin')
@@ -67,9 +81,9 @@ export function MatchPage() {
   const copyInviteLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      toast.success(`Đã sao chép link mời phòng ${state.code}`)
+      toast.success(t('match.copiedLink', { code: state.code }))
     } catch {
-      toast.info(`Mã phòng của bạn: ${state.code}`)
+      toast.info(t('match.roomCodeFallback', { code: state.code }))
     }
   }
 
@@ -142,30 +156,32 @@ export function MatchPage() {
       <header className="panel flex flex-wrap items-center justify-between gap-2 border-line/70 bg-bg/75 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="hidden text-xs text-muted sm:inline">Phòng</span>
+            <span className="hidden text-xs text-muted sm:inline">{t('match.roomLabel')}</span>
             <span className="rounded-md bg-gold/15 px-2 py-0.5 font-mono text-sm font-extrabold tracking-widest text-gold-strong sm:px-2.5 sm:text-base">
               {state.code}
             </span>
           </div>
           <Button size="sm" variant="secondary" onClick={copyInviteLink}>
-            Sao chép Link mời
+            {t('match.copyInvite')}
           </Button>
           <span className="rounded-md border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-extrabold text-gold-strong">
-            {isBo3 ? `BO3 · Ván ${currentGame}/${state.maxGames ?? 3}` : 'BO1'}
+            {isBo3
+              ? t('match.bo3GameBadge', { current: currentGame, max: state.maxGames ?? 3 })
+              : 'BO1'}
           </span>
           <span className="text-xs text-muted">
-            Bộ luật: <strong className="text-text">{state.rulesetName}</strong>
+            {t('match.rulesetLabel')} <strong className="text-text">{state.rulesetName}</strong>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {isAdmin && (
             <span className="rounded-full border border-gold/50 bg-gold/15 px-2.5 py-0.5 text-[11px] font-bold text-gold-strong">
-              Admin
+              {t('userMenu.admin')}
             </span>
           )}
           <span className="rounded-full bg-panel-2 px-3 py-1 text-xs font-semibold text-gold-strong">
-            {STATUS_LABEL[state.status] ?? state.status}
+            {statusLabel(state.status)}
           </span>
           <span
             className={cn(
@@ -174,7 +190,7 @@ export function MatchPage() {
             )}
           >
             <span className={cn('size-2 rounded-full', connected ? 'bg-success' : 'bg-danger')} />
-            {connected ? 'Realtime' : 'Đang kết nối lại…'}
+            {connected ? t('match.realtime') : t('match.reconnecting')}
           </span>
         </div>
       </header>

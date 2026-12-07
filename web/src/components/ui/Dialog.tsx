@@ -1,5 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
 import type { ReactNode } from 'react'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 interface DialogProps {
@@ -21,6 +22,7 @@ export function Dialog({
   footer,
   className,
 }: DialogProps) {
+  const { t } = useT()
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -44,7 +46,7 @@ export function Dialog({
             </div>
             <RadixDialog.Close
               className="-m-1 cursor-pointer rounded-md p-1 text-muted hover:bg-panel-2 hover:text-text"
-              aria-label="Đóng"
+              aria-label={t('common.close')}
             >
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />

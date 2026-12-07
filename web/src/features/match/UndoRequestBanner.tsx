@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/Button'
 import { getCharacter } from '@/domain/characters'
 import type { MatchSide } from '@/domain/ruleset'
+import { getCharacterName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchState } from '@/services'
 
@@ -13,14 +14,18 @@ interface Props {
 }
 
 export function UndoRequestBanner({ state, mySide, isAdmin, onRespond, onCancel }: Props) {
+  const { t, locale } = useT()
   const req = state.undoRequest
   if (!req) return null
 
   const requesterName = state.sides[req.requesterSide].player?.displayName
-  const sideLabel = req.requesterSide === 'blue' ? 'Đội Xanh' : 'Đội Đỏ'
+  const sideLabel = req.requesterSide === 'blue' ? t('common.blueTeam') : t('common.redTeam')
+  const targetChar = req.targetCharacterSlug ? getCharacter(req.targetCharacterSlug) : undefined
   const charName = req.targetCharacterSlug
-    ? (getCharacter(req.targetCharacterSlug)?.name ?? req.targetCharacterSlug)
-    : 'Bỏ qua'
+    ? targetChar
+      ? getCharacterName(targetChar, locale)
+      : req.targetCharacterSlug
+    : t('match.board.skip')
   const isOpponent = Boolean(mySide && mySide !== req.requesterSide)
   const isRequester = Boolean(mySide && mySide === req.requesterSide)
 
@@ -41,12 +46,14 @@ export function UndoRequestBanner({ state, mySide, isAdmin, onRespond, onCancel 
           {sideLabel}
         </span>
         {requesterName && <strong className="text-text">{requesterName}</strong>}
-        <span className="text-muted">xin lùi lại lượt</span>
+        <span className="text-muted">{t('match.undo.requesting')}</span>
         <strong className="text-gold-strong">
           #{req.targetStepNumber} ({req.targetAction.toUpperCase()} · {charName})
         </strong>
         {req.stepsToRevert > 1 && (
-          <span className="text-muted">(lùi {req.stepsToRevert} bước)</span>
+          <span className="text-muted">
+            {t('match.undo.stepsCount', { count: req.stepsToRevert })}
+          </span>
         )}
       </div>
 
@@ -54,31 +61,31 @@ export function UndoRequestBanner({ state, mySide, isAdmin, onRespond, onCancel 
         {isOpponent && (
           <>
             <Button size="sm" variant="primary" onClick={() => onRespond(true)}>
-              Đồng ý lùi
+              {t('match.undo.accept')}
             </Button>
             <Button size="sm" variant="danger" onClick={() => onRespond(false)}>
-              Từ chối
+              {t('match.undo.reject')}
             </Button>
           </>
         )}
 
         {isRequester && (
           <>
-            <span className="text-xs font-medium text-gold-strong">Đang chờ đối phương phản hồi…</span>
+            <span className="text-xs font-medium text-gold-strong">{t('match.undo.waiting')}</span>
             <Button size="sm" variant="ghost" onClick={onCancel}>
-              Hủy yêu cầu
+              {t('match.undo.cancel')}
             </Button>
           </>
         )}
 
         {isAdmin && !isOpponent && !isRequester && (
           <>
-            <span className="text-xs text-muted">Đang chờ đối phương phản hồi</span>
+            <span className="text-xs text-muted">{t('match.undo.waitingNoEllipsis')}</span>
             <Button size="sm" variant="primary" onClick={() => onRespond(true)}>
-              Admin: Đồng ý
+              {t('match.undo.adminAccept')}
             </Button>
             <Button size="sm" variant="danger" onClick={() => onRespond(false)}>
-              Admin: Từ chối
+              {t('match.undo.adminReject')}
             </Button>
           </>
         )}

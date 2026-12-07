@@ -9,7 +9,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/jean.png",
-    "card": "/character_cards/jean.webp"
+    "card": "/character_cards/jean.webp",
+    "names": {
+      "vi": "Jean",
+      "en": "Jean",
+      "ko": "진"
+    }
   },
   {
     "id": "10000005-anemo",
@@ -21,7 +26,12 @@
     "region": "mainactor",
     "release": "2020-09-27",
     "icon": "/characters/traveler-boy.png",
-    "card": "/character_cards/traveler-boy.webp"
+    "card": "/character_cards/traveler-boy.webp",
+    "names": {
+      "vi": "Nhà Lữ Hành (Nam)",
+      "en": "Traveler (Male)",
+      "ko": "여행자 (남)"
+    }
   },
   {
     "id": "10000006",
@@ -33,7 +43,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/lisa.png",
-    "card": "/character_cards/lisa.webp"
+    "card": "/character_cards/lisa.webp",
+    "names": {
+      "vi": "Lisa",
+      "en": "Lisa",
+      "ko": "리사"
+    }
   },
   {
     "id": "10000007-anemo",
@@ -45,7 +60,12 @@
     "region": "mainactor",
     "release": "2020-09-27",
     "icon": "/characters/traveler-girl.png",
-    "card": "/character_cards/traveler-girl.webp"
+    "card": "/character_cards/traveler-girl.webp",
+    "names": {
+      "vi": "Nhà Lữ Hành (Nữ)",
+      "en": "Traveler (Female)",
+      "ko": "여행자 (여)"
+    }
   },
   {
     "id": "10000014",
@@ -57,7 +77,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/barbara.png",
-    "card": "/character_cards/barbara.webp"
+    "card": "/character_cards/barbara.webp",
+    "names": {
+      "vi": "Barbara",
+      "en": "Barbara",
+      "ko": "바바라"
+    }
   },
   {
     "id": "10000015",
@@ -69,7 +94,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/kaeya.png",
-    "card": "/character_cards/kaeya.webp"
+    "card": "/character_cards/kaeya.webp",
+    "names": {
+      "vi": "Kaeya",
+      "en": "Kaeya",
+      "ko": "케이아"
+    }
   },
   {
     "id": "10000016",
@@ -81,7 +111,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/diluc.png",
-    "card": "/character_cards/diluc.webp"
+    "card": "/character_cards/diluc.webp",
+    "names": {
+      "vi": "Diluc",
+      "en": "Diluc",
+      "ko": "다이루크"
+    }
   },
   {
     "id": "10000020",
@@ -93,7 +128,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/razor.png",
-    "card": "/character_cards/razor.webp"
+    "card": "/character_cards/razor.webp",
+    "names": {
+      "vi": "Razor",
+      "en": "Razor",
+      "ko": "레이저"
+    }
   },
   {
     "id": "10000021",
@@ -105,7 +145,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/amber.png",
-    "card": "/character_cards/amber.webp"
+    "card": "/character_cards/amber.webp",
+    "names": {
+      "vi": "Amber",
+      "en": "Amber",
+      "ko": "엠버"
+    }
   },
   {
     "id": "10000022",
@@ -117,7 +162,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/venti.png",
-    "card": "/character_cards/venti.webp"
+    "card": "/character_cards/venti.webp",
+    "names": {
+      "vi": "Venti",
+      "en": "Venti",
+      "ko": "벤티"
+    }
   },
   {
     "id": "10000023",
@@ -129,7 +179,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/xiangling.png",
-    "card": "/character_cards/xiangling.webp"
+    "card": "/character_cards/xiangling.webp",
+    "names": {
+      "vi": "Xiangling",
+      "en": "Xiangling",
+      "ko": "향릉"
+    }
   },
   {
     "id": "10000024",
@@ -141,7 +196,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/beidou.png",
-    "card": "/character_cards/beidou.webp"
+    "card": "/character_cards/beidou.webp",
+    "names": {
+      "vi": "Beidou",
+      "en": "Beidou",
+      "ko": "북두"
+    }
   },
   {
     "id": "10000025",
@@ -153,7 +213,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/xingqiu.png",
-    "card": "/character_cards/xingqiu.webp"
+    "card": "/character_cards/xingqiu.webp",
+    "names": {
+      "vi": "Xingqiu",
+      "en": "Xingqiu",
+      "ko": "행추"
+    }
   },
   {
     "id": "10000027",
@@ -165,7 +230,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/ningguang.png",
-    "card": "/character_cards/ningguang.webp"
+    "card": "/character_cards/ningguang.webp",
+    "names": {
+      "vi": "Ningguang",
+      "en": "Ningguang",
+      "ko": "응광"
+    }
   },
   {
     "id": "10000029",
@@ -177,7 +247,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/klee.png",
-    "card": "/character_cards/klee.webp"
+    "card": "/character_cards/klee.webp",
+    "names": {
+      "vi": "Klee",
+      "en": "Klee",
+      "ko": "클레"
+    }
   },
   {
     "id": "10000031",
@@ -189,7 +264,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/fischl.png",
-    "card": "/character_cards/fischl.webp"
+    "card": "/character_cards/fischl.webp",
+    "names": {
+      "vi": "Fischl",
+      "en": "Fischl",
+      "ko": "피슬"
+    }
   },
   {
     "id": "10000032",
@@ -201,7 +281,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/bennett.png",
-    "card": "/character_cards/bennett.webp"
+    "card": "/character_cards/bennett.webp",
+    "names": {
+      "vi": "Bennett",
+      "en": "Bennett",
+      "ko": "베넷"
+    }
   },
   {
     "id": "10000034",
@@ -213,7 +298,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/noelle.png",
-    "card": "/character_cards/noelle.webp"
+    "card": "/character_cards/noelle.webp",
+    "names": {
+      "vi": "Noelle",
+      "en": "Noelle",
+      "ko": "노엘"
+    }
   },
   {
     "id": "10000035",
@@ -225,7 +315,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/qiqi.png",
-    "card": "/character_cards/qiqi.webp"
+    "card": "/character_cards/qiqi.webp",
+    "names": {
+      "vi": "Qiqi",
+      "en": "Qiqi",
+      "ko": "치치"
+    }
   },
   {
     "id": "10000036",
@@ -237,7 +332,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/chongyun.png",
-    "card": "/character_cards/chongyun.webp"
+    "card": "/character_cards/chongyun.webp",
+    "names": {
+      "vi": "Chongyun",
+      "en": "Chongyun",
+      "ko": "중운"
+    }
   },
   {
     "id": "10000041",
@@ -249,7 +349,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/mona.png",
-    "card": "/character_cards/mona.webp"
+    "card": "/character_cards/mona.webp",
+    "names": {
+      "vi": "Mona",
+      "en": "Mona",
+      "ko": "모나"
+    }
   },
   {
     "id": "10000042",
@@ -261,7 +366,12 @@
     "region": "liyue",
     "release": "2020-09-27",
     "icon": "/characters/keqing.png",
-    "card": "/character_cards/keqing.webp"
+    "card": "/character_cards/keqing.webp",
+    "names": {
+      "vi": "Keqing",
+      "en": "Keqing",
+      "ko": "각청"
+    }
   },
   {
     "id": "10000043",
@@ -273,7 +383,12 @@
     "region": "mondstadt",
     "release": "2020-09-27",
     "icon": "/characters/sucrose.png",
-    "card": "/character_cards/sucrose.webp"
+    "card": "/character_cards/sucrose.webp",
+    "names": {
+      "vi": "Sucrose",
+      "en": "Sucrose",
+      "ko": "설탕"
+    }
   },
   {
     "id": "10000033",
@@ -285,7 +400,12 @@
     "region": "fatui",
     "release": "2020-11-11",
     "icon": "/characters/tartaglia.png",
-    "card": "/character_cards/tartaglia.webp"
+    "card": "/character_cards/tartaglia.webp",
+    "names": {
+      "vi": "Tartaglia",
+      "en": "Tartaglia",
+      "ko": "타르탈리아"
+    }
   },
   {
     "id": "10000039",
@@ -297,7 +417,12 @@
     "region": "mondstadt",
     "release": "2020-11-11",
     "icon": "/characters/diona.png",
-    "card": "/character_cards/diona.webp"
+    "card": "/character_cards/diona.webp",
+    "names": {
+      "vi": "Diona",
+      "en": "Diona",
+      "ko": "디오나"
+    }
   },
   {
     "id": "10000030",
@@ -309,7 +434,12 @@
     "region": "liyue",
     "release": "2020-12-02",
     "icon": "/characters/zhongli.png",
-    "card": "/character_cards/zhongli.webp"
+    "card": "/character_cards/zhongli.webp",
+    "names": {
+      "vi": "Zhongli",
+      "en": "Zhongli",
+      "ko": "종려"
+    }
   },
   {
     "id": "10000044",
@@ -321,7 +451,12 @@
     "region": "liyue",
     "release": "2020-12-02",
     "icon": "/characters/xinyan.png",
-    "card": "/character_cards/xinyan.webp"
+    "card": "/character_cards/xinyan.webp",
+    "names": {
+      "vi": "Xinyan",
+      "en": "Xinyan",
+      "ko": "신염"
+    }
   },
   {
     "id": "10000038",
@@ -333,7 +468,12 @@
     "region": "mondstadt",
     "release": "2020-12-21",
     "icon": "/characters/albedo.png",
-    "card": "/character_cards/albedo.webp"
+    "card": "/character_cards/albedo.webp",
+    "names": {
+      "vi": "Albedo",
+      "en": "Albedo",
+      "ko": "알베도"
+    }
   },
   {
     "id": "10000037",
@@ -345,7 +485,12 @@
     "region": "liyue",
     "release": "2021-01-12",
     "icon": "/characters/ganyu.png",
-    "card": "/character_cards/ganyu.webp"
+    "card": "/character_cards/ganyu.webp",
+    "names": {
+      "vi": "Ganyu",
+      "en": "Ganyu",
+      "ko": "감우"
+    }
   },
   {
     "id": "10000026",
@@ -357,7 +502,12 @@
     "region": "liyue",
     "release": "2021-02-01",
     "icon": "/characters/xiao.png",
-    "card": "/character_cards/xiao.webp"
+    "card": "/character_cards/xiao.webp",
+    "names": {
+      "vi": "Xiao",
+      "en": "Xiao",
+      "ko": "소"
+    }
   },
   {
     "id": "10000046",
@@ -369,7 +519,12 @@
     "region": "liyue",
     "release": "2021-03-02",
     "icon": "/characters/hu-tao.png",
-    "card": "/character_cards/hu-tao.webp"
+    "card": "/character_cards/hu-tao.webp",
+    "names": {
+      "vi": "Hu Tao",
+      "en": "Hu Tao",
+      "ko": "호두"
+    }
   },
   {
     "id": "10000045",
@@ -381,7 +536,12 @@
     "region": "mondstadt",
     "release": "2021-04-06",
     "icon": "/characters/rosaria.png",
-    "card": "/character_cards/rosaria.webp"
+    "card": "/character_cards/rosaria.webp",
+    "names": {
+      "vi": "Rosaria",
+      "en": "Rosaria",
+      "ko": "로자리아"
+    }
   },
   {
     "id": "10000048",
@@ -393,7 +553,12 @@
     "region": "liyue",
     "release": "2021-04-26",
     "icon": "/characters/yanfei.png",
-    "card": "/character_cards/yanfei.webp"
+    "card": "/character_cards/yanfei.webp",
+    "names": {
+      "vi": "Yanfei",
+      "en": "Yanfei",
+      "ko": "연비"
+    }
   },
   {
     "id": "10000051",
@@ -405,7 +570,12 @@
     "region": "mondstadt",
     "release": "2021-05-18",
     "icon": "/characters/eula.png",
-    "card": "/character_cards/eula.webp"
+    "card": "/character_cards/eula.webp",
+    "names": {
+      "vi": "Eula",
+      "en": "Eula",
+      "ko": "유라"
+    }
   },
   {
     "id": "10000047",
@@ -417,7 +587,12 @@
     "region": "inazuma",
     "release": "2021-06-29",
     "icon": "/characters/kaedehara-kazuha.png",
-    "card": "/character_cards/kaedehara-kazuha.webp"
+    "card": "/character_cards/kaedehara-kazuha.webp",
+    "names": {
+      "vi": "Kaedehara Kazuha",
+      "en": "Kaedehara Kazuha",
+      "ko": "카에데하라 카즈하"
+    }
   },
   {
     "id": "10000002",
@@ -429,7 +604,12 @@
     "region": "inazuma",
     "release": "2021-07-20",
     "icon": "/characters/kamisato-ayaka.png",
-    "card": "/character_cards/kamisato-ayaka.webp"
+    "card": "/character_cards/kamisato-ayaka.webp",
+    "names": {
+      "vi": "Kamisato Ayaka",
+      "en": "Kamisato Ayaka",
+      "ko": "카미사토 아야카"
+    }
   },
   {
     "id": "10000049",
@@ -441,7 +621,12 @@
     "region": "inazuma",
     "release": "2021-08-10",
     "icon": "/characters/yoimiya.png",
-    "card": "/character_cards/yoimiya.webp"
+    "card": "/character_cards/yoimiya.webp",
+    "names": {
+      "vi": "Yoimiya",
+      "en": "Yoimiya",
+      "ko": "요이미야"
+    }
   },
   {
     "id": "10000053",
@@ -453,7 +638,12 @@
     "region": "inazuma",
     "release": "2021-08-10",
     "icon": "/characters/sayu.png",
-    "card": "/character_cards/sayu.webp"
+    "card": "/character_cards/sayu.webp",
+    "names": {
+      "vi": "Sayu",
+      "en": "Sayu",
+      "ko": "사유"
+    }
   },
   {
     "id": "10000052",
@@ -465,7 +655,12 @@
     "region": "inazuma",
     "release": "2021-08-31",
     "icon": "/characters/raiden-shogun.png",
-    "card": "/character_cards/raiden-shogun.webp"
+    "card": "/character_cards/raiden-shogun.webp",
+    "names": {
+      "vi": "Raiden Shogun",
+      "en": "Raiden Shogun",
+      "ko": "라이덴 쇼군"
+    }
   },
   {
     "id": "10000056",
@@ -477,7 +672,12 @@
     "region": "inazuma",
     "release": "2021-08-31",
     "icon": "/characters/kujou-sara.png",
-    "card": "/character_cards/kujou-sara.webp"
+    "card": "/character_cards/kujou-sara.webp",
+    "names": {
+      "vi": "Kujou Sara",
+      "en": "Kujou Sara",
+      "ko": "쿠죠 사라"
+    }
   },
   {
     "id": "10000062",
@@ -489,7 +689,12 @@
     "region": "ranger",
     "release": "2021-08-31",
     "icon": "/characters/aloy.png",
-    "card": "/character_cards/aloy.webp"
+    "card": "/character_cards/aloy.webp",
+    "names": {
+      "vi": "Aloy",
+      "en": "Aloy",
+      "ko": "에일로이"
+    }
   },
   {
     "id": "10000054",
@@ -501,7 +706,12 @@
     "region": "inazuma",
     "release": "2021-09-21",
     "icon": "/characters/sangonomiya-kokomi.png",
-    "card": "/character_cards/sangonomiya-kokomi.webp"
+    "card": "/character_cards/sangonomiya-kokomi.webp",
+    "names": {
+      "vi": "Sangonomiya Kokomi",
+      "en": "Sangonomiya Kokomi",
+      "ko": "산고노미야 코코미"
+    }
   },
   {
     "id": "10000050",
@@ -513,7 +723,12 @@
     "region": "inazuma",
     "release": "2021-11-02",
     "icon": "/characters/thoma.png",
-    "card": "/character_cards/thoma.webp"
+    "card": "/character_cards/thoma.webp",
+    "names": {
+      "vi": "Thoma",
+      "en": "Thoma",
+      "ko": "토마"
+    }
   },
   {
     "id": "10000055",
@@ -525,7 +740,12 @@
     "region": "inazuma",
     "release": "2021-12-14",
     "icon": "/characters/gorou.png",
-    "card": "/character_cards/gorou.webp"
+    "card": "/character_cards/gorou.webp",
+    "names": {
+      "vi": "Gorou",
+      "en": "Gorou",
+      "ko": "고로"
+    }
   },
   {
     "id": "10000057",
@@ -537,7 +757,12 @@
     "region": "inazuma",
     "release": "2021-12-14",
     "icon": "/characters/arataki-itto.png",
-    "card": "/character_cards/arataki-itto.webp"
+    "card": "/character_cards/arataki-itto.webp",
+    "names": {
+      "vi": "Arataki Itto",
+      "en": "Arataki Itto",
+      "ko": "아라타키 이토"
+    }
   },
   {
     "id": "10000063",
@@ -549,7 +774,12 @@
     "region": "liyue",
     "release": "2022-01-04",
     "icon": "/characters/shenhe.png",
-    "card": "/character_cards/shenhe.webp"
+    "card": "/character_cards/shenhe.webp",
+    "names": {
+      "vi": "Shenhe",
+      "en": "Shenhe",
+      "ko": "신학"
+    }
   },
   {
     "id": "10000064",
@@ -561,7 +791,12 @@
     "region": "liyue",
     "release": "2022-01-04",
     "icon": "/characters/yun-jin.png",
-    "card": "/character_cards/yun-jin.webp"
+    "card": "/character_cards/yun-jin.webp",
+    "names": {
+      "vi": "Yun Jin",
+      "en": "Yun Jin",
+      "ko": "운근"
+    }
   },
   {
     "id": "10000058",
@@ -573,7 +808,12 @@
     "region": "inazuma",
     "release": "2022-02-15",
     "icon": "/characters/yae-miko.png",
-    "card": "/character_cards/yae-miko.webp"
+    "card": "/character_cards/yae-miko.webp",
+    "names": {
+      "vi": "Yae Miko",
+      "en": "Yae Miko",
+      "ko": "야에 미코"
+    }
   },
   {
     "id": "10000066",
@@ -585,7 +825,12 @@
     "region": "inazuma",
     "release": "2022-03-29",
     "icon": "/characters/kamisato-ayato.png",
-    "card": "/character_cards/kamisato-ayato.webp"
+    "card": "/character_cards/kamisato-ayato.webp",
+    "names": {
+      "vi": "Kamisato Ayato",
+      "en": "Kamisato Ayato",
+      "ko": "카미사토 아야토"
+    }
   },
   {
     "id": "10000060",
@@ -597,7 +842,12 @@
     "region": "liyue",
     "release": "2022-05-30",
     "icon": "/characters/yelan.png",
-    "card": "/character_cards/yelan.webp"
+    "card": "/character_cards/yelan.webp",
+    "names": {
+      "vi": "Yelan",
+      "en": "Yelan",
+      "ko": "야란"
+    }
   },
   {
     "id": "10000065",
@@ -609,7 +859,12 @@
     "region": "inazuma",
     "release": "2022-06-21",
     "icon": "/characters/kuki-shinobu.png",
-    "card": "/character_cards/kuki-shinobu.webp"
+    "card": "/character_cards/kuki-shinobu.webp",
+    "names": {
+      "vi": "Kuki Shinobu",
+      "en": "Kuki Shinobu",
+      "ko": "쿠키 시노부"
+    }
   },
   {
     "id": "10000059",
@@ -621,7 +876,12 @@
     "region": "inazuma",
     "release": "2022-07-12",
     "icon": "/characters/shikanoin-heizou.png",
-    "card": "/character_cards/shikanoin-heizou.webp"
+    "card": "/character_cards/shikanoin-heizou.webp",
+    "names": {
+      "vi": "Shikanoin Heizou",
+      "en": "Shikanoin Heizou",
+      "ko": "시카노인 헤이조"
+    }
   },
   {
     "id": "10000067",
@@ -633,7 +893,12 @@
     "region": "sumeru",
     "release": "2022-08-23",
     "icon": "/characters/collei.png",
-    "card": "/character_cards/collei.webp"
+    "card": "/character_cards/collei.webp",
+    "names": {
+      "vi": "Collei",
+      "en": "Collei",
+      "ko": "콜레이"
+    }
   },
   {
     "id": "10000069",
@@ -645,7 +910,12 @@
     "region": "sumeru",
     "release": "2022-08-23",
     "icon": "/characters/tighnari.png",
-    "card": "/character_cards/tighnari.webp"
+    "card": "/character_cards/tighnari.webp",
+    "names": {
+      "vi": "Tighnari",
+      "en": "Tighnari",
+      "ko": "타이나리"
+    }
   },
   {
     "id": "10000068",
@@ -657,7 +927,12 @@
     "region": "sumeru",
     "release": "2022-09-09",
     "icon": "/characters/dori.png",
-    "card": "/character_cards/dori.webp"
+    "card": "/character_cards/dori.webp",
+    "names": {
+      "vi": "Dori",
+      "en": "Dori",
+      "ko": "도리"
+    }
   },
   {
     "id": "10000071",
@@ -669,7 +944,12 @@
     "region": "sumeru",
     "release": "2022-09-26",
     "icon": "/characters/cyno.png",
-    "card": "/character_cards/cyno.webp"
+    "card": "/character_cards/cyno.webp",
+    "names": {
+      "vi": "Cyno",
+      "en": "Cyno",
+      "ko": "사이노"
+    }
   },
   {
     "id": "10000072",
@@ -681,7 +961,12 @@
     "region": "sumeru",
     "release": "2022-09-26",
     "icon": "/characters/candace.png",
-    "card": "/character_cards/candace.webp"
+    "card": "/character_cards/candace.webp",
+    "names": {
+      "vi": "Candace",
+      "en": "Candace",
+      "ko": "캔디스"
+    }
   },
   {
     "id": "10000070",
@@ -693,7 +978,12 @@
     "region": "sumeru",
     "release": "2022-10-14",
     "icon": "/characters/nilou.png",
-    "card": "/character_cards/nilou.webp"
+    "card": "/character_cards/nilou.webp",
+    "names": {
+      "vi": "Nilou",
+      "en": "Nilou",
+      "ko": "닐루"
+    }
   },
   {
     "id": "10000073",
@@ -705,7 +995,12 @@
     "region": "sumeru",
     "release": "2022-10-31",
     "icon": "/characters/nahida.png",
-    "card": "/character_cards/nahida.webp"
+    "card": "/character_cards/nahida.webp",
+    "names": {
+      "vi": "Nahida",
+      "en": "Nahida",
+      "ko": "나히다"
+    }
   },
   {
     "id": "10000074",
@@ -717,7 +1012,12 @@
     "region": "sumeru",
     "release": "2022-11-18",
     "icon": "/characters/layla.png",
-    "card": "/character_cards/layla.webp"
+    "card": "/character_cards/layla.webp",
+    "names": {
+      "vi": "Layla",
+      "en": "Layla",
+      "ko": "레일라"
+    }
   },
   {
     "id": "10000075",
@@ -729,7 +1029,12 @@
     "region": "sumeru",
     "release": "2022-12-05",
     "icon": "/characters/wanderer.png",
-    "card": "/character_cards/wanderer.webp"
+    "card": "/character_cards/wanderer.webp",
+    "names": {
+      "vi": "Kẻ Lang Thang",
+      "en": "Wanderer",
+      "ko": "방랑자"
+    }
   },
   {
     "id": "10000076",
@@ -741,7 +1046,12 @@
     "region": "sumeru",
     "release": "2022-12-05",
     "icon": "/characters/faruzan.png",
-    "card": "/character_cards/faruzan.webp"
+    "card": "/character_cards/faruzan.webp",
+    "names": {
+      "vi": "Faruzan",
+      "en": "Faruzan",
+      "ko": "파루잔"
+    }
   },
   {
     "id": "10000077",
@@ -753,7 +1063,12 @@
     "region": "liyue",
     "release": "2023-01-16",
     "icon": "/characters/yaoyao.png",
-    "card": "/character_cards/yaoyao.webp"
+    "card": "/character_cards/yaoyao.webp",
+    "names": {
+      "vi": "Yaoyao",
+      "en": "Yaoyao",
+      "ko": "요요"
+    }
   },
   {
     "id": "10000078",
@@ -765,7 +1080,12 @@
     "region": "sumeru",
     "release": "2023-01-16",
     "icon": "/characters/alhaitham.png",
-    "card": "/character_cards/alhaitham.webp"
+    "card": "/character_cards/alhaitham.webp",
+    "names": {
+      "vi": "Alhaitham",
+      "en": "Alhaitham",
+      "ko": "알하이탐"
+    }
   },
   {
     "id": "10000079",
@@ -777,7 +1097,12 @@
     "region": "sumeru",
     "release": "2023-02-27",
     "icon": "/characters/dehya.png",
-    "card": "/character_cards/dehya.webp"
+    "card": "/character_cards/dehya.webp",
+    "names": {
+      "vi": "Dehya",
+      "en": "Dehya",
+      "ko": "데히야"
+    }
   },
   {
     "id": "10000080",
@@ -789,7 +1114,12 @@
     "region": "mondstadt",
     "release": "2023-03-21",
     "icon": "/characters/mika.png",
-    "card": "/character_cards/mika.webp"
+    "card": "/character_cards/mika.webp",
+    "names": {
+      "vi": "Mika",
+      "en": "Mika",
+      "ko": "미카"
+    }
   },
   {
     "id": "10000081",
@@ -801,7 +1131,12 @@
     "region": "sumeru",
     "release": "2023-05-02",
     "icon": "/characters/kaveh.png",
-    "card": "/character_cards/kaveh.webp"
+    "card": "/character_cards/kaveh.webp",
+    "names": {
+      "vi": "Kaveh",
+      "en": "Kaveh",
+      "ko": "카베"
+    }
   },
   {
     "id": "10000082",
@@ -813,7 +1148,12 @@
     "region": "liyue",
     "release": "2023-05-02",
     "icon": "/characters/baizhu.png",
-    "card": "/character_cards/baizhu.webp"
+    "card": "/character_cards/baizhu.webp",
+    "names": {
+      "vi": "Baizhu",
+      "en": "Baizhu",
+      "ko": "백출"
+    }
   },
   {
     "id": "10000061",
@@ -825,7 +1165,12 @@
     "region": "inazuma",
     "release": "2023-05-22",
     "icon": "/characters/kirara.png",
-    "card": "/character_cards/kirara.webp"
+    "card": "/character_cards/kirara.webp",
+    "names": {
+      "vi": "Kirara",
+      "en": "Kirara",
+      "ko": "키라라"
+    }
   },
   {
     "id": "10000083",
@@ -837,7 +1182,12 @@
     "region": "fontaine",
     "release": "2023-08-14",
     "icon": "/characters/lynette.png",
-    "card": "/character_cards/lynette.webp"
+    "card": "/character_cards/lynette.webp",
+    "names": {
+      "vi": "Lynette",
+      "en": "Lynette",
+      "ko": "리넷"
+    }
   },
   {
     "id": "10000084",
@@ -849,7 +1199,12 @@
     "region": "fontaine",
     "release": "2023-08-14",
     "icon": "/characters/lyney.png",
-    "card": "/character_cards/lyney.webp"
+    "card": "/character_cards/lyney.webp",
+    "names": {
+      "vi": "Lyney",
+      "en": "Lyney",
+      "ko": "리니"
+    }
   },
   {
     "id": "10000085",
@@ -861,7 +1216,12 @@
     "region": "fontaine",
     "release": "2023-09-05",
     "icon": "/characters/freminet.png",
-    "card": "/character_cards/freminet.webp"
+    "card": "/character_cards/freminet.webp",
+    "names": {
+      "vi": "Freminet",
+      "en": "Freminet",
+      "ko": "프레미네"
+    }
   },
   {
     "id": "10000087",
@@ -873,7 +1233,12 @@
     "region": "fontaine",
     "release": "2023-09-25",
     "icon": "/characters/neuvillette.png",
-    "card": "/character_cards/neuvillette.webp"
+    "card": "/character_cards/neuvillette.webp",
+    "names": {
+      "vi": "Neuvillette",
+      "en": "Neuvillette",
+      "ko": "느비예트"
+    }
   },
   {
     "id": "10000086",
@@ -885,7 +1250,12 @@
     "region": "fontaine",
     "release": "2023-10-17",
     "icon": "/characters/wriothesley.png",
-    "card": "/character_cards/wriothesley.webp"
+    "card": "/character_cards/wriothesley.webp",
+    "names": {
+      "vi": "Wriothesley",
+      "en": "Wriothesley",
+      "ko": "라이오슬리"
+    }
   },
   {
     "id": "10000088",
@@ -897,7 +1267,12 @@
     "region": "fontaine",
     "release": "2023-11-06",
     "icon": "/characters/charlotte.png",
-    "card": "/character_cards/charlotte.webp"
+    "card": "/character_cards/charlotte.webp",
+    "names": {
+      "vi": "Charlotte",
+      "en": "Charlotte",
+      "ko": "샤를로트"
+    }
   },
   {
     "id": "10000089",
@@ -909,7 +1284,12 @@
     "region": "fontaine",
     "release": "2023-11-06",
     "icon": "/characters/furina.png",
-    "card": "/character_cards/furina.webp"
+    "card": "/character_cards/furina.webp",
+    "names": {
+      "vi": "Furina",
+      "en": "Furina",
+      "ko": "푸리나"
+    }
   },
   {
     "id": "10000091",
@@ -921,7 +1301,12 @@
     "region": "fontaine",
     "release": "2023-12-18",
     "icon": "/characters/navia.png",
-    "card": "/character_cards/navia.webp"
+    "card": "/character_cards/navia.webp",
+    "names": {
+      "vi": "Navia",
+      "en": "Navia",
+      "ko": "나비아"
+    }
   },
   {
     "id": "10000090",
@@ -933,7 +1318,12 @@
     "region": "fontaine",
     "release": "2024-01-09",
     "icon": "/characters/chevreuse.png",
-    "card": "/character_cards/chevreuse.webp"
+    "card": "/character_cards/chevreuse.webp",
+    "names": {
+      "vi": "Chevreuse",
+      "en": "Chevreuse",
+      "ko": "슈브르즈"
+    }
   },
   {
     "id": "10000092",
@@ -945,7 +1335,12 @@
     "region": "liyue",
     "release": "2024-01-29",
     "icon": "/characters/gaming.png",
-    "card": "/character_cards/gaming.webp"
+    "card": "/character_cards/gaming.webp",
+    "names": {
+      "vi": "Gaming",
+      "en": "Gaming",
+      "ko": "가명"
+    }
   },
   {
     "id": "10000093",
@@ -957,7 +1352,12 @@
     "region": "liyue",
     "release": "2024-01-29",
     "icon": "/characters/xianyun.png",
-    "card": "/character_cards/xianyun.webp"
+    "card": "/character_cards/xianyun.webp",
+    "names": {
+      "vi": "Xianyun",
+      "en": "Xianyun",
+      "ko": "한운"
+    }
   },
   {
     "id": "10000094",
@@ -969,7 +1369,12 @@
     "region": "inazuma",
     "release": "2024-03-11",
     "icon": "/characters/chiori.png",
-    "card": "/character_cards/chiori.webp"
+    "card": "/character_cards/chiori.webp",
+    "names": {
+      "vi": "Chiori",
+      "en": "Chiori",
+      "ko": "치오리"
+    }
   },
   {
     "id": "10000096",
@@ -981,7 +1386,12 @@
     "region": "fatui",
     "release": "2024-04-22",
     "icon": "/characters/arlecchino.png",
-    "card": "/character_cards/arlecchino.webp"
+    "card": "/character_cards/arlecchino.webp",
+    "names": {
+      "vi": "Arlecchino",
+      "en": "Arlecchino",
+      "ko": "아를레키노"
+    }
   },
   {
     "id": "10000097",
@@ -993,7 +1403,12 @@
     "region": "sumeru",
     "release": "2024-06-03",
     "icon": "/characters/sethos.png",
-    "card": "/character_cards/sethos.webp"
+    "card": "/character_cards/sethos.webp",
+    "names": {
+      "vi": "Sethos",
+      "en": "Sethos",
+      "ko": "세토스"
+    }
   },
   {
     "id": "10000098",
@@ -1005,7 +1420,12 @@
     "region": "fontaine",
     "release": "2024-06-03",
     "icon": "/characters/clorinde.png",
-    "card": "/character_cards/clorinde.webp"
+    "card": "/character_cards/clorinde.webp",
+    "names": {
+      "vi": "Clorinde",
+      "en": "Clorinde",
+      "ko": "클로린드"
+    }
   },
   {
     "id": "10000095",
@@ -1017,7 +1437,12 @@
     "region": "fontaine",
     "release": "2024-06-26",
     "icon": "/characters/sigewinne.png",
-    "card": "/character_cards/sigewinne.webp"
+    "card": "/character_cards/sigewinne.webp",
+    "names": {
+      "vi": "Sigewinne",
+      "en": "Sigewinne",
+      "ko": "시그윈"
+    }
   },
   {
     "id": "10000099",
@@ -1029,7 +1454,12 @@
     "region": "fontaine",
     "release": "2024-08-06",
     "icon": "/characters/emilie.png",
-    "card": "/character_cards/emilie.webp"
+    "card": "/character_cards/emilie.webp",
+    "names": {
+      "vi": "Emilie",
+      "en": "Emilie",
+      "ko": "에밀리"
+    }
   },
   {
     "id": "10000100",
@@ -1041,7 +1471,12 @@
     "region": "natlan",
     "release": "2024-08-26",
     "icon": "/characters/kachina.png",
-    "card": "/character_cards/kachina.webp"
+    "card": "/character_cards/kachina.webp",
+    "names": {
+      "vi": "Kachina",
+      "en": "Kachina",
+      "ko": "카치나"
+    }
   },
   {
     "id": "10000102",
@@ -1053,7 +1488,12 @@
     "region": "natlan",
     "release": "2024-08-26",
     "icon": "/characters/mualani.png",
-    "card": "/character_cards/mualani.webp"
+    "card": "/character_cards/mualani.webp",
+    "names": {
+      "vi": "Mualani",
+      "en": "Mualani",
+      "ko": "말라니"
+    }
   },
   {
     "id": "10000101",
@@ -1065,7 +1505,12 @@
     "region": "natlan",
     "release": "2024-09-17",
     "icon": "/characters/kinich.png",
-    "card": "/character_cards/kinich.webp"
+    "card": "/character_cards/kinich.webp",
+    "names": {
+      "vi": "Kinich",
+      "en": "Kinich",
+      "ko": "키니치"
+    }
   },
   {
     "id": "10000103",
@@ -1077,7 +1522,12 @@
     "region": "natlan",
     "release": "2024-10-07",
     "icon": "/characters/xilonen.png",
-    "card": "/character_cards/xilonen.webp"
+    "card": "/character_cards/xilonen.webp",
+    "names": {
+      "vi": "Xilonen",
+      "en": "Xilonen",
+      "ko": "실로닌"
+    }
   },
   {
     "id": "10000104",
@@ -1089,7 +1539,12 @@
     "region": "natlan",
     "release": "2024-11-18",
     "icon": "/characters/chasca.png",
-    "card": "/character_cards/chasca.webp"
+    "card": "/character_cards/chasca.webp",
+    "names": {
+      "vi": "Chasca",
+      "en": "Chasca",
+      "ko": "차스카"
+    }
   },
   {
     "id": "10000105",
@@ -1101,7 +1556,12 @@
     "region": "natlan",
     "release": "2024-11-18",
     "icon": "/characters/ororon.png",
-    "card": "/character_cards/ororon.webp"
+    "card": "/character_cards/ororon.webp",
+    "names": {
+      "vi": "Ororon",
+      "en": "Ororon",
+      "ko": "올로룬"
+    }
   },
   {
     "id": "10000106",
@@ -1113,7 +1573,12 @@
     "region": "natlan",
     "release": "2024-12-30",
     "icon": "/characters/mavuika.png",
-    "card": "/character_cards/mavuika.webp"
+    "card": "/character_cards/mavuika.webp",
+    "names": {
+      "vi": "Mavuika",
+      "en": "Mavuika",
+      "ko": "마비카"
+    }
   },
   {
     "id": "10000107",
@@ -1125,7 +1590,12 @@
     "region": "natlan",
     "release": "2024-12-30",
     "icon": "/characters/citlali.png",
-    "card": "/character_cards/citlali.webp"
+    "card": "/character_cards/citlali.webp",
+    "names": {
+      "vi": "Citlali",
+      "en": "Citlali",
+      "ko": "시틀라리"
+    }
   },
   {
     "id": "10000108",
@@ -1137,7 +1607,12 @@
     "region": "liyue",
     "release": "2025-01-21",
     "icon": "/characters/lan-yan.png",
-    "card": "/character_cards/lan-yan.webp"
+    "card": "/character_cards/lan-yan.webp",
+    "names": {
+      "vi": "Lan Yan",
+      "en": "Lan Yan",
+      "ko": "남연"
+    }
   },
   {
     "id": "10000109",
@@ -1149,7 +1624,12 @@
     "region": "inazuma",
     "release": "2025-02-10",
     "icon": "/characters/yumemizuki-mizuki.png",
-    "card": "/character_cards/yumemizuki-mizuki.webp"
+    "card": "/character_cards/yumemizuki-mizuki.webp",
+    "names": {
+      "vi": "Yumemizuki Mizuki",
+      "en": "Yumemizuki Mizuki",
+      "ko": "유메미즈키 미즈키"
+    }
   },
   {
     "id": "10000110",
@@ -1161,7 +1641,12 @@
     "region": "natlan",
     "release": "2025-03-24",
     "icon": "/characters/iansan.png",
-    "card": "/character_cards/iansan.webp"
+    "card": "/character_cards/iansan.webp",
+    "names": {
+      "vi": "Iansan",
+      "en": "Iansan",
+      "ko": "얀사"
+    }
   },
   {
     "id": "10000111",
@@ -1173,7 +1658,12 @@
     "region": "natlan",
     "release": "2025-03-24",
     "icon": "/characters/varesa.png",
-    "card": "/character_cards/varesa.webp"
+    "card": "/character_cards/varesa.webp",
+    "names": {
+      "vi": "Varesa",
+      "en": "Varesa",
+      "ko": "바레사"
+    }
   },
   {
     "id": "10000112",
@@ -1185,7 +1675,12 @@
     "region": "fontaine",
     "release": "2025-05-05",
     "icon": "/characters/escoffier.png",
-    "card": "/character_cards/escoffier.webp"
+    "card": "/character_cards/escoffier.webp",
+    "names": {
+      "vi": "Escoffier",
+      "en": "Escoffier",
+      "ko": "에스코피에"
+    }
   },
   {
     "id": "10000113",
@@ -1197,7 +1692,12 @@
     "region": "natlan",
     "release": "2025-05-05",
     "icon": "/characters/ifa.png",
-    "card": "/character_cards/ifa.webp"
+    "card": "/character_cards/ifa.webp",
+    "names": {
+      "vi": "Ifa",
+      "en": "Ifa",
+      "ko": "이파"
+    }
   },
   {
     "id": "10000114",
@@ -1209,7 +1709,12 @@
     "region": "omni_scourge",
     "release": "2025-06-16",
     "icon": "/characters/skirk.png",
-    "card": "/character_cards/skirk.webp"
+    "card": "/character_cards/skirk.webp",
+    "names": {
+      "vi": "Skirk",
+      "en": "Skirk",
+      "ko": "스커크"
+    }
   },
   {
     "id": "10000115",
@@ -1221,7 +1726,12 @@
     "region": "mondstadt",
     "release": "2025-06-16",
     "icon": "/characters/dahlia.png",
-    "card": "/character_cards/dahlia.webp"
+    "card": "/character_cards/dahlia.webp",
+    "names": {
+      "vi": "Dahlia",
+      "en": "Dahlia",
+      "ko": "달리아"
+    }
   },
   {
     "id": "10000116",
@@ -1233,7 +1743,12 @@
     "region": "nodkrai",
     "release": "2025-07-28",
     "icon": "/characters/ineffa.png",
-    "card": "/character_cards/ineffa.webp"
+    "card": "/character_cards/ineffa.webp",
+    "names": {
+      "vi": "Ineffa",
+      "en": "Ineffa",
+      "ko": "이네파"
+    }
   },
   {
     "id": "10000119",
@@ -1245,7 +1760,12 @@
     "region": "nodkrai",
     "release": "2025-09-08",
     "icon": "/characters/lauma.png",
-    "card": "/character_cards/lauma.webp"
+    "card": "/character_cards/lauma.webp",
+    "names": {
+      "vi": "Lauma",
+      "en": "Lauma",
+      "ko": "라우마"
+    }
   },
   {
     "id": "10000121",
@@ -1257,7 +1777,12 @@
     "region": "nodkrai",
     "release": "2025-09-08",
     "icon": "/characters/aino.png",
-    "card": "/character_cards/aino.webp"
+    "card": "/character_cards/aino.webp",
+    "names": {
+      "vi": "Aino",
+      "en": "Aino",
+      "ko": "아이노"
+    }
   },
   {
     "id": "10000120",
@@ -1269,7 +1794,12 @@
     "region": "nodkrai",
     "release": "2025-09-30",
     "icon": "/characters/flins.png",
-    "card": "/character_cards/flins.webp"
+    "card": "/character_cards/flins.webp",
+    "names": {
+      "vi": "Flins",
+      "en": "Flins",
+      "ko": "플린스"
+    }
   },
   {
     "id": "10000117",
@@ -1281,7 +1811,12 @@
     "region": "mainactor",
     "release": "2025-10-20",
     "icon": "/characters/manekin.png",
-    "card": null
+    "card": null,
+    "names": {
+      "vi": "Người Mẫu Nam",
+      "en": "Manekin",
+      "ko": "별인형·남성"
+    }
   },
   {
     "id": "10000118",
@@ -1293,7 +1828,12 @@
     "region": "mainactor",
     "release": "2025-10-20",
     "icon": "/characters/manekina.png",
-    "card": null
+    "card": null,
+    "names": {
+      "vi": "Người Mẫu Nữ",
+      "en": "Manekina",
+      "ko": "별인형·여성"
+    }
   },
   {
     "id": "10000122",
@@ -1305,7 +1845,12 @@
     "region": "nodkrai",
     "release": "2025-10-20",
     "icon": "/characters/nefer.png",
-    "card": "/character_cards/nefer.webp"
+    "card": "/character_cards/nefer.webp",
+    "names": {
+      "vi": "Nefer",
+      "en": "Nefer",
+      "ko": "네페르"
+    }
   },
   {
     "id": "10000123",
@@ -1317,7 +1862,12 @@
     "region": "mondstadt",
     "release": "2025-12-01",
     "icon": "/characters/durin.png",
-    "card": "/character_cards/durin.webp"
+    "card": "/character_cards/durin.webp",
+    "names": {
+      "vi": "Durin",
+      "en": "Durin",
+      "ko": "두린"
+    }
   },
   {
     "id": "10000124",
@@ -1329,7 +1879,12 @@
     "region": "nodkrai",
     "release": "2025-12-01",
     "icon": "/characters/jahoda.png",
-    "card": "/character_cards/jahoda.webp"
+    "card": "/character_cards/jahoda.webp",
+    "names": {
+      "vi": "Jahoda",
+      "en": "Jahoda",
+      "ko": "야호다"
+    }
   },
   {
     "id": "10000125",
@@ -1341,7 +1896,12 @@
     "region": "nodkrai",
     "release": "2026-01-12",
     "icon": "/characters/columbina.png",
-    "card": "/character_cards/columbina.webp"
+    "card": "/character_cards/columbina.webp",
+    "names": {
+      "vi": "Columbina",
+      "en": "Columbina",
+      "ko": "콜롬비나"
+    }
   },
   {
     "id": "10000126",
@@ -1353,7 +1913,12 @@
     "region": "nodkrai_zibai",
     "release": "2026-02-03",
     "icon": "/characters/zibai.png",
-    "card": "/character_cards/zibai.webp"
+    "card": "/character_cards/zibai.webp",
+    "names": {
+      "vi": "Zibai",
+      "en": "Zibai",
+      "ko": "자백"
+    }
   },
   {
     "id": "10000127",
@@ -1365,7 +1930,12 @@
     "region": "nodkrai",
     "release": "2026-02-03",
     "icon": "/characters/illuga.png",
-    "card": "/character_cards/illuga.webp"
+    "card": "/character_cards/illuga.webp",
+    "names": {
+      "vi": "Illuga",
+      "en": "Illuga",
+      "ko": "일루가"
+    }
   },
   {
     "id": "10000128",
@@ -1377,7 +1947,12 @@
     "region": "mondstadt",
     "release": "2026-02-23",
     "icon": "/characters/varka.png",
-    "card": "/character_cards/varka.webp"
+    "card": "/character_cards/varka.webp",
+    "names": {
+      "vi": "Varka",
+      "en": "Varka",
+      "ko": "바르카"
+    }
   },
   {
     "id": "10000130",
@@ -1389,7 +1964,12 @@
     "region": "nodkrai",
     "release": "2026-04-06",
     "icon": "/characters/linnea.png",
-    "card": "/character_cards/linnea.webp"
+    "card": "/character_cards/linnea.webp",
+    "names": {
+      "vi": "Linnea",
+      "en": "Linnea",
+      "ko": "린네아"
+    }
   },
   {
     "id": "10000131",
@@ -1401,7 +1981,12 @@
     "region": "hvision",
     "release": "2026-05-18",
     "icon": "/characters/nicole.png",
-    "card": "/character_cards/nicole.webp"
+    "card": "/character_cards/nicole.webp",
+    "names": {
+      "vi": "Nicole",
+      "en": "Nicole",
+      "ko": "니콜"
+    }
   },
   {
     "id": "10000132",
@@ -1413,7 +1998,12 @@
     "region": "mondstadt",
     "release": "2026-05-18",
     "icon": "/characters/prune.png",
-    "card": "/character_cards/prune.webp"
+    "card": "/character_cards/prune.webp",
+    "names": {
+      "vi": "Prune",
+      "en": "Prune",
+      "ko": "프루네"
+    }
   },
   {
     "id": "10000129",
@@ -1425,7 +2015,12 @@
     "region": "mondstadt",
     "release": "2026-06-09",
     "icon": "/characters/lohen.png",
-    "card": "/character_cards/lohen.webp"
+    "card": "/character_cards/lohen.webp",
+    "names": {
+      "vi": "Lohen",
+      "en": "Lohen",
+      "ko": "로엔"
+    }
   },
   {
     "id": "10000133",
@@ -1437,7 +2032,12 @@
     "region": "snezhnaya_star",
     "release": "2026-06-29",
     "icon": "/characters/sandrone.png",
-    "card": "/character_cards/sandrone.webp"
+    "card": "/character_cards/sandrone.webp",
+    "names": {
+      "vi": "Sandrone",
+      "en": "Sandrone",
+      "ko": "산드로네"
+    }
   },
   {
     "id": "10000148",
@@ -1449,7 +2049,12 @@
     "region": "snezhnaya",
     "release": "2026-08-10",
     "icon": "/characters/alyosha.png",
-    "card": "/character_cards/alyosha.webp"
+    "card": "/character_cards/alyosha.webp",
+    "names": {
+      "vi": "Alyosha",
+      "en": "Alyosha",
+      "ko": "알료샤"
+    }
   },
   {
     "id": "10000150",
@@ -1461,7 +2066,12 @@
     "region": "snezhnaya_star",
     "release": "2026-08-10",
     "icon": "/characters/odette.png",
-    "card": "/character_cards/odette.webp"
+    "card": "/character_cards/odette.webp",
+    "names": {
+      "vi": "Odette",
+      "en": "Odette",
+      "ko": "오데트"
+    }
   },
   {
     "id": "10000140",
@@ -1473,7 +2083,12 @@
     "region": "snezhnaya",
     "release": "2026-09-21",
     "icon": "/characters/vodyanitsa.png",
-    "card": "/character_cards/vodyanitsa.webp"
+    "card": "/character_cards/vodyanitsa.webp",
+    "names": {
+      "vi": "Vodyanitsa",
+      "en": "Vodyanitsa",
+      "ko": "보댜니차"
+    }
   },
   {
     "id": "10000143",
@@ -1485,7 +2100,12 @@
     "region": "snezhnaya_star",
     "release": "2026-09-21",
     "icon": "/characters/vesna.png",
-    "card": "/character_cards/vesna.webp"
+    "card": "/character_cards/vesna.webp",
+    "names": {
+      "vi": "Vesna",
+      "en": "Vesna",
+      "ko": "베스나"
+    }
   },
   {
     "id": "10000136",
@@ -1497,7 +2117,12 @@
     "region": "snezhnaya_star",
     "release": "2026-11-02",
     "icon": "/characters/mitya.png",
-    "card": "/character_cards/mitya.webp"
+    "card": "/character_cards/mitya.webp",
+    "names": {
+      "vi": "Mitya",
+      "en": "Mitya",
+      "ko": "미탸"
+    }
   },
   {
     "id": "10000137",
@@ -1509,6 +2134,11 @@
     "region": "snezhnaya",
     "release": "2026-11-02",
     "icon": "/characters/valeriy.png",
-    "card": "/character_cards/valeriy.webp"
+    "card": "/character_cards/valeriy.webp",
+    "names": {
+      "vi": "Valeriy",
+      "en": "Valeriy",
+      "ko": "발레리"
+    }
   }
 ]

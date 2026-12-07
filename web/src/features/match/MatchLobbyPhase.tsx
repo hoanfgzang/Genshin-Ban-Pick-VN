@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import type { MatchSide } from '@/domain/ruleset'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchState, User } from '@/services'
 
@@ -21,6 +22,7 @@ export function MatchLobbyPhase({
   onSetReady,
   onRefreshInventory,
 }: Props) {
+  const { t } = useT()
   const canPlay = !!user && !user.isGuest
 
   const renderSideCard = (side: MatchSide) => {
@@ -43,10 +45,10 @@ export function MatchLobbyPhase({
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className={cn('text-base font-extrabold sm:text-lg', isBlue ? 'text-hydro' : 'text-danger')}>
-              {isBlue ? 'Bên Trái · Đội Xanh Dương' : 'Bên Phải · Đội Đỏ'}
+              {isBlue ? t('match.lobby.blueHeader') : t('match.lobby.redHeader')}
             </h2>
             <span className="rounded-full bg-panel-2 px-2.5 py-0.5 text-xs font-semibold text-muted">
-              {isBlue ? 'Ban trước · Pick trước' : 'Ban sau · Pick sau'}
+              {isBlue ? t('match.lobby.blueOrder') : t('match.lobby.redOrder')}
             </span>
           </div>
 
@@ -56,7 +58,9 @@ export function MatchLobbyPhase({
                 <div>
                   <div className="text-base font-bold text-text">{player.displayName}</div>
                   <div className="text-xs text-muted">
-                    UID {player.uid} · Kho có <strong className="text-text">{player.ownedCount}</strong> nhân vật
+                    {t('match.lobby.uidOwnedBefore', { uid: player.uid })}{' '}
+                    <strong className="text-text">{player.ownedCount}</strong>{' '}
+                    {t('match.lobby.uidOwnedAfter')}
                   </div>
                 </div>
                 <span
@@ -65,19 +69,22 @@ export function MatchLobbyPhase({
                     sideState.ready ? 'bg-success/15 text-success' : 'bg-panel-2 text-muted',
                   )}
                 >
-                  {sideState.ready ? 'Đã sẵn sàng' : 'Chưa sẵn sàng'}
+                  {sideState.ready ? t('match.lobby.ready') : t('match.lobby.notReady')}
                 </span>
               </div>
             ) : (
-              <div className="py-2 text-center text-sm text-muted">Ghế đang trống</div>
+              <div className="py-2 text-center text-sm text-muted">{t('match.lobby.emptySeat')}</div>
             )}
           </div>
 
           {isMine && !enoughChars && (
             <div className="mt-3 rounded-lg border border-danger/50 bg-danger/10 p-3 text-xs text-danger">
-              Kho của bạn hiện có {player?.ownedCount ?? 0} nhân vật, cần tối thiểu {requiredPicks} nhân vật để thi đấu.{' '}
+              {t('match.lobby.notEnoughChars', {
+                owned: player?.ownedCount ?? 0,
+                required: requiredPicks,
+              })}{' '}
               <Link to="/profile" className="font-bold underline">
-                Cập nhật Kho nhân vật
+                {t('match.lobby.updateInventory')}
               </Link>
             </div>
           )}
@@ -87,10 +94,10 @@ export function MatchLobbyPhase({
             enoughChars &&
             (player?.ownedCount ?? 0) < requiredPicks * 3 && (
               <div className="mt-3 rounded-lg border border-gold/40 bg-gold/10 p-3 text-xs text-gold-strong">
-                Chế độ BO3 khóa nhân vật bạn đã pick qua từng ván: cần tối thiểu{' '}
-                <strong>{requiredPicks * 2}</strong> nhân vật nếu đánh 2 ván, hoặc{' '}
-                <strong>{requiredPicks * 3}</strong> nhân vật nếu đánh đủ 3 ván (kho hiện có{' '}
-                {player?.ownedCount ?? 0}).
+                {t('match.lobby.bo3WarnBefore2')}{' '}
+                <strong>{requiredPicks * 2}</strong> {t('match.lobby.bo3WarnBetween')}{' '}
+                <strong>{requiredPicks * 3}</strong>{' '}
+                {t('match.lobby.bo3WarnAfter3', { owned: player?.ownedCount ?? 0 })}
               </div>
             )}
         </div>
@@ -102,7 +109,7 @@ export function MatchLobbyPhase({
               className="flex-1"
               onClick={() => onSelectSide(side)}
             >
-              {isBlue ? 'Chọn Bên Xanh (Trái)' : 'Chọn Bên Đỏ (Phải)'}
+              {isBlue ? t('match.lobby.pickBlue') : t('match.lobby.pickRed')}
             </Button>
           )}
           {isMine && (
@@ -113,13 +120,13 @@ export function MatchLobbyPhase({
                 disabled={!enoughChars && !sideState.ready}
                 onClick={() => onSetReady(!sideState.ready)}
               >
-                {sideState.ready ? 'Hủy sẵn sàng' : 'Sẵn sàng đấu'}
+                {sideState.ready ? t('match.lobby.cancelReady') : t('match.lobby.readyAction')}
               </Button>
               <Button variant="ghost" size="sm" onClick={onRefreshInventory}>
-                Đồng bộ kho
+                {t('match.lobby.syncInventory')}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => onSelectSide(null)}>
-                Rời ghế
+                {t('match.lobby.leaveSeat')}
               </Button>
             </>
           )}
@@ -132,17 +139,16 @@ export function MatchLobbyPhase({
     <div className="flex flex-col gap-5">
       {state.format === 'bo3' && (
         <div className="panel border-gold/35 bg-gold/10 px-4 py-3 text-xs text-text sm:text-sm">
-          <strong className="text-gold-strong">Chế độ BO3 (Thắng 2/3 ván):</strong> Nhân vật mỗi
-          người chơi đã pick ở các ván trước sẽ bị khóa không thể pick lại cho chính người đó; người
-          thua ván trước được quyền chọn bên cho ván tiếp theo.
+          <strong className="text-gold-strong">{t('match.lobby.bo3BannerLead')}</strong>{' '}
+          {t('match.lobby.bo3BannerBody')}
         </div>
       )}
 
       {!canPlay && (
         <div className="panel border-gold/30 bg-gold/5 p-4 text-sm text-text">
-          Bạn đang xem phòng với tư cách Khách. Để tham gia chọn bên và thi đấu, vui lòng{' '}
+          {t('match.lobby.guestBannerBefore')}{' '}
           <Link to="/login" className="font-bold text-gold-strong underline">
-            đăng nhập bằng tài khoản Player
+            {t('match.lobby.guestBannerLink')}
           </Link>
           .
         </div>

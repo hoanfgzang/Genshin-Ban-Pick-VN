@@ -2,36 +2,10 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import type { RuleSet } from '@/domain/ruleset'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 export type CopyScope = 'cost_all' | 'cost_characters' | 'cost_weapons' | 'full_config'
-
-const SCOPE_OPTIONS: ReadonlyArray<{
-  value: CopyScope
-  label: string
-  description: string
-}> = [
-  {
-    value: 'cost_all',
-    label: 'Chỉ phần Cost (Mặc định, Mốc giây, Cost NV & Vũ khí)',
-    description: 'Giữ nguyên tên, mô tả, thời gian và thứ tự Ban/Pick; chỉ sao chép toàn bộ bảng Cost & Custom Cost.',
-  },
-  {
-    value: 'cost_characters',
-    label: 'Chỉ Cost Nhân vật (C0–C6 & Custom Cost NV)',
-    description: 'Chỉ sao chép Cost mặc định 4★/5★, bảng tùy chỉnh từng nhân vật và các điều kiện Custom Cost nhân vật.',
-  },
-  {
-    value: 'cost_weapons',
-    label: 'Chỉ Cost Vũ khí (Cost, R1–R5 & Custom Cost VK)',
-    description: 'Chỉ sao chép Cost mặc định, thời gian tinh luyện R1–R5, bảng tùy chỉnh vũ khí và Custom Cost vũ khí.',
-  },
-  {
-    value: 'full_config',
-    label: 'Toàn bộ cấu hình (Ban/Pick + Thời gian + Toàn bộ Cost)',
-    description: 'Sao chép toàn bộ thiết lập trận đấu và bảng Cost từ bộ luật nguồn (vẫn giữ tên & mô tả hiện tại).',
-  },
-]
 
 interface Props {
   open: boolean
@@ -48,11 +22,35 @@ export function CopyRuleSetDialog({
   currentId,
   onApply,
 }: Props) {
+  const { t } = useT()
   const candidates = rulesets.filter((r) => r.id !== currentId)
   const pool = candidates.length > 0 ? candidates : rulesets
 
   const [selectedId, setSelectedId] = useState<string>(() => pool[0]?.id ?? '')
   const [scope, setScope] = useState<CopyScope>('cost_all')
+
+  const scopeOptions: ReadonlyArray<{ value: CopyScope; label: string; description: string }> = [
+    {
+      value: 'cost_all',
+      label: t('rules.copy.scope.cost_all.label'),
+      description: t('rules.copy.scope.cost_all.desc'),
+    },
+    {
+      value: 'cost_characters',
+      label: t('rules.copy.scope.cost_characters.label'),
+      description: t('rules.copy.scope.cost_characters.desc'),
+    },
+    {
+      value: 'cost_weapons',
+      label: t('rules.copy.scope.cost_weapons.label'),
+      description: t('rules.copy.scope.cost_weapons.desc'),
+    },
+    {
+      value: 'full_config',
+      label: t('rules.copy.scope.full_config.label'),
+      description: t('rules.copy.scope.full_config.desc'),
+    },
+  ]
 
   const effectiveId = pool.some((r) => r.id === selectedId) ? selectedId : (pool[0]?.id ?? '')
   const source = pool.find((r) => r.id === effectiveId) ?? null
@@ -66,20 +64,25 @@ export function CopyRuleSetDialog({
       ...Object.keys(cr.weaponRefinementOverrides),
     ]).size
     const weapCustom = Object.values(cr.weaponCustomCosts ?? {}).reduce((s, a) => s + a.length, 0)
-    return `${charOv} NV chỉnh riêng${charCustom > 0 ? ` · ${charCustom} ĐK NV` : ''} · ${weapOv} VK chỉnh riêng${weapCustom > 0 ? ` · ${weapCustom} ĐK VK` : ''}`
+    return t('rules.copy.summary', {
+      charOv,
+      charCustom: charCustom > 0 ? t('rules.copy.summaryCharCustom', { count: charCustom }) : '',
+      weapOv,
+      weapCustom: weapCustom > 0 ? t('rules.copy.summaryWeapCustom', { count: weapCustom }) : '',
+    })
   }
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Sao chép cấu hình từ bộ luật đã có"
-      description="Chọn bộ luật nguồn và phạm vi dữ liệu muốn chép sang bộ luật đang chỉnh sửa."
+      title={t('rules.copy.title')}
+      description={t('rules.copy.desc')}
       className="max-w-lg"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Hủy
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -90,14 +93,14 @@ export function CopyRuleSetDialog({
               onOpenChange(false)
             }}
           >
-            Áp dụng sao chép
+            {t('rules.copy.applyBtn')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-xs">
-          <span className="font-semibold text-text">Bộ luật nguồn</span>
+          <span className="font-semibold text-text">{t('rules.copy.sourceLabel')}</span>
           <select
             value={effectiveId}
             onChange={(e) => setSelectedId(e.target.value)}
@@ -106,7 +109,7 @@ export function CopyRuleSetDialog({
             {pool.map((rs) => (
               <option key={rs.id} value={rs.id}>
                 {rs.name}
-                {rs.isDefault ? ' (Mặc định)' : ''}
+                {rs.isDefault ? ` (${t('rules.defaultBadge')})` : ''}
               </option>
             ))}
           </select>
@@ -116,9 +119,9 @@ export function CopyRuleSetDialog({
         </label>
 
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold text-text">Phạm vi sao chép</span>
+          <span className="text-xs font-semibold text-text">{t('rules.copy.scopeLabel')}</span>
           <div className="flex flex-col gap-2">
-            {SCOPE_OPTIONS.map((opt) => (
+            {scopeOptions.map((opt) => (
               <label
                 key={opt.value}
                 className={cn(

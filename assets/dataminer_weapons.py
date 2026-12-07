@@ -28,7 +28,12 @@ ICON_DIR = os.path.join(ROOT, "web", "public", "weapons")
 JSON_PATH = os.path.join(ROOT, "web", "src", "data", "weapons.json")
 
 API_URL = "https://gi.yatta.moe/api/v2/en/weapon"
+LOCALE_API_URLS = {
+    "vi": "https://gi.yatta.moe/api/v2/vi/weapon",
+    "ko": "https://gi.yatta.moe/api/v2/kr/weapon",
+}
 ICON_URL = "https://gi.yatta.moe/assets/UI/{icon}.png"
+HTTP_HEADERS = {"User-Agent": "GenshinBanPickVN/1.0"}
 
 WEAPONS = {
     "WEAPON_SWORD_ONE_HAND": "sword",
@@ -43,7 +48,40 @@ def slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def normalize(weapon_id: str, info: dict) -> dict | None:
+def fetch_localized_weapon_names() -> dict[str, dict[str, str]]:
+    """Tải bảng tên vũ khí theo ID từ gi.yatta.moe cho vi & ko."""
+    by_locale: dict[str, dict[str, str]] = {}
+    for locale, url in LOCALE_API_URLS.items():
+        res = requests.get(url, timeout=30, headers=HTTP_HEADERS)
+        if res.status_code != 200:
+            by_locale[locale] = {}
+            continue
+        items = res.json().get("data", {}).get("items", {})
+        by_locale[locale] = {
+            str(k): (v.get("name") or "").strip()
+            for k, v in items.items()
+            if isinstance(v, dict) and (v.get("name") or "").strip()
+        }
+    return by_locale
+
+
+def build_localized_names(
+    weapon_id: str,
+    en_name: str,
+    localized_maps: dict[str, dict[str, str]],
+) -> dict[str, str]:
+    return {
+        "vi": localized_maps.get("vi", {}).get(weapon_id) or en_name,
+        "en": en_name,
+        "ko": localized_maps.get("ko", {}).get(weapon_id) or en_name,
+    }
+
+
+def normalize(
+    weapon_id: str,
+    info: dict,
+    localized_maps: dict[str, dict[str, str]] | None = None,
+) -> dict | None:
     if info.get("isWeaponSkin") or info.get("specialProp") == "NONE":
         return None
     rank = info.get("rank", 0)
@@ -66,6 +104,7 @@ def normalize(weapon_id: str, info: dict) -> dict | None:
         "id": str(weapon_id),
         "slug": slug,
         "name": name,
+        "names": build_localized_names(str(weapon_id), name, localized_maps or {}),
         "rarity": rarity,
         "weaponType": weapon_type,
         "icon": f"/weapons/{slug}.png",
@@ -115,11 +154,29 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--json-only", action="store_true")
     group.add_argument("--icons-only", action="store_true")
+    group.add_argument(
+        "--localize-only",
+        action="store_true",
+        help="chỉ bổ sung trường names (vi/en/ko) vào weapons.json hiện có",
+    )
     parser.add_argument("--force", action="store_true", help="tải lại ảnh đã có")
     args = parser.parse_args()
 
-    items = requests.get(API_URL, timeout=30).json()["data"]["items"]
-    raw_weapons = [w for w in (normalize(k, v) for k, v in items.items()) if w]
+    localized_maps = fetch_localized_weapon_names()
+    if args.localize_only:
+        with open(JSON_PATH, "r", encoding="utf-8") as f:
+            existing = json.load(f)
+        for item in existing:
+            wid = str(item["id"])
+            item["names"] = build_localized_names(wid, item["name"], localized_maps)
+        with open(JSON_PATH, "w", encoding="utf-8") as f:
+            json.dump(existing, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        print(f"Đã cập nhật tên 3 ngôn ngữ (vi/en/ko) cho {len(existing)} vũ khí trong {JSON_PATH}")
+        return
+
+    items = requests.get(API_URL, timeout=30, headers=HTTP_HEADERS).json()["data"]["items"]
+    raw_weapons = [w for w in (normalize(k, v, localized_maps) for k, v in items.items()) if w]
     weapons = deduplicate(raw_weapons)
     print(f"Tìm thấy {len(weapons)} vũ khí 4★–5★ (từ {len(items)} mục API).")
 

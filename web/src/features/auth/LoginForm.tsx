@@ -3,18 +3,21 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { useT } from '@/i18n'
 import { errorMessage, useAuthStore } from './authStore'
-import { loginSchema, type LoginValues } from './schemas'
+import { createLoginSchema, type LoginValues } from './schemas'
 
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
+  const { t } = useT()
   const login = useAuthStore((s) => s.login)
   const [formError, setFormError] = useState<string | null>(null)
+  const schema = createLoginSchema(t)
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(schema),
     defaultValues: { uid: '', password: '', remember: true },
   })
 
@@ -36,16 +39,16 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         </div>
       )}
       <Input
-        label="UID Genshin"
+        label={t('auth.uidLabel')}
         inputMode="numeric"
-        placeholder="Ví dụ: 801234567"
+        placeholder={t('auth.uidPlaceholder')}
         autoComplete="username"
         autoFocus
         error={errors.uid?.message}
         {...register('uid')}
       />
       <Input
-        label="Mật khẩu"
+        label={t('auth.passwordLabel')}
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
@@ -53,10 +56,10 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       />
       <label className="flex cursor-pointer items-center gap-2 text-sm text-muted select-none">
         <input type="checkbox" className="size-4 accent-[var(--color-gold)]" {...register('remember')} />
-        Ghi nhớ đăng nhập
+        {t('auth.rememberMe')}
       </label>
       <Button type="submit" variant="primary" size="lg" loading={isSubmitting}>
-        Đăng nhập
+        {t('auth.loginSubmit')}
       </Button>
     </form>
   )

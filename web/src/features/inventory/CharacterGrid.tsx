@@ -1,6 +1,7 @@
+import { Button } from '@/components/ui/Button'
 import type { Character } from '@/domain/character'
 import type { Inventory } from '@/domain/inventory'
-import { Button } from '@/components/ui/Button'
+import { useT } from '@/i18n'
 import { CharacterCard } from './CharacterCard'
 
 interface CharacterGridProps {
@@ -18,13 +19,14 @@ export function CharacterGrid({
   onSelect,
   onResetFilter,
 }: CharacterGridProps) {
+  const { t } = useT()
   if (characters.length === 0) {
     return (
       <div className="panel flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-        <p className="text-sm text-muted">Không tìm thấy nhân vật nào khớp bộ lọc.</p>
+        <p className="text-sm text-muted">{t('inventory.gridEmpty')}</p>
         {onResetFilter && (
           <Button size="sm" onClick={onResetFilter}>
-            Xóa bộ lọc
+            {t('inventory.clearFilters')}
           </Button>
         )}
       </div>

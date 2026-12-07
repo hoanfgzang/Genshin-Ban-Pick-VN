@@ -18,6 +18,9 @@
   - Tạo phòng theo bộ luật, mời đối thủ qua link/mã 6 ký tự, chọn bên **Xanh Dương (Trái)** hoặc **Đỏ (Phải)**.
   - Tự động gắn cung mệnh & level từ kho khi Pick nhân vật; cho phép điền **Vũ khí (`R1–R5`)** ngay cạnh nhân vật lúc đang Pick hoặc trong khoảng thời gian trống sau khi Ban/Pick xong.
   - Nhập thời gian hoàn thành 3 ải (`Phút : Giây`), hệ thống lấy `10:00 − thời gian nhập` ở mỗi ải cộng vào điểm Cost — **bên có tổng điểm thấp nhất thắng**.
+- **Đa ngôn ngữ (`VI` / `EN` / `KO`)**:
+  - Hỗ trợ đầy đủ **Tiếng Việt**, **English**, và **한국어** cho toàn bộ giao diện, tên nhân vật/vũ khí (kèm tìm kiếm đa ngôn ngữ), thông báo lỗi API và thông báo realtime trong phòng đấu.
+  - Tự động nhận diện ngôn ngữ trình duyệt lần đầu truy cập và lưu lựa chọn người dùng qua nút chuyển ngôn ngữ trên thanh tiêu đề hoặc trang đăng nhập.
 - **Đóng góp & Góp ý (`/feedback`)**:
   - Người dùng đã đăng ký tài khoản UID Genshin (`Player` / `Admin`) gửi đề xuất cải tiến hoặc báo lỗi về máy chủ (có giới hạn chờ 60 giây chống spam).
   - Toàn bộ feedback được bảo mật trên server và **chỉ Chủ hệ thống (Admin gốc)** mới có quyền xem, tìm kiếm, đánh dấu trạng thái (`Mới` / `Đã xem` / `Đã ghi nhận`) hoặc xóa.
@@ -73,6 +76,8 @@ pnpm test -- --run # Chạy unit tests (Vitest)
 Khi Genshin Impact ra nhân vật hoặc vũ khí mới:
 
 ```powershell
-py assets/dataminer2.py          # Cập nhật nhân vật -> web/src/data/characters.json
-py assets/dataminer_weapons.py   # Cập nhật vũ khí  -> web/src/data/weapons.json
+py assets/dataminer2.py                   # Cập nhật nhân vật (kèm tên vi/en/ko) -> web/src/data/characters.json
+py assets/dataminer_weapons.py            # Cập nhật vũ khí (kèm tên vi/en/ko)  -> web/src/data/weapons.json
+py assets/dataminer2.py --localize-only   # Chỉ làm giàu/cập nhật bản dịch tên 3 ngôn ngữ cho dữ liệu hiện có
+py assets/dataminer_weapons.py --localize-only
 ```

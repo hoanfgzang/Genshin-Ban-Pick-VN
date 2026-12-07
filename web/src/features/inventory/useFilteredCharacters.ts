@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { ELEMENTS, WEAPONS } from '@/domain/character'
 import { CHARACTERS } from '@/domain/characters'
 import type { Inventory } from '@/domain/inventory'
+import { useT } from '@/i18n'
 import {
   DEFAULT_FILTER,
   filterCharacters,
@@ -15,6 +16,7 @@ import {
 const ALLOWED = { elements: ELEMENTS, weapons: WEAPONS }
 
 export function useFilteredCharacters(inventory: Inventory) {
+  const { locale } = useT()
   const [params, setParams] = useSearchParams()
 
   const filter = useMemo(() => filterFromParams(params, ALLOWED), [params])
@@ -31,8 +33,8 @@ export function useFilteredCharacters(inventory: Inventory) {
   }, [filter.sort, setParams])
 
   const characters = useMemo(
-    () => filterCharacters(CHARACTERS, inventory, filter),
-    [inventory, filter],
+    () => filterCharacters(CHARACTERS, inventory, filter, locale),
+    [inventory, filter, locale],
   )
 
   return {

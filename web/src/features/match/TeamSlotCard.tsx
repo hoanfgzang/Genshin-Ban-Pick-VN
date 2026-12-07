@@ -11,6 +11,7 @@ import {
 import type { CostRules } from '@/domain/ruleset'
 import { resolveCharacterForOwned } from '@/domain/traveler'
 import { getWeapon } from '@/domain/weapons'
+import { getCharacterName, getWeaponName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPickSlot, SideOwnedChar } from '@/services'
 
@@ -57,8 +58,11 @@ export function TeamSlotCard({
   onDragEnd,
   onClickWeapon,
 }: Props) {
+  const { t, locale } = useT()
   const char = resolveCharacterForOwned(pick.characterSlug, ownedCharacters)
+  const charName = char ? getCharacterName(char, locale) : pick.characterSlug
   const weapon = pick.weaponSlug ? getWeapon(pick.weaponSlug) : null
+  const weaponName = weapon ? getWeaponName(weapon, locale) : null
   const weaponRefSec = pick.weaponRefinementSeconds ?? 0
   const hasCharCustomOptions = costRules
     ? getCharacterCustomCosts(pick.characterSlug, costRules).length > 0
@@ -94,7 +98,7 @@ export function TeamSlotCard({
         {char && (
           <img
             src={char.card ?? char.icon}
-            alt={char.name}
+            alt={charName}
             draggable={false}
             loading="lazy"
             className={cn(
@@ -112,10 +116,10 @@ export function TeamSlotCard({
           </span>
           {hasCharCustomActive && (
             <span
-              title={`Điều kiện Cost NV: ${pick.characterCustomCostNote}`}
+              title={t('match.slot.charCustomTitle', { note: pick.characterCustomCostNote ?? '' })}
               className="rounded bg-hydro/90 px-1 py-0.5 text-[9px] font-black leading-none text-bg shadow"
             >
-              ĐK
+              {t('match.roster.customBadge')}
             </span>
           )}
         </div>
@@ -157,14 +161,16 @@ export function TeamSlotCard({
 
       {/* Thanh đáy hiển thị tên nhân vật: chữ đen nền trắng */}
       <div className="truncate bg-white px-1 py-0.5 text-center text-[10px] font-bold leading-tight text-black sm:px-1.5 sm:py-1 sm:text-[11.33px]">
-        {char?.name ?? pick.characterSlug}
+        {charName}
       </div>
     </>
   )
 
-  const charTitle = `${char?.name ?? pick.characterSlug}${
-    hasCharCustomActive ? ` · ĐK NV: ${pick.characterCustomCostNote}` : ''
-  }${canReorder ? ' · Kéo hoặc bấm để đổi vị trí' : ''}`
+  const charTitle = `${charName}${
+    hasCharCustomActive
+      ? t('match.slot.charCustomInline', { note: pick.characterCustomCostNote ?? '' })
+      : ''
+  }${canReorder ? t('match.slot.reorderTitle') : ''}`
 
   return (
     <div className="flex min-w-0 flex-col gap-1 sm:gap-1.5">
@@ -206,8 +212,8 @@ export function TeamSlotCard({
           onClick={onClickWeapon}
           title={
             hasCharCustomActive
-              ? `Đang bật ĐK Cost: ${pick.characterCustomCostNote} (bấm để đổi)`
-              : 'Nhân vật này có điều kiện Custom Cost — bấm để chọn'
+              ? t('match.slot.charCustomOnTitle', { note: pick.characterCustomCostNote ?? '' })
+              : t('match.slot.charCustomOffTitle')
           }
           className={cn(
             'cursor-pointer truncate rounded border px-1.5 py-0.5 text-center text-[10px] font-bold transition',
@@ -216,7 +222,7 @@ export function TeamSlotCard({
               : 'border-hydro/40 bg-hydro/5 text-muted hover:border-hydro hover:text-text',
           )}
         >
-          {hasCharCustomActive ? '✓ ĐK Cost NV' : '+ ĐK Cost NV'}
+          {hasCharCustomActive ? t('match.slot.charCustomOn') : t('match.slot.charCustomOff')}
         </button>
       )}
 
@@ -226,11 +232,11 @@ export function TeamSlotCard({
         disabled={!canEditWeapon}
         onClick={onClickWeapon}
         title={
-          weapon
-            ? `${weapon.name} (R${pick.refinement} · +${formatCost(pick.weaponCost)} cost${weaponRefSec > 0 ? ` · +${formatSeconds(weaponRefSec)}` : ''}${hasWeaponCustomActive ? ` · ${isWeaponSignatureActive ? 'Trấn' : 'ĐK VK'}: ${pick.weaponCustomCostNote}` : ''})`
+          weapon && weaponName
+            ? `${weaponName} (R${pick.refinement} · +${formatCost(pick.weaponCost)} cost${weaponRefSec > 0 ? ` · +${formatSeconds(weaponRefSec)}` : ''}${hasWeaponCustomActive ? ` · ${isWeaponSignatureActive ? t('match.slot.signatureTag') : t('match.slot.weaponCustomTag')}: ${pick.weaponCustomCostNote}` : ''})`
             : canEditWeapon
-              ? 'Mặc định: Vũ khí 4★ (0 cost) · Bấm để chọn vũ khí khác'
-              : 'Vũ khí 4★ (Mặc định · 0 cost)'
+              ? t('match.slot.defaultWeaponEditable')
+              : t('match.slot.defaultWeaponReadonly')
         }
         className={cn(
           'relative flex h-16 flex-col overflow-hidden rounded-lg border transition sm:h-20 lg:h-24',
@@ -242,7 +248,7 @@ export function TeamSlotCard({
               : 'border-line/60 bg-panel-2/50',
         )}
       >
-        {weapon ? (
+        {weapon && weaponName ? (
           <>
             <div
               className={cn(
@@ -252,7 +258,7 @@ export function TeamSlotCard({
             >
               <img
                 src={weapon.icon}
-                alt={weapon.name}
+                alt={weaponName}
                 loading="lazy"
                 className="size-10 max-h-full max-w-full object-contain drop-shadow sm:size-12 xl:size-15"
               />
@@ -268,7 +274,9 @@ export function TeamSlotCard({
                     isWeaponSignatureActive ? 'bg-gold-strong' : 'bg-hydro/90',
                   )}
                 >
-                  {isWeaponSignatureActive ? 'Trấn' : 'ĐK'}
+                  {isWeaponSignatureActive
+                    ? t('match.slot.signatureTag')
+                    : t('match.roster.customBadge')}
                 </span>
               )}
               {pick.weaponCost > 0 && (
@@ -279,15 +287,15 @@ export function TeamSlotCard({
             </div>
             <div className="flex items-center justify-center gap-1 bg-black/85 px-1 py-0.5 font-mono text-[10.3px] font-bold text-text">
               <span className="truncate font-sans font-medium text-muted max-w-[65%]">
-                {weapon.name}
+                {weaponName}
               </span>
               <span className="text-gold-strong">R{pick.refinement}</span>
             </div>
           </>
         ) : canEditWeapon ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-0.5 px-1 text-center">
-            <span className="text-xs font-bold text-gold-strong">+ Vũ khí</span>
-            <span className="text-[9px] text-muted">Mặc định 4★ · 0 cost</span>
+            <span className="text-xs font-bold text-gold-strong">{t('match.slot.addWeapon')}</span>
+            <span className="text-[9px] text-muted">{t('match.slot.default4Short')}</span>
           </div>
         ) : (
           <>
@@ -298,7 +306,7 @@ export function TeamSlotCard({
               <span className="mt-1 text-[9px] font-medium text-muted">0 cost</span>
             </div>
             <div className="bg-black/85 px-1 py-0.5 text-center text-[10px] font-semibold text-muted">
-              Vũ khí 4★
+              {t('match.slot.weapon4Label')}
             </div>
           </>
         )}

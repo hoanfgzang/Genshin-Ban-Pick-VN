@@ -3,12 +3,21 @@ import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { Dialog } from '@/components/ui/Dialog'
 import { toast } from '@/components/ui/toast'
-import { ELEMENT_LABEL, WEAPON_LABEL, WEAPONS, type Character, type WeaponType } from '@/domain/character'
+import { WEAPONS, type Character, type WeaponType } from '@/domain/character'
 import { COST_CHARACTER_BY_SLUG, COST_CHARACTERS } from '@/domain/characters'
 import { formatCost, getWeaponCustomCostMode, round2 } from '@/domain/cost'
 import type { CostRules, WeaponCustomCost, WeaponCustomCostMode } from '@/domain/ruleset'
 import { REFINEMENTS, type WeaponRarity } from '@/domain/weapon'
 import { WEAPONS_LIST } from '@/domain/weapons'
+import {
+  getCharacterName,
+  getElementLabel,
+  getWeaponName,
+  getWeaponTypeLabel,
+  t as translateStatic,
+  useT,
+  type Locale,
+} from '@/i18n'
 import { cn } from '@/lib/cn'
 import {
   downloadCsvFile,
@@ -25,14 +34,6 @@ interface Props {
   onChange: (next: CostRules) => void
 }
 
-const SORT_OPTIONS: ReadonlyArray<{ value: WeaponCostSortKey; label: string }> = [
-  { value: 'default', label: 'Mặc định' },
-  { value: 'name_asc', label: 'Tên A → Z' },
-  { value: 'name_desc', label: 'Tên Z → A' },
-  { value: 'rarity', label: 'Độ hiếm (5★ → 4★)' },
-  { value: 'weaponType', label: 'Loại vũ khí' },
-]
-
 const CONSTELLATIONS = [0, 1, 2, 3, 4, 5, 6] as const
 
 type SignatureInputMode = 'from_constellation' | 'per_constellation'
@@ -43,27 +44,21 @@ interface SignatureUiState {
 }
 
 const CHARACTERS_BY_WEAPON: Readonly<Record<WeaponType, readonly Character[]>> = {
-  sword: COST_CHARACTERS.filter((c) => c.weapon === 'sword').sort((a, b) =>
-    a.name.localeCompare(b.name, 'vi'),
-  ),
-  claymore: COST_CHARACTERS.filter((c) => c.weapon === 'claymore').sort((a, b) =>
-    a.name.localeCompare(b.name, 'vi'),
-  ),
-  polearm: COST_CHARACTERS.filter((c) => c.weapon === 'polearm').sort((a, b) =>
-    a.name.localeCompare(b.name, 'vi'),
-  ),
-  bow: COST_CHARACTERS.filter((c) => c.weapon === 'bow').sort((a, b) =>
-    a.name.localeCompare(b.name, 'vi'),
-  ),
-  catalyst: COST_CHARACTERS.filter((c) => c.weapon === 'catalyst').sort((a, b) =>
-    a.name.localeCompare(b.name, 'vi'),
-  ),
+  sword: COST_CHARACTERS.filter((c) => c.weapon === 'sword'),
+  claymore: COST_CHARACTERS.filter((c) => c.weapon === 'claymore'),
+  polearm: COST_CHARACTERS.filter((c) => c.weapon === 'polearm'),
+  bow: COST_CHARACTERS.filter((c) => c.weapon === 'bow'),
+  catalyst: COST_CHARACTERS.filter((c) => c.weapon === 'catalyst'),
 }
 
-function defaultSignatureNote(characterSlug: string | null | undefined): string {
+function defaultSignatureNote(
+  characterSlug: string | null | undefined,
+  locale?: Locale,
+): string {
   if (!characterSlug) return ''
   const char = COST_CHARACTER_BY_SLUG.get(characterSlug)
-  return `Trấn ${char?.name ?? characterSlug}`
+  const name = char ? getCharacterName(char, locale) : characterSlug
+  return `${translateStatic('rules.badge.signaturePrefix', undefined, locale)} ${name}`
 }
 
 function detectSignatureUiState(
@@ -112,6 +107,7 @@ function nextWeaponCustomId(existing: readonly WeaponCustomCost[]): string {
 }
 
 export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChange }: Props) {
+  const { locale, intlLocale, t } = useT()
   const [query, setQuery] = useState('')
   const [weaponType, setWeaponType] = useState<WeaponType | null>(null)
   const [rarity, setRarity] = useState<WeaponRarity | null>(null)
@@ -119,6 +115,14 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
   const [onlyCustom, setOnlyCustom] = useState(false)
   const [sort, setSort] = useState<WeaponCostSortKey>('default')
   const [sigUiByKey, setSigUiByKey] = useState<Record<string, SignatureUiState>>({})
+
+  const sortOptions: ReadonlyArray<{ value: WeaponCostSortKey; label: string }> = [
+    { value: 'default', label: t('rules.sort.default') },
+    { value: 'name_asc', label: t('rules.sort.nameAsc') },
+    { value: 'name_desc', label: t('rules.sort.nameDesc') },
+    { value: 'rarity', label: t('rules.sort.rarity') },
+    { value: 'weaponType', label: t('rules.sort.weaponType') },
+  ]
 
   const fileRef = useRef<HTMLInputElement>(null)
   const [pendingCsv, setPendingCsv] = useState<{
@@ -151,15 +155,20 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
 
   const filtered = useMemo(
     () =>
-      filterAndSortWeapons(WEAPONS_LIST, costRules, {
-        query,
-        weaponType,
-        rarity,
-        onlyOverridden,
-        onlyCustom,
-        sort,
-      }),
-    [query, weaponType, rarity, onlyOverridden, onlyCustom, sort, costRules],
+      filterAndSortWeapons(
+        WEAPONS_LIST,
+        costRules,
+        {
+          query,
+          weaponType,
+          rarity,
+          onlyOverridden,
+          onlyCustom,
+          sort,
+        },
+        locale,
+      ),
+    [query, weaponType, rarity, onlyOverridden, onlyCustom, sort, costRules, locale],
   )
 
   const hasFilter = Boolean(query.trim() || weaponType || rarity || onlyOverridden || onlyCustom)
@@ -320,8 +329,8 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
 
   const updateSignatureCharacter = (slug: string, id: string, nextCharSlug: string) => {
     updateCustomItem(slug, id, (item) => {
-      const prevAuto = defaultSignatureNote(item.characterSlug)
-      const nextAuto = defaultSignatureNote(nextCharSlug)
+      const prevAuto = defaultSignatureNote(item.characterSlug, locale)
+      const nextAuto = defaultSignatureNote(nextCharSlug, locale)
       const trimmed = item.note.trim()
       const shouldAutoFill = !trimmed || (Boolean(prevAuto) && trimmed === prevAuto)
       return {
@@ -377,9 +386,10 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
   }
 
   const handleExportCsv = () => {
-    const csv = exportWeaponCostCsv(filtered.length > 0 ? filtered : WEAPONS_LIST, costRules)
+    const target = filtered.length > 0 ? filtered : WEAPONS_LIST
+    const csv = exportWeaponCostCsv(target, costRules, locale)
     downloadCsvFile(`cost-vu-khi-${slugifyFilePart(rulesetName)}.csv`, csv)
-    toast.success(`Đã xuất CSV (${filtered.length > 0 ? filtered.length : WEAPONS_LIST.length} vũ khí).`)
+    toast.success(t('rules.csv.exportedWeaponsToast', { count: target.length }))
   }
 
   const handleImportFile = async (file: File | undefined) => {
@@ -408,7 +418,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
       weaponCustomCosts: pendingCsv.nextCustomCosts,
     })
     setPendingCsv(null)
-    toast.success('Đã nhập bảng Cost Vũ khí từ CSV.')
+    toast.success(t('rules.csv.importedWeaponsToast'))
   }
 
   return (
@@ -418,17 +428,17 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm vũ khí…"
+          placeholder={t('rules.searchWeapon')}
           className="h-9 w-full max-w-xs rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
         />
         <label className="flex items-center gap-1.5 text-xs text-muted">
-          <span>Sắp xếp</span>
+          <span>{t('rules.sortLabel')}</span>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as WeaponCostSortKey)}
             className="h-9 cursor-pointer rounded-lg border border-line bg-bg/60 px-2.5 text-xs text-text focus:border-gold focus:outline-none"
           >
-            {SORT_OPTIONS.map((opt) => (
+            {sortOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -446,14 +456,14 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
             active={weaponType === wt}
             onClick={() => setWeaponType((cur) => (cur === wt ? null : wt))}
           >
-            {WEAPON_LABEL[wt]}
+            {getWeaponTypeLabel(wt, locale)}
           </Chip>
         ))}
         <Chip active={onlyOverridden} onClick={() => setOnlyOverridden((v) => !v)}>
-          Đã tùy chỉnh ({overriddenCount})
+          {t('rules.filter.customized', { count: overriddenCount })}
         </Chip>
         <Chip active={onlyCustom} onClick={() => setOnlyCustom((v) => !v)}>
-          Có Custom Cost ({customTotalCount})
+          {t('rules.filter.hasCustom', { count: customTotalCount })}
         </Chip>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -463,42 +473,46 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
               onClick={clearFilters}
               className="cursor-pointer text-xs font-medium text-gold underline-offset-2 hover:underline"
             >
-              Xóa bộ lọc
+              {t('rules.filter.clear')}
             </button>
           )}
           <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-            Nhập CSV
+            {t('rules.csv.importBtn')}
           </Button>
           <Button size="sm" variant="secondary" onClick={handleExportCsv}>
-            Xuất CSV
+            {t('rules.csv.exportBtn')}
           </Button>
           <input
             ref={fileRef}
             type="file"
             accept=".csv,text/csv"
             className="hidden"
-            aria-label="Chọn file CSV Cost vũ khí"
+            aria-label={t('rules.csv.chooseWeaponAria')}
             onChange={(e) => void handleImportFile(e.target.files?.[0])}
           />
         </div>
       </div>
 
       <p className="text-xs text-muted">
-        Chỉnh Cost cơ bản hoặc thời gian cộng thêm (giây) R1–R5. Bấm <strong className="text-text">+ Custom</strong> để thêm luật <strong className="text-gold-strong">Tự động tăng Cost khi là trấn nhân vật</strong> (theo cung mệnh C0–C6, giá trị nhập là Cost cuối) hoặc điều kiện <strong className="text-hydro">Khác</strong>.
+        {t('rules.weaponOv.helpBefore')} <strong className="text-text">+ Custom</strong>{' '}
+        {t('rules.weaponOv.helpMid1')}{' '}
+        <strong className="text-gold-strong">{t('rules.weaponOv.helpSig')}</strong>{' '}
+        {t('rules.weaponOv.helpMid2')}{' '}
+        <strong className="text-hydro">{t('common.other')}</strong>.
       </p>
 
       <div className="max-h-[30rem] overflow-auto rounded-lg border border-line">
         <table className="w-full text-left text-xs">
           <thead className="sticky top-0 z-10 bg-panel-2 text-muted">
             <tr>
-              <th className="px-3 py-2">Vũ khí ({filtered.length})</th>
-              <th className="px-1.5 py-2 text-center">Cost</th>
+              <th className="px-3 py-2">{t('rules.table.weapon', { count: filtered.length })}</th>
+              <th className="px-1.5 py-2 text-center">{t('rules.table.cost')}</th>
               {REFINEMENTS.map((r) => (
                 <th key={r} className="px-1.5 py-2 text-center">
                   R{r} (s)
                 </th>
               ))}
-              <th className="px-2 py-2 text-right">Thao tác</th>
+              <th className="px-2 py-2 text-right">{t('rules.table.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/50">
@@ -515,6 +529,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
               const isBaseOverridden = hasCostOverride || hasRefOverride
               const costValue = costRules.weaponCostOverrides[w.slug] ?? defaultCost
               const refValues = costRules.weaponRefinementOverrides[w.slug] ?? defaultRef
+              const weaponDisplay = getWeaponName(w, locale)
 
               return (
                 <Fragment key={w.slug}>
@@ -522,13 +537,13 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                     <td className="px-3 py-1.5">
                       <div className="flex items-center gap-2">
                         <img src={w.icon} alt="" className="size-7 rounded bg-bg/60 object-contain" loading="lazy" />
-                        <span className="font-medium text-text">{w.name}</span>
+                        <span className="font-medium text-text">{weaponDisplay}</span>
                         <span className="text-muted">
-                          {w.rarity}★ · {WEAPON_LABEL[w.weaponType]}
+                          {w.rarity}★ · {getWeaponTypeLabel(w.weaponType, locale)}
                         </span>
                         {customItems.length > 0 && (
                           <span className="rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
-                            {customItems.length} ĐK
+                            {t('rules.badge.condCount', { count: customItems.length })}
                           </span>
                         )}
                       </div>
@@ -574,16 +589,18 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                           size="sm"
                           variant="secondary"
                           onClick={() => addCustomCost(w.slug, costValue, refValues)}
-                          title="Thêm mức Custom Cost kèm ghi chú điều kiện"
+                          title={t('rules.charOv.addCustomTitle')}
                         >
                           + Custom
                         </Button>
                         {isBaseOverridden ? (
                           <Button size="sm" variant="ghost" onClick={() => clearOverride(w.slug)}>
-                            Mặc định
+                            {t('rules.defaultBadge')}
                           </Button>
                         ) : (
-                          <span className="px-1 text-[11px] text-muted/60">Mặc định</span>
+                          <span className="px-1 text-[11px] text-muted/60">
+                            {t('rules.defaultBadge')}
+                          </span>
                         )}
                       </div>
                     </td>
@@ -603,7 +620,9 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                       fromC: detected.fromC,
                     }
                     const currentTargetCost = sigCosts[uiState.fromC] ?? costValue
-                    const weaponChars = CHARACTERS_BY_WEAPON[w.weaponType]
+                    const weaponChars = [...CHARACTERS_BY_WEAPON[w.weaponType]].sort((a, b) =>
+                      getCharacterName(a, locale).localeCompare(getCharacterName(b, locale), intlLocale),
+                    )
                     const usedSigChars = new Set(
                       customItems
                         .filter(
@@ -632,7 +651,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                 ↳ Custom Cost:
                               </span>
                               <select
-                                aria-label={`Loại Custom Cost cho ${w.name}`}
+                                aria-label={t('rules.weaponOv.modeAria', { weapon: weaponDisplay })}
                                 value={mode}
                                 onChange={(e) =>
                                   updateCustomMode(
@@ -647,8 +666,8 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                   isSig ? 'border-gold/50' : 'border-hydro/40',
                                 )}
                               >
-                                <option value="signature">Tự động khi là trấn nhân vật</option>
-                                <option value="other">Khác (Chọn thủ công)</option>
+                                <option value="signature">{t('rules.weaponOv.modeSignature')}</option>
+                                <option value="other">{t('rules.weaponOv.modeOther')}</option>
                               </select>
                             </div>
 
@@ -656,21 +675,21 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                               <>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <select
-                                    aria-label={`Chọn nhân vật trấn cho ${w.name}`}
+                                    aria-label={t('rules.weaponOv.sigCharAria', { weapon: weaponDisplay })}
                                     value={wc.characterSlug ?? ''}
                                     onChange={(e) =>
                                       updateSignatureCharacter(w.slug, wc.id, e.target.value)
                                     }
                                     className="h-7 min-w-44 cursor-pointer rounded border border-gold/50 bg-bg/90 px-2 text-xs text-text focus:border-gold focus:outline-none"
                                   >
-                                    <option value="">-- Chọn nhân vật trấn --</option>
+                                    <option value="">{t('rules.weaponOv.sigCharPlaceholder')}</option>
                                     {weaponChars.map((c) => {
                                       const taken = usedSigChars.has(c.slug)
                                       return (
                                         <option key={c.slug} value={c.slug} disabled={taken}>
-                                          {c.name} ({c.rarity}★
-                                          {c.element ? ` · ${ELEMENT_LABEL[c.element]}` : ''})
-                                          {taken ? ' — Đã dùng' : ''}
+                                          {getCharacterName(c, locale)} ({c.rarity}★
+                                          {c.element ? ` · ${getElementLabel(c.element, locale)}` : ''})
+                                          {taken ? t('rules.weaponOv.sigCharUsed') : ''}
                                         </option>
                                       )
                                     })}
@@ -682,8 +701,10 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                     onChange={(e) => updateCustomNote(w.slug, wc.id, e.target.value)}
                                     placeholder={
                                       wc.characterSlug
-                                        ? `${defaultSignatureNote(wc.characterSlug)} (tự sinh, có thể sửa)…`
-                                        : 'Ghi chú (tự sinh sau khi chọn nhân vật)…'
+                                        ? t('rules.weaponOv.sigNotePlaceholderWithChar', {
+                                            note: defaultSignatureNote(wc.characterSlug, locale),
+                                          })
+                                        : t('rules.weaponOv.sigNotePlaceholderEmpty')
                                     }
                                     className="h-7 min-w-44 flex-1 rounded border border-gold/40 bg-bg/80 px-2 text-xs text-text placeholder:text-muted/70 focus:border-gold focus:outline-none"
                                   />
@@ -692,7 +713,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                 <div className="flex flex-col gap-1.5 rounded-md border border-gold/30 bg-bg/50 p-2">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-[11px] font-semibold text-muted">
-                                      Giá trị Cost cuối theo cung mệnh:
+                                      {t('rules.weaponOv.sigFinalCostLabel')}
                                     </span>
                                     <div className="inline-flex rounded border border-line bg-bg/70 p-0.5 text-[11px]">
                                       <button
@@ -713,7 +734,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                             : 'text-muted hover:text-text',
                                         )}
                                       >
-                                        Từ cung mệnh đổ đi
+                                        {t('rules.weaponOv.sigModeFrom')}
                                       </button>
                                       <button
                                         type="button"
@@ -733,7 +754,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                             : 'text-muted hover:text-text',
                                         )}
                                       >
-                                        Từng cung mệnh C0–C6
+                                        {t('rules.weaponOv.sigModePer')}
                                       </button>
                                     </div>
                                   </div>
@@ -741,7 +762,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                   {uiState.inputMode === 'from_constellation' ? (
                                     <div className="flex flex-wrap items-center gap-2">
                                       <label className="flex items-center gap-1 text-[11px] text-muted">
-                                        <span>Áp dụng từ</span>
+                                        <span>{t('rules.weaponOv.sigApplyFrom')}</span>
                                         <select
                                           value={uiState.fromC}
                                           onChange={(e) => {
@@ -770,13 +791,13 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                         >
                                           {CONSTELLATIONS.map((c) => (
                                             <option key={c} value={c}>
-                                              C{c} trở đi
+                                              {t('rules.weaponOv.sigFromOption', { c })}
                                             </option>
                                           ))}
                                         </select>
                                       </label>
                                       <label className="flex items-center gap-1 text-[11px] text-muted">
-                                        <span>→ Cost cuối:</span>
+                                        <span>{t('rules.weaponOv.sigFinalCostArrow')}</span>
                                         <input
                                           type="number"
                                           min={0}
@@ -866,7 +887,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                                 value={wc.note}
                                 maxLength={300}
                                 onChange={(e) => updateCustomNote(w.slug, wc.id, e.target.value)}
-                                placeholder="Nhập ghi chú điều kiện kích hoạt (bắt buộc)…"
+                                placeholder={t('rules.charOv.notePlaceholder')}
                                 className="h-7 w-full min-w-52 rounded border border-hydro/40 bg-bg/80 px-2 text-xs text-text placeholder:text-muted/70 focus:border-gold focus:outline-none"
                               />
                             )}
@@ -875,7 +896,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                         <td className="px-1 py-2 text-center align-top">
                           {isSig ? (
                             <div
-                              title="Cost cuối lấy theo bảng C0–C6 bên trái"
+                              title={t('rules.weaponOv.sigRangeTooltip')}
                               className="inline-flex h-7 items-center justify-center rounded border border-gold/40 bg-gold/10 px-1.5 font-mono text-[11px] font-bold text-gold-strong"
                             >
                               {formatSignatureRange(sigCosts, costValue)}
@@ -925,7 +946,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
                             variant="danger"
                             onClick={() => removeCustomCost(w.slug, wc.id)}
                           >
-                            Xóa
+                            {t('common.delete')}
                           </Button>
                         </td>
                       </tr>
@@ -937,7 +958,7 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={8} className="py-8 text-center text-muted">
-                  Không có vũ khí nào khớp bộ lọc hiện tại.
+                  {t('rules.weaponOv.empty')}
                 </td>
               </tr>
             )}
@@ -948,15 +969,15 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
       <Dialog
         open={Boolean(pendingCsv)}
         onOpenChange={(o) => !o && setPendingCsv(null)}
-        title="Xác nhận nhập Cost Vũ khí từ CSV"
-        description="Các vũ khí có mặt trong file CSV sẽ cập nhật Cost, thời gian tinh luyện và Custom Cost tương ứng."
+        title={t('rules.csv.confirmWeaponsTitle')}
+        description={t('rules.csv.confirmWeaponsDesc')}
         footer={
           <>
             <Button variant="ghost" onClick={() => setPendingCsv(null)}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" onClick={applyPendingCsv}>
-              Áp dụng CSV
+              {t('rules.csv.applyBtn')}
             </Button>
           </>
         }
@@ -964,22 +985,23 @@ export function WeaponCostOverrides({ costRules, rulesetName = 'bo-luat', onChan
         {pendingCsv && (
           <ul className="space-y-1.5 text-sm">
             <li>
-              Vũ khí khớp được: <strong>{pendingCsv.stats.matchedWeapons}</strong>
+              {t('rules.csv.matchedWeapons')} <strong>{pendingCsv.stats.matchedWeapons}</strong>
             </li>
             <li className="text-gold-strong">
-              ~ Thay đổi / Tùy chỉnh mới: {pendingCsv.stats.overriddenCount}
+              {t('rules.csv.overriddenCount', { count: pendingCsv.stats.overriddenCount })}
             </li>
             <li className="text-muted">
-              ↺ Trở về mặc định: {pendingCsv.stats.resetToDefaultCount}
+              {t('rules.csv.resetCount', { count: pendingCsv.stats.resetToDefaultCount })}
             </li>
             <li className="text-hydro">
-              ★ Tổng dòng Custom Cost (điều kiện đặc biệt): {pendingCsv.stats.customEntries}
+              {t('rules.csv.customEntries', { count: pendingCsv.stats.customEntries })}
             </li>
             {pendingCsv.stats.unknownRows.length > 0 && (
               <li className="text-danger">
-                Bỏ qua {pendingCsv.stats.unknownRows.length} dòng không nhận diện được (
-                {pendingCsv.stats.unknownRows.slice(0, 5).join(', ')}
-                {pendingCsv.stats.unknownRows.length > 5 ? '…' : ''}).
+                {t('rules.csv.unknownRows', {
+                  count: pendingCsv.stats.unknownRows.length,
+                  sample: `${pendingCsv.stats.unknownRows.slice(0, 5).join(', ')}${pendingCsv.stats.unknownRows.length > 5 ? '…' : ''}`,
+                })}
               </li>
             )}
           </ul>

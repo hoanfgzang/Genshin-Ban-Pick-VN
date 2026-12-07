@@ -6,10 +6,12 @@ import type { RuleSet } from '@/domain/ruleset'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
 import { RuleSetEditor } from '@/features/rules/RuleSetEditor'
 import { RuleSetViewer } from '@/features/rules/RuleSetViewer'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { rulesetService } from '@/services'
 
 export function RulesPage() {
+  const { t } = useT()
   const user = useAuthStore((s) => s.user)
   const isAdmin = user?.role === 'admin'
 
@@ -46,7 +48,7 @@ export function RulesPage() {
     }
   }, [])
 
-  if (loading) return <FullPageSpinner label="Đang tải danh sách bộ luật…" />
+  if (loading) return <FullPageSpinner label={t('rules.loading')} />
 
   const selected = rulesets.find((r) => r.id === selectedId) ?? rulesets[0] ?? null
 
@@ -58,13 +60,13 @@ export function RulesPage() {
   }
 
   const handleDelete = async (rs: RuleSet) => {
-    if (!window.confirm(`Xóa bộ luật "${rs.name}"?`)) return
+    if (!window.confirm(t('rules.confirmDelete', { name: rs.name }))) return
     try {
       await rulesetService.remove(rs.id)
       const fresh = await rulesetService.list(false)
       setRulesets(fresh)
       setSelectedId(fresh[0]?.id ?? null)
-      toast.success('Đã xóa bộ luật.')
+      toast.success(t('rules.deletedToast'))
     } catch (err) {
       toast.error(errorMessage(err))
     }
@@ -74,10 +76,8 @@ export function RulesPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-gold-strong">Bộ luật & Hệ thống Cost</h1>
-          <p className="text-sm text-muted">
-            Xem thứ tự Ban/Pick, bảng Cost cân bằng nhân vật/vũ khí và quy tắc tính điểm từng bộ luật.
-          </p>
+          <h1 className="text-2xl font-extrabold text-gold-strong">{t('rules.pageTitle')}</h1>
+          <p className="text-sm text-muted">{t('rules.pageDesc')}</p>
         </div>
 
         {isAdmin && !editing.open && (
@@ -89,18 +89,18 @@ export function RulesPage() {
                   variant="secondary"
                   onClick={() => setEditing({ open: true, target: selected, template: null })}
                 >
-                  Chỉnh sửa luật này
+                  {t('rules.editBtn')}
                 </Button>
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={() => setEditing({ open: true, target: null, template: selected })}
                 >
-                  Nhân bản luật này
+                  {t('rules.cloneBtn')}
                 </Button>
                 {rulesets.length > 1 && (
                   <Button size="sm" variant="danger" onClick={() => handleDelete(selected)}>
-                    Xóa luật
+                    {t('rules.deleteBtn')}
                   </Button>
                 )}
               </>
@@ -110,7 +110,7 @@ export function RulesPage() {
               variant="primary"
               onClick={() => setEditing({ open: true, target: null, template: null })}
             >
-              + Tạo bộ luật mới
+              {t('rules.createBtn')}
             </Button>
           </div>
         )}
@@ -132,7 +132,9 @@ export function RulesPage() {
             >
               <span>{rs.name}</span>
               {rs.isDefault && (
-                <span className="ml-2 rounded bg-black/30 px-1.5 py-0.5 text-[10px]">Mặc định</span>
+                <span className="ml-2 rounded bg-black/30 px-1.5 py-0.5 text-[10px]">
+                  {t('rules.defaultBadge')}
+                </span>
               )}
             </button>
           ))}
@@ -151,7 +153,7 @@ export function RulesPage() {
       ) : selected ? (
         <RuleSetViewer ruleset={selected} />
       ) : (
-        <div className="panel p-8 text-center text-muted">Chưa có bộ luật nào trong hệ thống.</div>
+        <div className="panel p-8 text-center text-muted">{t('rules.empty')}</div>
       )}
     </div>
   )

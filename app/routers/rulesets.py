@@ -49,7 +49,11 @@ async def get_ruleset(
     res = await db.execute(select(RuleSet).where(RuleSet.id == ruleset_id))
     rs = res.scalar_one_or_none()
     if not rs:
-        raise not_found("RULESET_NOT_FOUND", "Không tìm thấy bộ luật.")
+        raise not_found(
+            "RULESET_NOT_FOUND",
+            "Không tìm thấy bộ luật.",
+            error_key="error.ruleset.notFound",
+        )
     return _to_response(rs)
 
 
@@ -87,7 +91,11 @@ async def update_ruleset(
     res = await db.execute(select(RuleSet).where(RuleSet.id == ruleset_id))
     rs = res.scalar_one_or_none()
     if not rs:
-        raise not_found("RULESET_NOT_FOUND", "Không tìm thấy bộ luật.")
+        raise not_found(
+            "RULESET_NOT_FOUND",
+            "Không tìm thấy bộ luật.",
+            error_key="error.ruleset.notFound",
+        )
 
     if body.is_default and not rs.is_default:
         await db.execute(update(RuleSet).values(is_default=False))
@@ -115,11 +123,19 @@ async def delete_ruleset(
     all_res = await db.execute(select(RuleSet))
     all_rulesets = all_res.scalars().all()
     if len(all_rulesets) <= 1:
-        raise bad_request("LAST_RULESET", "Không thể xóa bộ luật cuối cùng trong hệ thống.")
+        raise bad_request(
+            "LAST_RULESET",
+            "Không thể xóa bộ luật cuối cùng trong hệ thống.",
+            error_key="error.ruleset.lastRuleset",
+        )
 
     target = next((r for r in all_rulesets if r.id == ruleset_id), None)
     if not target:
-        raise not_found("RULESET_NOT_FOUND", "Không tìm thấy bộ luật.")
+        raise not_found(
+            "RULESET_NOT_FOUND",
+            "Không tìm thấy bộ luật.",
+            error_key="error.ruleset.notFound",
+        )
 
     was_default = target.is_default
     await db.delete(target)

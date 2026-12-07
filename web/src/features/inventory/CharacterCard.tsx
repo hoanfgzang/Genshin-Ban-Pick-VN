@@ -1,7 +1,7 @@
-import type { Character } from '@/domain/character'
-import { ELEMENT_LABEL } from '@/domain/character'
-import type { OwnedCharacter } from '@/domain/inventory'
 import { ElementIcon } from '@/components/ui/ElementIcon'
+import type { Character } from '@/domain/character'
+import type { OwnedCharacter } from '@/domain/inventory'
+import { getCharacterName, getElementLabel, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 interface CharacterCardProps {
@@ -18,11 +18,15 @@ const LEVEL_STYLE: Record<number, string> = {
 }
 
 export function CharacterCard({ character: c, owned, mode, onClick }: CharacterCardProps) {
+  const { locale, t } = useT()
+  const charName = getCharacterName(c, locale)
   const label = [
-    c.name,
-    c.element ? ELEMENT_LABEL[c.element] : null,
-    `${c.rarity} sao`,
-    owned ? `đã sở hữu, C${owned.constellation}, Lv${owned.level}` : 'chưa sở hữu',
+    charName,
+    c.element ? getElementLabel(c.element, locale) : null,
+    t('inventory.starLabel', { rarity: c.rarity }),
+    owned
+      ? t('inventory.cardOwnedAria', { c: owned.constellation, lv: owned.level })
+      : t('inventory.cardMissingAria'),
   ]
     .filter(Boolean)
     .join(', ')
@@ -33,7 +37,7 @@ export function CharacterCard({ character: c, owned, mode, onClick }: CharacterC
       onClick={onClick}
       aria-label={label}
       aria-pressed={mode === 'quick' ? !!owned : undefined}
-      title={c.name}
+      title={charName}
       className={cn(
         'group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border text-left transition',
         'hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40',
@@ -85,7 +89,7 @@ export function CharacterCard({ character: c, owned, mode, onClick }: CharacterC
         )}
       </div>
       <span className="truncate bg-white px-1.5 py-1 text-center text-[12.1px] font-semibold text-black">
-        {c.name}
+        {charName}
       </span>
     </button>
   )

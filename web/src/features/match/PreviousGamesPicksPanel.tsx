@@ -1,6 +1,7 @@
 import { ElementIcon } from '@/components/ui/ElementIcon'
 import { resolveCharacterForOwned } from '@/domain/traveler'
 import type { MatchSide } from '@/domain/ruleset'
+import { getCharacterName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchState } from '@/services'
 import { getLockedCharactersByUser, getPreviousPicksByGameForUser } from './series'
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function PreviousGamesPicksPanel({ state }: Props) {
+  const { t, locale } = useT()
   if (state.format !== 'bo3') return null
 
   const renderPlayerColumn = (side: MatchSide) => {
@@ -44,12 +46,12 @@ export function PreviousGamesPicksPanel({ state }: Props) {
                 isBlue ? 'bg-hydro/20 text-hydro' : 'bg-danger/20 text-danger',
               )}
             >
-              {isBlue ? 'Trái · Blue' : 'Phải · Red'}
+              {isBlue ? t('match.roster.blueBadge') : t('match.roster.redBadge')}
             </span>
             <h4 className="text-sm font-bold text-text">{player?.displayName ?? '—'}</h4>
           </div>
           <span className="rounded bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-gold-strong">
-            Đã khóa {lockedCount} NV
+            {t('match.prevPicks.lockedCount', { count: lockedCount })}
           </span>
         </div>
 
@@ -58,9 +60,11 @@ export function PreviousGamesPicksPanel({ state }: Props) {
             <div key={g.gameNumber} className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-gold-strong">Ván {g.gameNumber}</span>
+                  <span className="font-bold text-gold-strong">
+                    {t('match.prevPicks.gameTitle', { game: g.gameNumber })}
+                  </span>
                   <span className="text-[11px] text-muted">
-                    ({g.side === 'blue' ? 'Đội Xanh' : 'Đội Đỏ'})
+                    ({g.side === 'blue' ? t('common.blueTeam') : t('common.redTeam')})
                   </span>
                 </div>
                 <span
@@ -73,17 +77,27 @@ export function PreviousGamesPicksPanel({ state }: Props) {
                         : 'bg-danger/15 text-danger',
                   )}
                 >
-                  {g.winnerSide === 'draw' ? 'Hòa' : g.isWinner ? 'Thắng' : 'Thua'}
+                  {g.winnerSide === 'draw'
+                    ? t('match.prevPicks.draw')
+                    : g.isWinner
+                      ? t('match.prevPicks.win')
+                      : t('match.prevPicks.loss')}
                 </span>
               </div>
 
               <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 xl:grid-cols-8">
                 {g.picks.map((pick) => {
                   const ch = resolveCharacterForOwned(pick.characterSlug, sideState.ownedCharacters)
+                  const chName = ch ? getCharacterName(ch, locale) : pick.characterSlug
                   return (
                     <div
                       key={`${g.gameNumber}-${pick.slot}`}
-                      title={`${ch?.name ?? pick.characterSlug} · Lv${pick.level} · C${pick.constellation} (Đã pick ở Ván ${g.gameNumber})`}
+                      title={t('match.prevPicks.charTitle', {
+                        name: chName,
+                        level: pick.level,
+                        c: pick.constellation,
+                        game: g.gameNumber,
+                      })}
                       className="flex flex-col overflow-hidden rounded border border-line/70 bg-bg/70"
                     >
                       <div
@@ -95,7 +109,7 @@ export function PreviousGamesPicksPanel({ state }: Props) {
                         {ch && (
                           <img
                             src={ch.icon}
-                            alt={ch.name}
+                            alt={chName}
                             loading="lazy"
                             className="size-full object-cover opacity-85"
                           />
@@ -108,7 +122,7 @@ export function PreviousGamesPicksPanel({ state }: Props) {
                         )}
                       </div>
                       <div className="truncate bg-white px-1 py-0.5 text-center text-[10px] font-semibold text-black">
-                        {ch?.name ?? pick.characterSlug}
+                        {chName}
                       </div>
                       <div className="bg-black/75 py-0.5 text-center font-mono text-[9px] font-bold text-muted">
                         Lv{pick.level} | C{pick.constellation}
@@ -141,18 +155,15 @@ export function PreviousGamesPicksPanel({ state }: Props) {
 
   return (
     <section
-      aria-label="Nhân vật đã pick ở các ván trước"
+      aria-label={t('match.prevPicks.aria')}
       className="panel flex flex-col gap-3 border-gold/30 bg-bg/55 p-3.5 sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-gold-strong">
-            Nhân vật đã Pick ở các ván trước
+            {t('match.prevPicks.title')}
           </h3>
-          <p className="text-xs text-muted">
-            Các nhân vật dưới đây bị khóa không thể pick lại cho chính người chơi đó (đối thủ vẫn
-            có thể pick và vẫn có thể Ban).
-          </p>
+          <p className="text-xs text-muted">{t('match.prevPicks.desc')}</p>
         </div>
       </div>
 

@@ -73,7 +73,7 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả:** không di chuyển/đổi định dạng các file này nếu không sửa backend + test.
 
 ### ADR-013: Chuỗi giao diện tiếng Việt viết cứng, không i18n
-- Accepted · Inferred. Thông báo lỗi `AppError.message` hiển thị trực tiếp tới người dùng.
+- Superseded by ADR-019 · Inferred. Thông báo lỗi `AppError.message` hiển thị trực tiếp tới người dùng.
 - **Hệ quả:** giữ tiếng Việt; i18n sẽ là thay đổi lớn (Tier 2).
 
 ### ADR-014: Thiết lập hệ thống `.ai/` và quy trình Tier 0/1/2
@@ -112,6 +112,16 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Giữ 100% tương thích ngược với dữ liệu cũ và client `ping` cũ; đồng hồ 2 bên khớp nhau độc lập với đồng hồ hệ thống; vẫn giữ giả định 1 process/worker theo ADR-005.
 - **Bằng chứng / liên kết:** `app/main.py`, `app/services/room_manager.py`, `app/routers/ws_match.py`, `app/routers/matches.py`, `web/src/lib/serverClock.ts`, `web/src/services/http/apiClient.ts`, `web/src/services/http/matchService.ts`, `web/src/features/match/useMatchSocket.ts`
 
+### ADR-019: Hỗ trợ đa ngôn ngữ 3 thứ tiếng (`vi` / `en` / `ko`) với lõi i18n zero-dependency, dữ liệu catalog 3 ngôn ngữ & hợp đồng `errorKey`/`notice.key`
+- 2026-12-08 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2; thay thế ADR-013)
+- **Bối cảnh:** Ứng dụng cần phục vụ thêm người chơi quốc tế (tiếng Anh `en` và tiếng Hàn `ko`) bên cạnh tiếng Việt (`vi`), kể cả khi 2 người chơi trong cùng một phòng đấu 1v1 realtime đang chọn 2 ngôn ngữ khác nhau.
+- **Quyết định:** Không thay đổi schema SQLite và không thêm thư viện i18n ngoài (giữ bundle gọn, kiểm tra đủ key tại compile-time bằng TypeScript):
+  - **Dữ liệu game (`web/src/data/*.json`):** mở rộng `assets/dataminer2.py` và `assets/dataminer_weapons.py` (hỗ trợ cờ `--localize-only`) lấy tên chính thức từ `gi.yatta.moe/api/v2/{en,vi,kr}` và bổ sung trường cộng thêm `names: { vi, en, ko }` cho toàn bộ 126 nhân vật và 219 vũ khí, giữ nguyên các trường cũ để `app/data_loader.py` tương thích 100%.
+  - **Hợp đồng lỗi & thông báo Backend (additive):** `AppError` (`app/core/errors.py`) nhận thêm `error_key` và `params` tùy chọn; `app_error_handler` và WS `match:error` trả kèm `errorKey`/`params` bên cạnh `code`/`message` tiếng Việt cũ; WS `match:state` `notice` trả kèm `key`/`params` bên cạnh `message`.
+  - **Lõi i18n Frontend (`web/src/i18n/`):** store Zustand quản lý `locale: 'vi' | 'en' | 'ko'`, tự nhận diện `navigator.languages` (`vi* → vi`, `ko* → ko`, `en* → en`, fallback `en`), lưu lựa chọn vào `localStorage` (`gbp:v1:locale`), đồng bộ `<html lang>`, nạp thêm font `Noto Sans KR`. Bộ chọn `LanguageSwitcher` gắn trên header (`AppShell`) và trang đăng nhập (`LoginPage`). Hỗ trợ tìm kiếm đa ngôn ngữ xuyên 3 thứ tiếng trên Inventory, Rules/CSV, DualRosterGrid và WeaponPickerModal.
+- **Hệ quả / đánh đổi:** Hai người chơi khác ngôn ngữ trong cùng phòng nhận lỗi/notice đúng ngôn ngữ của mình; mọi chuỗi giao diện mới phải thêm đủ 3 khóa `vi`, `en`, `ko` (được kiểm tra bởi TypeScript + `web/src/i18n/i18n.test.ts`); dữ liệu do người dùng/Admin nhập tay vào DB (tên/mô tả bộ luật, ghi chú Custom Cost, tên hiển thị, góp ý) giữ nguyên theo ngôn ngữ người nhập.
+- **Bằng chứng / liên kết:** `assets/dataminer2.py`, `assets/dataminer_weapons.py`, `app/core/errors.py`, `app/services/draft_engine.py`, `app/services/room_manager.py`, `web/src/i18n/`, `web/src/components/layout/LanguageSwitcher.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -127,4 +137,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-12-04 (thêm ADR-018 đồng bộ đồng hồ server-client kiểu NTP-lite & chống race condition WS)._
+_Cập nhật lần cuối: 2026-12-08 (thêm ADR-019 đa ngôn ngữ vi/en/ko, supersede ADR-013)._

@@ -58,7 +58,10 @@ async def require_admin(user: User = Depends(get_current_user)) -> User:
 async def require_super_admin(user: User = Depends(get_current_user)) -> User:
     settings = get_settings()
     if user.role != "admin" or user.uid != settings.SEED_ADMIN_UID:
-        raise forbidden("Chỉ Chủ hệ thống (Super Admin) mới có quyền thực hiện thao tác này.")
+        raise forbidden(
+            "Chỉ Chủ hệ thống (Super Admin) mới có quyền thực hiện thao tác này.",
+            error_key="error.forbiddenSuperAdmin",
+        )
     return user
 
 
@@ -75,10 +78,14 @@ async def require_super_admin_or_secret(
         ):
             return None
         raise forbidden(
-            "Mã khóa Chủ hệ thống (X-Admin-Secret) không hợp lệ hoặc chưa được cấu hình trên máy chủ."
+            "Mã khóa Chủ hệ thống (X-Admin-Secret) không hợp lệ hoặc chưa được cấu hình trên máy chủ.",
+            error_key="error.invalidAdminSecret",
         )
     if not user:
         raise unauthorized()
     if user.role != "admin" or user.uid != settings.SEED_ADMIN_UID:
-        raise forbidden("Chỉ Chủ hệ thống (Super Admin) mới có quyền phân quyền tài khoản.")
+        raise forbidden(
+            "Chỉ Chủ hệ thống (Super Admin) mới có quyền phân quyền tài khoản.",
+            error_key="error.forbiddenSuperAdminRoles",
+        )
     return user

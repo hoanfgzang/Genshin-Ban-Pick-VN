@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { ElementIcon } from '@/components/ui/ElementIcon'
-import { ELEMENT_LABEL, ELEMENTS } from '@/domain/character'
+import { ELEMENTS } from '@/domain/character'
 import { calcCharacterCost, formatCost, getCharacterCustomCosts } from '@/domain/cost'
 import type { CostRules } from '@/domain/ruleset'
 import {
@@ -12,6 +12,7 @@ import {
   type TravelerElementSlug,
   type TravelerGenderSlug,
 } from '@/domain/traveler'
+import { getCharacterName, getElementLabel, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 interface Props {
@@ -51,6 +52,7 @@ export function TravelerElementDialog({
   onClearSelection,
   onClose,
 }: Props) {
+  const { t, locale } = useT()
   const media = resolveTravelerMedia(genderSlug)
   const isBan = action === 'ban'
 
@@ -58,13 +60,13 @@ export function TravelerElementDialog({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => !nextOpen && onClose()}
-      title={isBan ? 'Chọn hệ Nhà Lữ Hành muốn Ban' : 'Chọn hệ Nhà Lữ Hành muốn Pick'}
+      title={isBan ? t('match.travelerDialog.titleBan') : t('match.travelerDialog.titlePick')}
       description={
         isBan
-          ? 'Chỉ cấm đúng nguyên tố đã chọn; 6 nguyên tố còn lại vẫn có thể Ban hoặc Pick.'
+          ? t('match.travelerDialog.descBan')
           : sideHasPickedTraveler
-            ? 'Đội của bạn đã Pick Nhà Lữ Hành trong ván này rồi.'
-            : 'Mỗi bên được Pick tối đa 1 Nhà Lữ Hành mỗi ván. Hai đội có thể cùng Pick Nhà Lữ Hành nếu khác hệ.'
+            ? t('match.travelerDialog.descAlreadyPicked')
+            : t('match.travelerDialog.descPick')
       }
       className="max-w-2xl"
       footer={
@@ -78,11 +80,11 @@ export function TravelerElementDialog({
                 onClose()
               }}
             >
-              Bỏ chọn
+              {t('match.travelerDialog.clearSelection')}
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Đóng
+            {t('common.close')}
           </Button>
         </>
       }
@@ -91,6 +93,7 @@ export function TravelerElementDialog({
         {ELEMENTS.map((el, idx) => {
           const elSlug = getTravelerElementSlug(el)
           const elChar = TRAVELER_ELEMENT_CHARACTERS[idx]
+          const elLabel = getElementLabel(el, locale)
           const isBanned = bannedSet.has(elSlug)
           const isPicked = allPickedSet.has(elSlug)
           const lockedInGame = lockedByPriorGame.get(elSlug) ?? null
@@ -137,15 +140,13 @@ export function TravelerElementDialog({
               <div className="relative flex items-center gap-2.5 bg-gradient-to-br from-r5-from/85 to-r5-to/90 p-2.5">
                 <img
                   src={media.icon}
-                  alt={elChar?.name ?? ELEMENT_LABEL[el]}
+                  alt={elChar ? getCharacterName(elChar, locale) : elLabel}
                   className="size-11 shrink-0 rounded-lg border border-white/20 object-cover"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <ElementIcon element={el} className="size-4 shrink-0" />
-                    <span className="truncate text-sm font-extrabold text-white">
-                      {ELEMENT_LABEL[el]}
-                    </span>
+                    <span className="truncate text-sm font-extrabold text-white">{elLabel}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
                     {costPreview !== null && (
@@ -155,7 +156,7 @@ export function TravelerElementDialog({
                     )}
                     {customCosts.length > 0 && (
                       <span className="rounded bg-hydro px-1 py-0.5 text-[9px] font-black text-bg">
-                        ĐK
+                        {t('match.roster.customBadge')}
                       </span>
                     )}
                   </div>
@@ -173,7 +174,7 @@ export function TravelerElementDialog({
                 )}
                 {lockedInGame !== null && !isBanned && !isPicked && (
                   <span className="absolute inset-0 flex items-center justify-center bg-black/65 text-xs font-black text-gold">
-                    VÁN {lockedInGame}
+                    {t('match.roster.gameBadge', { game: lockedInGame })}
                   </span>
                 )}
               </div>

@@ -100,6 +100,7 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                     {
                         "type": "match:error",
                         "code": "UNAUTHORIZED",
+                        "errorKey": "error.ws.guestReadOnly",
                         "message": "Bạn đang xem với tư cách Khách. Hãy đăng nhập tài khoản Player để thao tác.",
                     }
                 )
@@ -114,24 +115,30 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                         {
                             "type": "match:error",
                             "code": "UNAUTHORIZED",
+                            "errorKey": "error.ws.userNotFound",
                             "message": "Tài khoản không còn tồn tại.",
                         }
                     )
                     continue
                 await room_manager.handle_action(code, live_user, data)
             except AppError as err:
-                await websocket.send_json(
-                    {
-                        "type": "match:error",
-                        "code": err.code,
-                        "message": err.message,
-                    }
-                )
+                err_payload: dict[str, object] = {
+                    "type": "match:error",
+                    "code": err.code,
+                    "message": err.message,
+                }
+                if err.error_key:
+                    err_payload["errorKey"] = err.error_key
+                if err.params:
+                    err_payload["params"] = err.params
+                await websocket.send_json(err_payload)
             except Exception as exc:
                 await websocket.send_json(
                     {
                         "type": "match:error",
                         "code": "SERVER_ERROR",
+                        "errorKey": "error.ws.serverError",
+                        "params": {"detail": str(exc)},
                         "message": f"Không thể xử lý thao tác: {exc}",
                     }
                 )

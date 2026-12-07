@@ -13,9 +13,11 @@ import { InventoryFilters } from '@/features/inventory/InventoryFilters'
 import { useInventoryStore } from '@/features/inventory/inventoryStore'
 import { InventorySummary } from '@/features/inventory/InventorySummary'
 import { useFilteredCharacters } from '@/features/inventory/useFilteredCharacters'
+import { useT } from '@/i18n'
 import { mockInventoryService } from '@/services/mock/inventoryService'
 
 export function ProfilePage() {
+  const { t } = useT()
   const user = useAuthStore((s) => s.user)
   const inventory = useInventoryStore((s) => s.inventory)
   const status = useInventoryStore((s) => s.status)
@@ -52,7 +54,7 @@ export function ProfilePage() {
   const editingCharacter = editingIndex >= 0 ? characters[editingIndex] : null
 
   if (!user) return null
-  if (status !== 'ready') return <FullPageSpinner label="Đang tải kho nhân vật…" />
+  if (status !== 'ready') return <FullPageSpinner label={t('inventory.loading')} />
 
   const ownedCount = Object.keys(inventory.characters).length
 
@@ -68,7 +70,7 @@ export function ProfilePage() {
     if (!guestBackup) return
     replace({ ...guestBackup, updatedAt: new Date().toISOString() })
     setGuestBackup(null)
-    toast.success('Đã đồng bộ kho từ chế độ Khách lên tài khoản.')
+    toast.success(t('inventory.syncGuestSuccess'))
   }
 
   return (
@@ -78,25 +80,28 @@ export function ProfilePage() {
       {ownedCount === 0 && (
         <div className="panel flex flex-wrap items-center justify-between gap-3 border-gold/30 bg-gold/5 px-4 py-3 text-sm">
           <p className="text-text/90">
-            Kho nhân vật của bạn đang trống. Bật chế độ <strong>Chọn nhanh</strong> để tích nhanh hoặc dùng{' '}
-            <strong>Đánh dấu tất cả 4★</strong>.
+            {t('inventory.emptyBannerPrefix')}{' '}
+            <strong>{t('inventory.mode.quick')}</strong> {t('inventory.emptyBannerMid')}{' '}
+            <strong>{t('inventory.ownAllFourStars')}</strong>.
           </p>
           <div className="flex flex-wrap gap-2">
             {guestBackup && (
               <Button size="sm" variant="secondary" onClick={importFromGuest}>
-                Đồng bộ {Object.keys(guestBackup.characters).length} nhân vật từ Khách
+                {t('inventory.syncFromGuestBtn', {
+                  count: Object.keys(guestBackup.characters).length,
+                })}
               </Button>
             )}
             {mode !== 'quick' && (
               <Button size="sm" variant="primary" onClick={() => setMode('quick')}>
-                Bật Chọn nhanh
+                {t('inventory.enableQuickBtn')}
               </Button>
             )}
           </div>
         </div>
       )}
 
-      <section className="panel flex flex-col gap-4 p-4" aria-label="Bộ lọc và thao tác kho">
+      <section className="panel flex flex-col gap-4 p-4" aria-label={t('inventory.controlsAria')}>
         <InventoryFilters filter={filter} onChange={setFilter} />
         <div className="h-px bg-line/70" />
         <BulkActions
@@ -109,13 +114,11 @@ export function ProfilePage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>
-          Đang hiển thị <strong className="text-text">{characters.length}</strong> / {CHARACTERS.length} nhân vật
+          {t('inventory.showingPrefix')}{' '}
+          <strong className="text-text">{characters.length}</strong>{' '}
+          {t('inventory.showingSuffix', { total: CHARACTERS.length })}
         </span>
-        <span>
-          {mode === 'quick'
-            ? 'Chế độ Chọn nhanh: bấm thẻ để bật/tắt sở hữu (mặc định C0 · Lv 90).'
-            : 'Chế độ Chỉnh sửa: bấm thẻ để chỉnh cung mệnh (C0–C6) và level (90/95/100).'}
-        </span>
+        <span>{mode === 'quick' ? t('inventory.quickHint') : t('inventory.editHint')}</span>
       </div>
 
       <CharacterGrid

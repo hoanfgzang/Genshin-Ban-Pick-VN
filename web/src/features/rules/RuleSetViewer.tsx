@@ -2,7 +2,7 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { Fragment, useMemo, useState } from 'react'
 import { Chip } from '@/components/ui/Chip'
 import { ElementIcon } from '@/components/ui/ElementIcon'
-import { ELEMENT_LABEL, WEAPON_LABEL, type Rarity, type WeaponType, WEAPONS } from '@/domain/character'
+import { WEAPONS, type Rarity, type WeaponType } from '@/domain/character'
 import { COST_CHARACTER_BY_SLUG, COST_CHARACTERS } from '@/domain/characters'
 import { isTravelerElementSlug } from '@/domain/traveler'
 import {
@@ -18,11 +18,18 @@ import {
 import {
   getStepBaseSeconds,
   splitDraftIntoPhases,
-  TIE_BREAK_OPTIONS,
   type RuleSet,
 } from '@/domain/ruleset'
 import { REFINEMENTS, type WeaponRarity } from '@/domain/weapon'
 import { WEAPONS_LIST } from '@/domain/weapons'
+import {
+  getCharacterName,
+  getElementLabel,
+  getTieBreakOptions,
+  getWeaponName,
+  getWeaponTypeLabel,
+  useT,
+} from '@/i18n'
 import { cn } from '@/lib/cn'
 import {
   COST_ELEMENT_ORDER,
@@ -40,6 +47,7 @@ interface Props {
 const CONSTELLATIONS = [0, 1, 2, 3, 4, 5, 6] as const
 
 export function RuleSetViewer({ ruleset }: Props) {
+  const { locale, t } = useT()
   const { config } = ruleset
   const { costRules } = config
   const [sampleCost, setSampleCost] = useState('8')
@@ -65,9 +73,10 @@ export function RuleSetViewer({ ruleset }: Props) {
     () => splitDraftIntoPhases(config.draftSteps),
     [config.draftSteps],
   )
+  const tieBreakOptions = getTieBreakOptions(locale)
   const tieBreak =
-    TIE_BREAK_OPTIONS.find((o) => o.value === (config.tieBreakRule ?? 'none')) ??
-    TIE_BREAK_OPTIONS[0]
+    tieBreakOptions.find((o) => o.value === (config.tieBreakRule ?? 'none')) ??
+    tieBreakOptions[0]
 
   const parsedSampleCost = Number.isFinite(Number(sampleCost)) ? Math.max(0, Number(sampleCost)) : 0
   const samplePenalty = calcCostPenaltySeconds(parsedSampleCost, costRules)
@@ -95,15 +104,20 @@ export function RuleSetViewer({ ruleset }: Props) {
 
   const filteredCharacters = useMemo(
     () =>
-      filterAndSortCharacters(COST_CHARACTERS, costRules, {
-        query: charQuery,
-        elements: charElements,
-        rarity: charRarity,
-        onlyOverridden: onlyCharOverrides,
-        onlyCustom: onlyCharCustom,
-        sort: charSort,
-      }),
-    [charQuery, charElements, charRarity, onlyCharOverrides, onlyCharCustom, charSort, costRules],
+      filterAndSortCharacters(
+        COST_CHARACTERS,
+        costRules,
+        {
+          query: charQuery,
+          elements: charElements,
+          rarity: charRarity,
+          onlyOverridden: onlyCharOverrides,
+          onlyCustom: onlyCharCustom,
+          sort: charSort,
+        },
+        locale,
+      ),
+    [charQuery, charElements, charRarity, onlyCharOverrides, onlyCharCustom, charSort, costRules, locale],
   )
 
   const weaponCustomCount = useMemo(
@@ -124,14 +138,19 @@ export function RuleSetViewer({ ruleset }: Props) {
 
   const filteredWeapons = useMemo(
     () =>
-      filterAndSortWeapons(WEAPONS_LIST, costRules, {
-        query: weaponQuery,
-        weaponType: weaponTypeFilter,
-        rarity: weaponRarityFilter,
-        onlyOverridden: onlyWeaponOverrides,
-        onlyCustom: onlyWeaponCustom,
-        sort: weaponSort,
-      }),
+      filterAndSortWeapons(
+        WEAPONS_LIST,
+        costRules,
+        {
+          query: weaponQuery,
+          weaponType: weaponTypeFilter,
+          rarity: weaponRarityFilter,
+          onlyOverridden: onlyWeaponOverrides,
+          onlyCustom: onlyWeaponCustom,
+          sort: weaponSort,
+        },
+        locale,
+      ),
     [
       weaponQuery,
       weaponTypeFilter,
@@ -140,6 +159,7 @@ export function RuleSetViewer({ ruleset }: Props) {
       onlyWeaponCustom,
       weaponSort,
       costRules,
+      locale,
     ],
   )
 
@@ -156,12 +176,12 @@ export function RuleSetViewer({ ruleset }: Props) {
               <h2 className="text-xl font-bold text-gold-strong">{ruleset.name}</h2>
               {ruleset.isDefault && (
                 <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-semibold text-gold-strong">
-                  Mặc định
+                  {t('rules.defaultBadge')}
                 </span>
               )}
               {!ruleset.isActive && (
                 <span className="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-semibold text-danger">
-                  Đang ẩn
+                  {t('rules.hiddenBadge')}
                 </span>
               )}
             </div>
@@ -170,39 +190,46 @@ export function RuleSetViewer({ ruleset }: Props) {
             )}
           </div>
           <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3 lg:grid-cols-6">
-            <StatBox label="Đội Xanh (Trái)" value={`${blueBans} Ban · ${bluePicks} Pick`} cls="text-hydro" />
-            <StatBox label="Đội Đỏ (Phải)" value={`${redBans} Ban · ${redPicks} Pick`} cls="text-danger" />
+            <StatBox label={t('rules.stat.blueLeft')} value={`${blueBans} Ban · ${bluePicks} Pick`} cls="text-hydro" />
+            <StatBox label={t('rules.stat.redRight')} value={`${redBans} Ban · ${redPicks} Pick`} cls="text-danger" />
             <StatBox
-              label="Ban / Pick / Vũ khí"
+              label={t('rules.stat.timers')}
               value={`${(config.banSeconds ?? config.perTurnSeconds) || '∞'}s / ${(config.pickSeconds ?? config.perTurnSeconds) || '∞'}s / ${config.weaponPhaseSeconds || '∞'}s`}
             />
             <StatBox
-              label="Thời gian gốc"
-              value={config.useReserveTime ? `${config.reserveTimeSeconds ?? 120}s / người` : 'Không dùng'}
+              label={t('rules.stat.reserveTime')}
+              value={
+                config.useReserveTime
+                  ? t('rules.stat.reservePerPlayer', { seconds: config.reserveTimeSeconds ?? 120 })
+                  : t('rules.stat.notUsed')
+              }
               cls={config.useReserveTime ? 'text-gold-strong' : 'text-muted'}
             />
             <StatBox
-              label="Giới hạn âm xử thua"
+              label={t('rules.stat.maxOvertime')}
               value={
                 (config.maxOvertimeSeconds ?? 600) > 0
                   ? `${Math.floor((config.maxOvertimeSeconds ?? 600) / 60)}:${String((config.maxOvertimeSeconds ?? 600) % 60).padStart(2, '0')} (${config.maxOvertimeSeconds ?? 600}s)`
-                  : 'Không giới hạn'
+                  : t('rules.stat.unlimited')
               }
               cls={(config.maxOvertimeSeconds ?? 600) > 0 ? 'text-danger' : 'text-muted'}
             />
-            <StatBox label="Mốc 3 ải cố định" value="10:00 / ải" cls="text-gold-strong" />
+            <StatBox label={t('rules.stat.chamberBase')} value={t('rules.stat.chamberBaseVal')} cls="text-gold-strong" />
           </div>
         </div>
 
         <div className="mt-4 rounded-lg border border-line/70 bg-bg/40 px-3.5 py-2.5 text-xs">
-          <span className="text-muted">Phân định ván hòa: </span>
+          <span className="text-muted">{t('rules.tieBreakLabel')} </span>
           <strong className="text-gold-strong">{tieBreak.label}</strong>
           <span className="text-muted"> — {tieBreak.description}</span>
         </div>
 
         <div className="mt-5">
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-            Thứ tự Ban / Pick ({config.draftSteps.length} lượt · {draftPhases.length} Phase — Xanh Dương bên trái đi trước)
+            {t('rules.draftOrderTitle', {
+              steps: config.draftSteps.length,
+              phases: draftPhases.length,
+            })}
           </h3>
           <div className="flex flex-col gap-2">
             {draftPhases.map((phase) => (
@@ -226,7 +253,9 @@ export function RuleSetViewer({ ruleset }: Props) {
                       )}
                     >
                       <span className="opacity-70">#{s.step}</span>
-                      <span>{s.side === 'blue' ? 'Xanh' : 'Đỏ'}</span>
+                      <span>
+                        {s.side === 'blue' ? t('rules.sideShort.blue') : t('rules.sideShort.red')}
+                      </span>
                       <span className="rounded bg-black/30 px-1 text-[10px] uppercase">{s.action}</span>
                       <span className="font-mono text-[10px] opacity-80">{stepSec > 0 ? `${stepSec}s` : '∞'}</span>
                     </span>
@@ -240,23 +269,23 @@ export function RuleSetViewer({ ruleset }: Props) {
 
       <section className="panel grid gap-5 p-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h3 className="mb-2 text-base font-bold text-text">
-            Quy tắc quy đổi Cost & Tinh luyện vũ khí sang Điểm (Giây)
-          </h3>
+          <h3 className="mb-2 text-base font-bold text-text">{t('rules.conversionTitle')}</h3>
           <p className="mb-3 text-xs text-muted">
-            Tổng điểm (giây) của đội = <strong className="text-text">Điểm quy đổi từ Cost</strong> +{' '}
-            <strong className="text-text">Thời gian cộng thêm khi tinh luyện vũ khí</strong> +{' '}
-            <strong className="text-text">Phạt quá giờ (nếu vượt đồng hồ đếm ngược)</strong> +{' '}
-            <strong className="text-text">10:00 − thời gian hoàn thành</strong> của 3 ải. Ai ít điểm nhất người đó thắng.
+            {t('rules.conversionFormulaPrefix')}{' '}
+            <strong className="text-text">{t('rules.conversionFormulaCost')}</strong> +{' '}
+            <strong className="text-text">{t('rules.conversionFormulaRef')}</strong> +{' '}
+            <strong className="text-text">{t('rules.conversionFormulaOvertime')}</strong> +{' '}
+            <strong className="text-text">{t('rules.conversionFormulaChambers')}</strong>{' '}
+            {t('rules.conversionFormulaSuffix')}
           </p>
           {costRules.milestones.length > 0 ? (
             <div className="overflow-x-auto rounded-lg border border-line">
               <table className="w-full text-left text-sm">
                 <thead className="bg-panel-2 text-xs text-muted">
                   <tr>
-                    <th className="px-3 py-2">Mốc Cost</th>
-                    <th className="px-3 py-2">Hệ số nhân Tổng Cost</th>
-                    <th className="px-3 py-2">Cộng cố định ở mốc</th>
+                    <th className="px-3 py-2">{t('rules.milestoneCol.range')}</th>
+                    <th className="px-3 py-2">{t('rules.milestoneCol.multiplier')}</th>
+                    <th className="px-3 py-2">{t('rules.milestoneCol.bonus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/60">
@@ -265,7 +294,9 @@ export function RuleSetViewer({ ruleset }: Props) {
                       <td className="px-3 py-2 font-medium">
                         {formatCost(m.minCost)} → {m.maxCost === null ? '∞' : formatCost(m.maxCost)}
                       </td>
-                      <td className="px-3 py-2 text-gold-strong">Tổng Cost × {formatSeconds(m.secondsPerCost)}</td>
+                      <td className="px-3 py-2 text-gold-strong">
+                        {t('rules.milestoneMultiplierVal', { sec: formatSeconds(m.secondsPerCost) })}
+                      </td>
                       <td className="px-3 py-2 text-muted">
                         {m.bonusSeconds > 0 ? `+${formatSeconds(m.bonusSeconds)}` : '0s'}
                       </td>
@@ -276,18 +307,20 @@ export function RuleSetViewer({ ruleset }: Props) {
             </div>
           ) : (
             <div className="rounded-lg border border-line bg-bg/40 p-3 text-sm">
-              Áp dụng hệ số đồng nhất: <strong className="text-gold-strong">+{formatSeconds(costRules.baseSecondsPerCost)}</strong> cho mỗi 1 Cost.
+              {t('rules.flatRatePrefix')}{' '}
+              <strong className="text-gold-strong">+{formatSeconds(costRules.baseSecondsPerCost)}</strong>{' '}
+              {t('rules.flatRateSuffix')}
             </div>
           )}
           <div className="mt-3 grid gap-2 rounded-lg border border-line/80 bg-bg/40 p-3 text-xs sm:grid-cols-2">
             <div>
-              <span className="text-muted">Cost vũ khí mặc định: </span>
+              <span className="text-muted">{t('rules.defaultWeaponCostLabel')} </span>
               <strong className="text-text">5★ = {formatCost(costRules.defaultWeapon5Cost)}</strong>
               <span className="text-muted"> · </span>
               <strong className="text-text">4★ = {formatCost(costRules.defaultWeapon4Cost)}</strong>
             </div>
             <div>
-              <span className="text-muted">Tinh luyện R1–R5: </span>
+              <span className="text-muted">{t('rules.defaultWeaponRefLabel')} </span>
               <strong className="text-pyro">
                 5★ ({costRules.defaultWeapon5RefinementSeconds.map((s) => `+${formatSeconds(s)}`).join(' / ')})
               </strong>
@@ -299,15 +332,15 @@ export function RuleSetViewer({ ruleset }: Props) {
           </div>
           {costRules.draftBonusSecondsPerCost > 0 && (
             <p className="mt-2 text-xs text-hydro">
-              Đồng hồ suy nghĩ Ban/Pick được cộng thêm +{formatSeconds(costRules.draftBonusSecondsPerCost)} cho mỗi 1 Cost đang dùng.
+              {t('rules.draftBonusHint', { sec: formatSeconds(costRules.draftBonusSecondsPerCost) })}
             </p>
           )}
         </div>
 
         <div className="flex flex-col justify-between rounded-xl border border-gold/25 bg-bg/50 p-4">
           <div>
-            <h4 className="text-sm font-bold text-gold-strong">Tính thử điểm từ Cost</h4>
-            <p className="mt-1 text-xs text-muted">Nhập tổng Cost dự kiến của đội hình (hỗ trợ số lẻ):</p>
+            <h4 className="text-sm font-bold text-gold-strong">{t('rules.calcTitle')}</h4>
+            <p className="mt-1 text-xs text-muted">{t('rules.calcDesc')}</p>
             <input
               type="number"
               min={0}
@@ -318,7 +351,7 @@ export function RuleSetViewer({ ruleset }: Props) {
             />
           </div>
           <div className="mt-4 rounded-lg bg-panel-2 p-3 text-center">
-            <div className="text-xs text-muted">Điểm phạt cộng vào trận</div>
+            <div className="text-xs text-muted">{t('rules.calcResultLabel')}</div>
             <div className="text-2xl font-extrabold text-gold-strong">+{formatSeconds(samplePenalty)}</div>
           </div>
         </div>
@@ -327,19 +360,19 @@ export function RuleSetViewer({ ruleset }: Props) {
       <section className="panel p-5">
         <Tabs.Root defaultValue="characters">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-bold">Bảng tra cứu Cost theo Bộ luật</h3>
+            <h3 className="text-base font-bold">{t('rules.lookupTitle')}</h3>
             <Tabs.List className="inline-flex rounded-lg border border-line bg-bg/60 p-1">
               <Tabs.Trigger
                 value="characters"
                 className="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold text-muted transition data-[state=active]:bg-gold data-[state=active]:text-bg"
               >
-                Nhân vật ({COST_CHARACTERS.length})
+                {t('rules.tab.characters', { count: COST_CHARACTERS.length })}
               </Tabs.Trigger>
               <Tabs.Trigger
                 value="weapons"
                 className="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold text-muted transition data-[state=active]:bg-gold data-[state=active]:text-bg"
               >
-                Vũ khí ({WEAPONS_LIST.length})
+                {t('rules.tab.weapons', { count: WEAPONS_LIST.length })}
               </Tabs.Trigger>
             </Tabs.List>
           </div>
@@ -350,20 +383,20 @@ export function RuleSetViewer({ ruleset }: Props) {
                 type="search"
                 value={charQuery}
                 onChange={(e) => setCharQuery(e.target.value)}
-                placeholder="Tìm nhân vật…"
+                placeholder={t('rules.searchChar')}
                 className="h-9 w-full max-w-xs rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
               />
               <label className="flex items-center gap-1.5 text-xs text-muted">
-                <span>Sắp xếp</span>
+                <span>{t('rules.sortLabel')}</span>
                 <select
                   value={charSort}
                   onChange={(e) => setCharSort(e.target.value as CharCostSortKey)}
                   className="h-9 cursor-pointer rounded-lg border border-line bg-bg/60 px-2.5 text-xs text-text focus:border-gold focus:outline-none"
                 >
-                  <option value="default">Mặc định</option>
-                  <option value="name_asc">Tên A → Z</option>
-                  <option value="name_desc">Tên Z → A</option>
-                  <option value="element">Theo hệ (Hỏa → Nham)</option>
+                  <option value="default">{t('rules.sort.default')}</option>
+                  <option value="name_asc">{t('rules.sort.nameAsc')}</option>
+                  <option value="name_desc">{t('rules.sort.nameDesc')}</option>
+                  <option value="element">{t('rules.sort.element')}</option>
                 </select>
               </label>
               <Chip active={charRarity === 5} onClick={() => setCharRarity((r) => (r === 5 ? null : 5))}>
@@ -373,23 +406,23 @@ export function RuleSetViewer({ ruleset }: Props) {
                 4★
               </Chip>
               <Chip active={onlyCharOverrides} onClick={() => setOnlyCharOverrides((v) => !v)}>
-                Đã chỉnh riêng ({charOverriddenCount})
+                {t('rules.filter.overridden', { count: charOverriddenCount })}
               </Chip>
               <Chip active={onlyCharCustom} onClick={() => setOnlyCharCustom((v) => !v)}>
-                Điều kiện đặc biệt ({charCustomCount})
+                {t('rules.filter.specialCond', { count: charCustomCount })}
               </Chip>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc nhân vật theo hệ">
-              <span className="mr-1 text-xs text-muted">Hệ:</span>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('rules.filter.elementAria')}>
+              <span className="mr-1 text-xs text-muted">{t('rules.filter.elementLabel')}</span>
               {COST_ELEMENT_ORDER.map((el) => (
                 <Chip key={el} active={charElements.includes(el)} onClick={() => toggleCharElement(el)}>
                   <ElementIcon element={el} className="size-3.5" />
-                  {ELEMENT_LABEL[el]}
+                  {getElementLabel(el, locale)}
                 </Chip>
               ))}
               <Chip active={charElements.includes('none')} onClick={() => toggleCharElement('none')}>
-                Khác
+                {t('common.other')}
               </Chip>
               {(charQuery || charElements.length > 0 || charRarity || onlyCharOverrides || onlyCharCustom) && (
                 <button
@@ -403,7 +436,7 @@ export function RuleSetViewer({ ruleset }: Props) {
                   }}
                   className="ml-1 cursor-pointer text-xs font-medium text-gold underline-offset-2 hover:underline"
                 >
-                  Xóa bộ lọc
+                  {t('rules.filter.clear')}
                 </button>
               )}
             </div>
@@ -412,7 +445,7 @@ export function RuleSetViewer({ ruleset }: Props) {
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="sticky top-0 bg-panel-2 text-xs text-muted">
                   <tr>
-                    <th className="px-3 py-2">Nhân vật ({filteredCharacters.length})</th>
+                    <th className="px-3 py-2">{t('rules.table.character', { count: filteredCharacters.length })}</th>
                     {CONSTELLATIONS.map((c) => (
                       <th key={c} className="px-2 py-2 text-center">
                         C{c}
@@ -431,21 +464,21 @@ export function RuleSetViewer({ ruleset }: Props) {
                             <div className="flex items-center gap-2">
                               <img src={c.icon} alt="" className="size-7 rounded-md object-cover" loading="lazy" />
                               {c.element && <ElementIcon element={c.element} className="size-3.5 shrink-0" />}
-                              <span className="font-medium text-text">{c.name}</span>
+                              <span className="font-medium text-text">{getCharacterName(c, locale)}</span>
                               <span className="text-[11px] text-muted">{c.rarity}★</span>
                               {isTravelerElementSlug(c.slug) && (
                                 <span className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold-strong">
-                                  Nam / Nữ
+                                  {t('rules.badge.maleFemale')}
                                 </span>
                               )}
                               {isOverridden && (
                                 <span className="rounded bg-gold/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-strong">
-                                  Tùy chỉnh
+                                  {t('rules.badge.custom')}
                                 </span>
                               )}
                               {customList.length > 0 && (
                                 <span className="rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-semibold text-hydro">
-                                  {customList.length} ĐK
+                                  {t('rules.badge.condCount', { count: customList.length })}
                                 </span>
                               )}
                             </div>
@@ -469,7 +502,7 @@ export function RuleSetViewer({ ruleset }: Props) {
                           <tr key={`${c.slug}-${cc.id}`} className="bg-hydro/5 text-xs">
                             <td className="py-1.5 pr-3 pl-9">
                               <span className="mr-1.5 rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
-                                Điều kiện
+                                {t('rules.badge.condition')}
                               </span>
                               <span className="text-text">{cc.note}</span>
                             </td>
@@ -503,21 +536,21 @@ export function RuleSetViewer({ ruleset }: Props) {
                 type="search"
                 value={weaponQuery}
                 onChange={(e) => setWeaponQuery(e.target.value)}
-                placeholder="Tìm vũ khí…"
+                placeholder={t('rules.searchWeapon')}
                 className="h-9 w-full max-w-xs rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
               />
               <label className="flex items-center gap-1.5 text-xs text-muted">
-                <span>Sắp xếp</span>
+                <span>{t('rules.sortLabel')}</span>
                 <select
                   value={weaponSort}
                   onChange={(e) => setWeaponSort(e.target.value as WeaponCostSortKey)}
                   className="h-9 cursor-pointer rounded-lg border border-line bg-bg/60 px-2.5 text-xs text-text focus:border-gold focus:outline-none"
                 >
-                  <option value="default">Mặc định</option>
-                  <option value="name_asc">Tên A → Z</option>
-                  <option value="name_desc">Tên Z → A</option>
-                  <option value="rarity">Độ hiếm (5★ → 4★)</option>
-                  <option value="weaponType">Loại vũ khí</option>
+                  <option value="default">{t('rules.sort.default')}</option>
+                  <option value="name_asc">{t('rules.sort.nameAsc')}</option>
+                  <option value="name_desc">{t('rules.sort.nameDesc')}</option>
+                  <option value="rarity">{t('rules.sort.rarity')}</option>
+                  <option value="weaponType">{t('rules.sort.weaponType')}</option>
                 </select>
               </label>
               {([5, 4] as const).map((r) => (
@@ -535,14 +568,14 @@ export function RuleSetViewer({ ruleset }: Props) {
                   active={weaponTypeFilter === wt}
                   onClick={() => setWeaponTypeFilter((cur) => (cur === wt ? null : wt))}
                 >
-                  {WEAPON_LABEL[wt]}
+                  {getWeaponTypeLabel(wt, locale)}
                 </Chip>
               ))}
               <Chip active={onlyWeaponOverrides} onClick={() => setOnlyWeaponOverrides((v) => !v)}>
-                Đã chỉnh riêng ({overriddenWeaponCount})
+                {t('rules.filter.overridden', { count: overriddenWeaponCount })}
               </Chip>
               <Chip active={onlyWeaponCustom} onClick={() => setOnlyWeaponCustom((v) => !v)}>
-                Điều kiện đặc biệt ({weaponCustomCount})
+                {t('rules.filter.specialCond', { count: weaponCustomCount })}
               </Chip>
             </div>
 
@@ -550,8 +583,8 @@ export function RuleSetViewer({ ruleset }: Props) {
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="sticky top-0 bg-panel-2 text-xs text-muted">
                   <tr>
-                    <th className="px-3 py-2">Vũ khí ({filteredWeapons.length})</th>
-                    <th className="px-2 py-2 text-center">Cost</th>
+                    <th className="px-3 py-2">{t('rules.table.weapon', { count: filteredWeapons.length })}</th>
+                    <th className="px-2 py-2 text-center">{t('rules.table.cost')}</th>
                     {REFINEMENTS.map((r) => (
                       <th key={r} className="px-2 py-2 text-center">
                         R{r} (s)
@@ -572,18 +605,18 @@ export function RuleSetViewer({ ruleset }: Props) {
                           <td className="px-3 py-2">
                             <div className="flex items-center gap-2">
                               <img src={w.icon} alt="" className="size-7 rounded-md bg-bg/60 object-contain" loading="lazy" />
-                              <span className="font-medium text-text">{w.name}</span>
+                              <span className="font-medium text-text">{getWeaponName(w, locale)}</span>
                               <span className="text-[11px] text-muted">
-                                {w.rarity}★ · {WEAPON_LABEL[w.weaponType]}
+                                {w.rarity}★ · {getWeaponTypeLabel(w.weaponType, locale)}
                               </span>
                               {isBaseOverridden && (
                                 <span className="rounded bg-gold/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-strong">
-                                  Tùy chỉnh
+                                  {t('rules.badge.custom')}
                                 </span>
                               )}
                               {customList.length > 0 && (
                                 <span className="rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-semibold text-hydro">
-                                  {customList.length} ĐK
+                                  {t('rules.badge.condCount', { count: customList.length })}
                                 </span>
                               )}
                             </div>
@@ -638,7 +671,8 @@ export function RuleSetViewer({ ruleset }: Props) {
                                   <div className="flex flex-col gap-1">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span className="rounded bg-gold/25 px-1.5 py-0.5 text-[10px] font-bold text-gold-strong">
-                                        Trấn · {sigChar?.name ?? wc.characterSlug}
+                                        {t('rules.badge.signaturePrefix')} ·{' '}
+                                        {sigChar ? getCharacterName(sigChar, locale) : wc.characterSlug}
                                       </span>
                                       <span className="text-text">{wc.note}</span>
                                     </div>
@@ -667,7 +701,7 @@ export function RuleSetViewer({ ruleset }: Props) {
                                 ) : (
                                   <>
                                     <span className="mr-1.5 rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
-                                      Điều kiện
+                                      {t('rules.badge.condition')}
                                     </span>
                                     <span className="text-text">{wc.note}</span>
                                   </>

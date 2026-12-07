@@ -8,6 +8,7 @@ import {
   resolveCharacterForOwned,
 } from '@/domain/traveler'
 import { getWeapon } from '@/domain/weapons'
+import { getCharacterName, getWeaponName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPickSlot, MatchState } from '@/services'
 import { DualRosterGrid } from './DualRosterGrid'
@@ -39,6 +40,7 @@ export function DraftStage({
   onUndoStep,
   onRequestUndo,
 }: Props) {
+  const { t, locale } = useT()
   const [showQuickWeapons, setShowQuickWeapons] = useState(false)
   const [travelerDialog, setTravelerDialog] = useState<{
     side: MatchSide
@@ -59,6 +61,7 @@ export function DraftStage({
         currentStep ? state.sides[currentStep.side].ownedCharacters : null,
       ) ?? null
     : null
+  const selectedCharName = selectedChar ? getCharacterName(selectedChar, locale) : null
 
   const submitSlug = (slug: string | null) => {
     if (!isMyTurn) return
@@ -123,31 +126,38 @@ export function DraftStage({
                   currentStep.side === 'blue' ? 'text-hydro' : 'text-danger',
                 )}
               >
-                Đội {currentStep.side === 'blue' ? 'Xanh' : 'Đỏ'}
+                {t('match.draft.teamPrefix', {
+                  side:
+                    currentStep.side === 'blue'
+                      ? t('match.board.blueShort')
+                      : t('match.board.redShort'),
+                })}
               </span>
-              <span className="text-muted">đang</span>
+              <span className="text-muted">{t('match.draft.currently')}</span>
               <span className="rounded bg-gold/20 px-1.5 py-0.5 text-[11px] font-extrabold uppercase text-gold-strong sm:px-2 sm:text-xs">
                 {currentStep.action}
               </span>
               {isMyTurn ? (
-                selectedChar ? (
+                selectedCharName ? (
                   <span className="hidden text-text xl:inline">
-                    · Đã chọn <strong className="text-gold-strong">{selectedChar.name}</strong>
+                    {t('match.draft.selectedPrefix')}{' '}
+                    <strong className="text-gold-strong">{selectedCharName}</strong>
                     {previewCost !== null ? ` (+${formatCost(previewCost)} cost)` : ''}
                   </span>
                 ) : (
-                  <span className="text-gold-strong">· Lượt của bạn!</span>
+                  <span className="text-gold-strong">{t('match.draft.yourTurn')}</span>
                 )
-              ) : selectedChar ? (
+              ) : selectedCharName ? (
                 <span className="hidden text-text xl:inline">
-                  · Đang nhắm <strong className="text-gold-strong">{selectedChar.name}</strong>
+                  {t('match.draft.targetingPrefix')}{' '}
+                  <strong className="text-gold-strong">{selectedCharName}</strong>
                 </span>
               ) : (
-                <span className="text-muted">· Đang chờ người chơi…</span>
+                <span className="text-muted">{t('match.draft.waitingPlayer')}</span>
               )}
             </div>
           ) : (
-            <span className="text-muted">Đang chờ bắt đầu…</span>
+            <span className="text-muted">{t('match.draft.waitingStart')}</span>
           )}
         </div>
 
@@ -158,7 +168,7 @@ export function DraftStage({
               variant={showQuickWeapons ? 'secondary' : 'ghost'}
               onClick={() => setShowQuickWeapons((v) => !v)}
             >
-              Vũ khí {showQuickWeapons ? '▴' : '▾'}
+              {t('match.draft.weaponsToggle')} {showQuickWeapons ? '▴' : '▾'}
             </Button>
           )}
 
@@ -169,14 +179,16 @@ export function DraftStage({
             onClick={() => submitSlug(selectedSlug)}
             className="hidden min-w-36 font-extrabold uppercase tracking-wide xl:inline-flex"
           >
-            {currentStep?.action === 'ban' ? 'Xác nhận BAN' : 'Xác nhận PICK'}
+            {currentStep?.action === 'ban'
+              ? t('match.draft.confirmBan')
+              : t('match.draft.confirmPick')}
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {canDirectUndo && (
             <Button size="sm" variant="secondary" onClick={onUndoStep}>
-              {isAdmin && !isMyTurn ? 'Admin: Lùi lượt' : 'Lùi lượt trước'}
+              {isAdmin && !isMyTurn ? t('match.draft.adminUndo') : t('match.draft.undoPrev')}
             </Button>
           )}
           {showRequestUndo && (
@@ -186,7 +198,9 @@ export function DraftStage({
               disabled={!hasMyCompletedStep || Boolean(state.undoRequest)}
               onClick={onRequestUndo}
             >
-              {state.undoRequest?.requesterSide === mySide ? 'Đang chờ đồng ý…' : 'Xin lùi 1 hành động'}
+              {state.undoRequest?.requesterSide === mySide
+                ? t('match.draft.waitingUndo')
+                : t('match.draft.requestUndo')}
             </Button>
           )}
           {isMyTurn && currentStep?.action === 'ban' && (
@@ -196,7 +210,7 @@ export function DraftStage({
               onClick={() => submitSlug(null)}
               className="hidden xl:inline-flex"
             >
-              Bỏ qua lượt Ban
+              {t('match.draft.skipBan')}
             </Button>
           )}
         </div>
@@ -206,7 +220,7 @@ export function DraftStage({
       {showQuickWeapons && weaponEditableSides.length > 0 && (
         <div className="panel flex flex-col gap-3 border-gold/40 bg-bg/75 p-3">
           <div className="text-xs font-semibold text-gold-strong">
-            Gắn sớm Vũ khí cho các nhân vật đã Pick (chọn ô nhân vật để mở danh sách vũ khí):
+            {t('match.draft.quickWeaponHint')}
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             {weaponEditableSides.map((s) => {
@@ -214,15 +228,20 @@ export function DraftStage({
               return (
                 <div key={s} className="flex flex-col gap-1.5">
                   <div className={cn('text-xs font-bold', s === 'blue' ? 'text-hydro' : 'text-danger')}>
-                    Đội {s === 'blue' ? 'Xanh' : 'Đỏ'} ({picks.length} nhân vật đã Pick)
+                    {t('match.draft.quickWeaponTeam', {
+                      side: s === 'blue' ? t('match.board.blueShort') : t('match.board.redShort'),
+                      count: picks.length,
+                    })}
                   </div>
                   {picks.length === 0 ? (
-                    <div className="text-xs text-muted">Chưa Pick nhân vật nào.</div>
+                    <div className="text-xs text-muted">{t('match.draft.noPicksYet')}</div>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {picks.map((p) => {
                         const ch = resolveCharacterForOwned(p.characterSlug, state.sides[s].ownedCharacters)
+                        const chName = ch ? getCharacterName(ch, locale) : p.characterSlug
                         const wp = p.weaponSlug ? getWeapon(p.weaponSlug) : null
+                        const wpName = wp ? getWeaponName(wp, locale) : null
                         return (
                           <button
                             key={p.slot}
@@ -232,9 +251,9 @@ export function DraftStage({
                           >
                             {ch && <img src={ch.icon} alt="" className="size-7 rounded object-cover" />}
                             <div>
-                              <div className="font-semibold text-text">{ch?.name ?? p.characterSlug}</div>
+                              <div className="font-semibold text-text">{chName}</div>
                               <div className={wp ? 'text-[10px] text-gold-strong' : 'text-[10px] text-muted'}>
-                                {wp ? `${wp.name} (R${p.refinement})` : 'Mặc định 4★ (0 cost)'}
+                                {wpName ? `${wpName} (R${p.refinement})` : t('match.draft.defaultWeapon4')}
                               </div>
                             </div>
                           </button>
@@ -313,7 +332,7 @@ export function DraftStage({
       <div className="sticky bottom-2 z-20 pb-[env(safe-area-inset-bottom)] xl:hidden">
         <div className="panel flex items-center justify-between gap-2.5 border-gold/45 bg-panel px-3 py-2.5 shadow-xl sm:px-4">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {selectedChar ? (
+            {selectedChar && selectedCharName ? (
               <>
                 <img
                   src={selectedChar.icon}
@@ -322,7 +341,7 @@ export function DraftStage({
                 />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold text-gold-strong">
-                    {selectedChar.name}
+                    {selectedCharName}
                   </div>
                   <div className="text-xs text-muted">
                     {previewCost !== null ? `+${formatCost(previewCost)} cost` : currentStep?.action.toUpperCase()}
@@ -343,10 +362,15 @@ export function DraftStage({
               <div className="min-w-0">
                 <div className="truncate text-xs font-semibold text-text sm:text-sm">
                   {isMyTurn ? (
-                    <span className="text-gold-strong">Lượt bạn: chạm chọn 1 nhân vật</span>
+                    <span className="text-gold-strong">{t('match.draft.mobileYourTurn')}</span>
                   ) : (
                     <span className="text-muted">
-                      Đang chờ Đội {currentStep?.side === 'blue' ? 'Xanh' : 'Đỏ'}…
+                      {t('match.draft.mobileWaiting', {
+                        side:
+                          currentStep?.side === 'blue'
+                            ? t('match.board.blueShort')
+                            : t('match.board.redShort'),
+                      })}
                     </span>
                   )}
                 </div>
@@ -357,7 +381,9 @@ export function DraftStage({
                       countdown < 0 ? 'text-danger' : 'text-muted',
                     )}
                   >
-                    Thời gian: {countdown < 0 ? `-${Math.abs(countdown)}s` : `${countdown}s`}
+                    {t('match.draft.mobileTime', {
+                      time: countdown < 0 ? `-${Math.abs(countdown)}s` : `${countdown}s`,
+                    })}
                   </div>
                 )}
               </div>
@@ -367,7 +393,7 @@ export function DraftStage({
           <div className="flex shrink-0 items-center gap-2">
             {isMyTurn && currentStep?.action === 'ban' && (
               <Button size="md" variant="danger" onClick={() => submitSlug(null)} className="px-3">
-                Bỏ qua
+                {t('match.draft.skipShort')}
               </Button>
             )}
             <Button
@@ -377,7 +403,9 @@ export function DraftStage({
               onClick={() => submitSlug(selectedSlug)}
               className="px-3.5 font-bold uppercase sm:px-5"
             >
-              {currentStep?.action === 'ban' ? 'Xác nhận BAN' : 'Xác nhận PICK'}
+              {currentStep?.action === 'ban'
+                ? t('match.draft.confirmBan')
+                : t('match.draft.confirmPick')}
             </Button>
           </div>
         </div>

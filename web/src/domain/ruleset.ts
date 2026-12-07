@@ -77,16 +77,31 @@ export function splitDraftIntoPhases(steps: readonly DraftStep[]): DraftPhase[] 
   return phases
 }
 
-export function validateDraftPhases(steps: readonly DraftStep[]): string[] {
-  const errors: string[] = []
+export interface InvalidDraftPhase {
+  phaseNumber: number
+  blueBans: number
+  redBans: number
+}
+
+export function findInvalidDraftPhases(steps: readonly DraftStep[]): InvalidDraftPhase[] {
+  const invalid: InvalidDraftPhase[] = []
   for (const phase of splitDraftIntoPhases(steps)) {
     if (phase.blueBans !== phase.redBans) {
-      errors.push(
-        `Phase ${phase.phaseNumber}: số lượt Ban của đội Xanh (${phase.blueBans}) và đội Đỏ (${phase.redBans}) phải bằng nhau.`,
-      )
+      invalid.push({
+        phaseNumber: phase.phaseNumber,
+        blueBans: phase.blueBans,
+        redBans: phase.redBans,
+      })
     }
   }
-  return errors
+  return invalid
+}
+
+export function validateDraftPhases(steps: readonly DraftStep[]): string[] {
+  return findInvalidDraftPhases(steps).map(
+    (phase) =>
+      `Phase ${phase.phaseNumber}: số lượt Ban của đội Xanh (${phase.blueBans}) và đội Đỏ (${phase.redBans}) phải bằng nhau.`,
+  )
 }
 
 export interface CostMilestone {

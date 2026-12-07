@@ -7,8 +7,7 @@ import { COST_CHARACTER_BY_SLUG } from '@/domain/characters'
 import { getWeaponCustomCostMode, round2 } from '@/domain/cost'
 import {
   createDefaultRuleSetConfig,
-  TIE_BREAK_OPTIONS,
-  validateDraftPhases,
+  findInvalidDraftPhases,
   type CharacterCustomCost,
   type RuleSet,
   type RuleSetConfig,
@@ -17,6 +16,7 @@ import {
 } from '@/domain/ruleset'
 import { WEAPON_BY_SLUG } from '@/domain/weapons'
 import { errorMessage } from '@/features/auth/authStore'
+import { getCharacterName, getTieBreakOptions, getWeaponName, useT } from '@/i18n'
 import { rulesetService } from '@/services'
 import { CharacterCostOverrides } from './CharacterCostOverrides'
 import { CopyRuleSetDialog, type CopyScope } from './CopyRuleSetDialog'
@@ -39,9 +39,15 @@ export function RuleSetEditor({
   onCancel,
   onSaved,
 }: Props) {
+  const { locale, t } = useT()
+  const tieBreakOptions = getTieBreakOptions(locale)
   const seed = initial ?? template
   const [name, setName] = useState(
-    initial ? initial.name : template ? `${template.name} (Bản sao)` : 'Bộ luật mới',
+    initial
+      ? initial.name
+      : template
+        ? t('rules.editor.copyName', { name: template.name })
+        : t('rules.editor.defaultNewName'),
   )
   const [description, setDescription] = useState(seed?.description ?? '')
   const [isActive, setIsActive] = useState(initial ? initial.isActive : true)
@@ -84,65 +90,74 @@ export function RuleSetEditor({
         },
       }))
     }
-    toast.success(`Đã sao chép cấu hình từ "${source.name}".`)
+    toast.success(t('rules.editor.copiedToast', { name: source.name }))
   }
 
   const handleSave = async () => {
     if (name.trim().length < 2) {
-      toast.error('Tên bộ luật tối thiểu 2 ký tự.')
+      toast.error(t('rules.editor.nameMinError'))
       return
     }
 
-    const phaseErrors = validateDraftPhases(config.draftSteps)
-    if (phaseErrors.length > 0) {
-      toast.error(phaseErrors[0])
+    const invalidPhases = findInvalidDraftPhases(config.draftSteps)
+    if (invalidPhases.length > 0) {
+      const first = invalidPhases[0]
+      toast.error(
+        t('rules.steps.phaseInvalidItem', {
+          phase: first.phaseNumber,
+          blueBans: first.blueBans,
+          redBans: first.redBans,
+        }),
+      )
       return
     }
 
     for (const [slug, items] of Object.entries(config.costRules.characterCustomCosts ?? {})) {
       if (items.some((item) => !item.note.trim())) {
-        const charName = COST_CHARACTER_BY_SLUG.get(slug)?.name ?? slug
-        toast.error(`Nhân vật "${charName}" có Custom Cost chưa nhập ghi chú điều kiện kích hoạt.`)
+        const charObj = COST_CHARACTER_BY_SLUG.get(slug)
+        const charName = charObj ? getCharacterName(charObj, locale) : slug
+        toast.error(t('rules.editor.charCustomNoteRequired', { name: charName }))
         return
       }
     }
     for (const [slug, items] of Object.entries(config.costRules.weaponCustomCosts ?? {})) {
       const weaponInfo = WEAPON_BY_SLUG.get(slug)
-      const weaponName = weaponInfo?.name ?? slug
+      const weaponName = weaponInfo ? getWeaponName(weaponInfo, locale) : slug
       const seenSigChars = new Set<string>()
       for (const item of items) {
         if (getWeaponCustomCostMode(item) === 'signature') {
           const charSlug = item.characterSlug?.trim() ?? ''
           if (!charSlug) {
-            toast.error(`Vũ khí "${weaponName}" có Custom Cost trấn chưa chọn nhân vật áp dụng.`)
+            toast.error(t('rules.editor.sigCharRequired', { weapon: weaponName }))
             return
           }
           const charInfo = COST_CHARACTER_BY_SLUG.get(charSlug)
           if (!charInfo) {
-            toast.error(`Vũ khí "${weaponName}" có nhân vật trấn không hợp lệ (${charSlug}).`)
+            toast.error(t('rules.editor.sigCharInvalid', { weapon: weaponName, slug: charSlug }))
             return
           }
+          const charDisplay = getCharacterName(charInfo, locale)
           if (weaponInfo && charInfo.weapon !== weaponInfo.weaponType) {
             toast.error(
-              `Nhân vật "${charInfo.name}" không sử dụng loại vũ khí của "${weaponName}".`,
+              t('rules.editor.sigWeaponMismatch', { char: charDisplay, weapon: weaponName }),
             )
             return
           }
           if (seenSigChars.has(charSlug)) {
             toast.error(
-              `Vũ khí "${weaponName}" bị trùng nhân vật trấn "${charInfo.name}". Mỗi nhân vật chỉ được cấu hình 1 dòng.`,
+              t('rules.editor.sigCharDuplicate', { weapon: weaponName, char: charDisplay }),
             )
             return
           }
           seenSigChars.add(charSlug)
           if (!item.constellationCosts || item.constellationCosts.length !== 7) {
             toast.error(
-              `Vũ khí "${weaponName}" (Trấn ${charInfo.name}) chưa có đủ 7 mức Cost C0–C6.`,
+              t('rules.editor.sigCostsRequired', { weapon: weaponName, char: charDisplay }),
             )
             return
           }
         } else if (!item.note.trim()) {
-          toast.error(`Vũ khí "${weaponName}" có Custom Cost chưa nhập ghi chú điều kiện kích hoạt.`)
+          toast.error(t('rules.editor.weaponCustomNoteRequired', { weapon: weaponName }))
           return
         }
       }
@@ -228,7 +243,7 @@ export function RuleSetEditor({
       const saved = initial
         ? await rulesetService.update(initial.id, payload)
         : await rulesetService.create(payload)
-      toast.success(initial ? 'Đã cập nhật bộ luật.' : 'Đã tạo bộ luật mới.')
+      toast.success(initial ? t('rules.editor.updatedToast') : t('rules.editor.createdToast'))
       onSaved(saved)
     } catch (err) {
       toast.error(errorMessage(err))
@@ -243,26 +258,24 @@ export function RuleSetEditor({
         <div>
           <h2 className="text-lg font-bold text-gold-strong">
             {initial
-              ? `Chỉnh sửa bộ luật: ${initial.name}`
+              ? t('rules.editor.titleEdit', { name: initial.name })
               : template
-                ? `Nhân bản bộ luật từ: ${template.name}`
-                : 'Tạo bộ luật mới (Admin)'}
+                ? t('rules.editor.titleClone', { name: template.name })
+                : t('rules.editor.titleCreate')}
           </h2>
-          <p className="text-xs text-muted">
-            Thay đổi thứ tự Ban/Pick, bảng Cost nhân vật/vũ khí, Custom Cost điều kiện đặc biệt và các mốc quy đổi giây.
-          </p>
+          <p className="text-xs text-muted">{t('rules.editor.subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {existingRulesets.length > 0 && (
             <Button variant="secondary" onClick={() => setCopyOpen(true)} disabled={saving}>
-              Sao chép từ luật đã có…
+              {t('rules.editor.copyFromBtn')}
             </Button>
           )}
           <Button variant="ghost" onClick={onCancel} disabled={saving}>
-            Hủy
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" onClick={handleSave} loading={saving}>
-            Lưu bộ luật
+            {t('rules.editor.saveBtn')}
           </Button>
         </div>
       </div>
@@ -270,10 +283,10 @@ export function RuleSetEditor({
       <Tabs.Root defaultValue="general" className="flex flex-col gap-5">
         <Tabs.List className="flex flex-wrap gap-1 rounded-lg border border-line bg-bg/60 p-1">
           {[
-            ['general', '1. Thông tin & Thứ tự Ban/Pick'],
-            ['milestones', '2. Cost mặc định & Mốc giây'],
-            ['characters', '3. Cost Nhân vật (4★ & 5★)'],
-            ['weapons', '4. Vũ khí (Cost & Tinh luyện)'],
+            ['general', t('rules.editor.tab.general')],
+            ['milestones', t('rules.editor.tab.milestones')],
+            ['characters', t('rules.editor.tab.characters')],
+            ['weapons', t('rules.editor.tab.weapons')],
           ].map(([val, label]) => (
             <Tabs.Trigger
               key={val}
@@ -288,16 +301,16 @@ export function RuleSetEditor({
         <Tabs.Content value="general" className="flex flex-col gap-5">
           <div className="grid gap-4 md:grid-cols-2">
             <Input
-              label="Tên bộ luật"
+              label={t('rules.editor.nameLabel')}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-text/90">Mô tả ngắn</label>
+              <label className="text-sm font-medium text-text/90">{t('rules.editor.descLabel')}</label>
               <input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Tóm tắt quy tắc giải đấu…"
+                placeholder={t('rules.editor.descPlaceholder')}
                 className="h-11 rounded-lg border border-line bg-bg/60 px-3 text-text focus:border-gold focus:outline-none"
               />
             </div>
@@ -305,7 +318,7 @@ export function RuleSetEditor({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-text">Thời gian mỗi lượt Ban (giây)</span>
+              <span className="font-medium text-text">{t('rules.editor.banSecondsLabel')}</span>
               <input
                 type="number"
                 min={0}
@@ -317,11 +330,11 @@ export function RuleSetEditor({
                 }}
                 className="h-9 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text"
               />
-              <span className="text-[11px] text-muted">0 = không giới hạn thời gian Ban</span>
+              <span className="text-[11px] text-muted">{t('rules.editor.banSecondsHint')}</span>
             </label>
 
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-text">Thời gian mỗi lượt Pick (giây)</span>
+              <span className="font-medium text-text">{t('rules.editor.pickSecondsLabel')}</span>
               <input
                 type="number"
                 min={0}
@@ -333,11 +346,11 @@ export function RuleSetEditor({
                 }}
                 className="h-9 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text"
               />
-              <span className="text-[11px] text-muted">0 = không giới hạn thời gian Pick</span>
+              <span className="text-[11px] text-muted">{t('rules.editor.pickSecondsHint')}</span>
             </label>
 
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-text">Thời gian trống điền Vũ khí (giây)</span>
+              <span className="font-medium text-text">{t('rules.editor.weaponSecondsLabel')}</span>
               <input
                 type="number"
                 min={0}
@@ -348,7 +361,7 @@ export function RuleSetEditor({
                 }
                 className="h-9 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text"
               />
-              <span className="text-[11px] text-muted">Khoảng trống sau khi Ban/Pick đủ</span>
+              <span className="text-[11px] text-muted">{t('rules.editor.weaponSecondsHint')}</span>
             </label>
 
             <div className="flex flex-col justify-center gap-2 rounded-lg border border-line bg-bg/40 px-3 py-2 text-xs">
@@ -359,7 +372,7 @@ export function RuleSetEditor({
                   onChange={(e) => setConfig({ ...config, allowDuplicatePick: e.target.checked })}
                   className="size-4 accent-[var(--color-gold)]"
                 />
-                <span>Cho phép 2 bên Pick trùng NV</span>
+                <span>{t('rules.editor.allowDuplicatePick')}</span>
               </label>
               <label className="flex cursor-pointer items-center gap-2 select-none">
                 <input
@@ -368,7 +381,7 @@ export function RuleSetEditor({
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="size-4 accent-[var(--color-gold)]"
                 />
-                <span>Hiển thị để tạo trận</span>
+                <span>{t('rules.editor.isActive')}</span>
               </label>
               <label className="flex cursor-pointer items-center gap-2 select-none">
                 <input
@@ -377,7 +390,7 @@ export function RuleSetEditor({
                   onChange={(e) => setIsDefault(e.target.checked)}
                   className="size-4 accent-[var(--color-gold)]"
                 />
-                <span>Đặt làm bộ luật mặc định</span>
+                <span>{t('rules.editor.isDefault')}</span>
               </label>
             </div>
           </div>
@@ -397,15 +410,13 @@ export function RuleSetEditor({
                   }
                   className="size-4 accent-[var(--color-gold)]"
                 />
-                <span>Sử dụng Thời gian gốc (Reserve Time)</span>
+                <span>{t('rules.editor.useReserveTime')}</span>
               </label>
-              <p className="text-[11px] text-muted">
-                Khi hết thời gian lượt Ban hoặc Pick, thời gian tiêu hao thêm sẽ trừ thẳng vào thời gian gốc của người chơi trước khi tính phạt quá giờ (mặc định 120s).
-              </p>
+              <p className="text-[11px] text-muted">{t('rules.editor.reserveTimeDesc')}</p>
             </div>
 
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-text">Thời gian gốc cấp mỗi người chơi (giây)</span>
+              <span className="font-medium text-text">{t('rules.editor.reserveTimeInputLabel')}</span>
               <input
                 type="number"
                 min={0}
@@ -420,20 +431,18 @@ export function RuleSetEditor({
                 }
                 className="h-9 max-w-xs rounded-lg border border-line bg-bg/60 px-3 text-sm text-text disabled:opacity-45"
               />
-              <span className="text-[11px] text-muted">Mặc định: 120 giây (2:00) cho mỗi bên</span>
+              <span className="text-[11px] text-muted">{t('rules.editor.reserveTimeInputHint')}</span>
             </label>
           </div>
 
           <div className="grid gap-4 rounded-lg border border-line bg-bg/40 p-3.5 md:grid-cols-2">
             <div className="flex flex-col justify-center gap-1 text-xs">
-              <span className="font-semibold text-text">Dừng đồng hồ &amp; xử thua khi âm quá giới hạn</span>
-              <p className="text-[11px] text-muted">
-                Khi tổng thời gian âm (sau khi hết thời gian gốc nếu bật) chạm mốc này, đồng hồ sẽ dừng lại và bên đang tới lượt bị xử thua ngay lập tức. Đặt 0 để tắt xử thua tự động.
-              </p>
+              <span className="font-semibold text-text">{t('rules.editor.overtimeTitle')}</span>
+              <p className="text-[11px] text-muted">{t('rules.editor.overtimeDesc')}</p>
             </div>
 
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-text">Giới hạn âm tối đa trước khi xử thua (giây)</span>
+              <span className="font-medium text-text">{t('rules.editor.overtimeInputLabel')}</span>
               <input
                 type="number"
                 min={0}
@@ -448,17 +457,17 @@ export function RuleSetEditor({
               />
               <span className="text-[11px] text-muted">
                 {(config.maxOvertimeSeconds ?? 600) === 0
-                  ? 'Đang tắt — đồng hồ có thể âm vô hạn'
-                  : `Mặc định: 600 giây (10:00). Hiện tại: ${Math.floor((config.maxOvertimeSeconds ?? 600) / 60)}:${String((config.maxOvertimeSeconds ?? 600) % 60).padStart(2, '0')}`}
+                  ? t('rules.editor.overtimeDisabled')
+                  : t('rules.editor.overtimeHint', {
+                      time: `${Math.floor((config.maxOvertimeSeconds ?? 600) / 60)}:${String((config.maxOvertimeSeconds ?? 600) % 60).padStart(2, '0')}`,
+                    })}
               </span>
             </label>
           </div>
 
           <div className="rounded-lg border border-line bg-bg/40 p-3.5">
             <label className="flex flex-col gap-1.5 text-xs">
-              <span className="font-semibold text-text">
-                Phân định ván hòa (Tie-break khi bằng tổng điểm giây)
-              </span>
+              <span className="font-semibold text-text">{t('rules.editor.tieBreakTitle')}</span>
               <select
                 value={config.tieBreakRule ?? 'none'}
                 onChange={(e) =>
@@ -466,7 +475,7 @@ export function RuleSetEditor({
                 }
                 className="h-9 max-w-md rounded-lg border border-line bg-panel px-3 text-sm text-text focus:border-gold focus:outline-none"
               >
-                {TIE_BREAK_OPTIONS.map((opt) => (
+                {tieBreakOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -474,7 +483,7 @@ export function RuleSetEditor({
               </select>
               <span className="text-[11px] text-muted">
                 {
-                  TIE_BREAK_OPTIONS.find((o) => o.value === (config.tieBreakRule ?? 'none'))
+                  tieBreakOptions.find((o) => o.value === (config.tieBreakRule ?? 'none'))
                     ?.description
                 }
               </span>
@@ -482,7 +491,7 @@ export function RuleSetEditor({
           </div>
 
           <div className="rounded-xl border border-line bg-bg/30 p-4">
-            <h3 className="mb-3 text-sm font-bold text-text">Tùy chỉnh thứ tự & thời gian từng lượt Ban / Pick</h3>
+            <h3 className="mb-3 text-sm font-bold text-text">{t('rules.editor.draftStepsTitle')}</h3>
             <DraftStepsEditor
               steps={config.draftSteps}
               banSeconds={config.banSeconds ?? config.perTurnSeconds}

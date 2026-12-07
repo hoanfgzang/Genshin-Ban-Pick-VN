@@ -7,10 +7,12 @@ import { FullPageSpinner } from '@/components/ui/Spinner'
 import { toast } from '@/components/ui/toast'
 import type { RuleSet } from '@/domain/ruleset'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { matchService, rulesetService, type MatchFormat, type MatchSummary } from '@/services'
 
 export function LobbyPage() {
+  const { t } = useT()
   const user = useAuthStore((s) => s.user)
   const navigate = useNavigate()
 
@@ -48,7 +50,7 @@ export function LobbyPage() {
     }
   }, [user])
 
-  if (loading) return <FullPageSpinner label="Đang tải phòng đấu…" />
+  if (loading) return <FullPageSpinner label={t('lobby.loading')} />
 
   const canCreate = !!user && !user.isGuest
 
@@ -68,63 +70,86 @@ export function LobbyPage() {
     e.preventDefault()
     const clean = joinCode.trim().toUpperCase()
     if (!clean) {
-      toast.error('Vui lòng nhập mã phòng.')
+      toast.error(t('lobby.enterCodeError'))
       return
     }
     navigate(`/match/${clean}`)
   }
 
+  const statusText = (m: MatchSummary): string => {
+    if (m.status === 'finished') {
+      if (m.winnerSide === 'blue') return t('lobby.blueWon')
+      if (m.winnerSide === 'red') return t('lobby.redWon')
+      return t('lobby.draw')
+    }
+    if (m.status === 'between_games') {
+      return t('lobby.betweenGamesStatus', {
+        current: m.currentGame ?? 1,
+        max: m.maxGames ?? 3,
+      })
+    }
+    const statusKey = `match.status.${m.status}` as const
+    if (
+      m.status === 'lobby' ||
+      m.status === 'drafting' ||
+      m.status === 'weapon_phase' ||
+      m.status === 'scoring'
+    ) {
+      return t(statusKey)
+    }
+    return m.status
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-gold-strong">Tạo & Tham gia Trận đấu 1v1</h1>
-        <p className="text-sm text-muted">
-          Chọn bộ luật thi đấu để tạo phòng mới hoặc nhập mã phòng đối phương gửi cho bạn.
-        </p>
+        <h1 className="text-2xl font-extrabold text-gold-strong">{t('lobby.title')}</h1>
+        <p className="text-sm text-muted">{t('lobby.subtitle')}</p>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Tạo trận mới */}
         <section className="panel flex flex-col justify-between gap-4 border-gold/30 p-5">
           <div>
-            <h2 className="text-lg font-bold text-text">Tạo phòng đấu mới</h2>
+            <h2 className="text-lg font-bold text-text">{t('lobby.createTitle')}</h2>
             {!canCreate ? (
               <div className="mt-3 rounded-lg border border-gold/30 bg-gold/5 p-4 text-sm">
                 <p className="text-text/90">
-                  Chỉ tài khoản <strong>Player / Admin</strong> đăng nhập bằng UID mới có thể tạo trận và thi đấu.
+                  {t('lobby.guestNoticePrefix')}{' '}
+                  <strong>{t('lobby.guestNoticeRoles')}</strong>{' '}
+                  {t('lobby.guestNoticeSuffix')}
                 </p>
                 <div className="mt-3 flex gap-2">
                   <Link to="/login?redirect=/lobby" className={buttonClass('primary', 'sm')}>
-                    Đăng nhập ngay
+                    {t('lobby.loginNow')}
                   </Link>
                   <Link to="/register?redirect=/lobby" className={buttonClass('secondary', 'sm')}>
-                    Đăng ký UID
+                    {t('lobby.registerUid')}
                   </Link>
                 </div>
               </div>
             ) : (
               <div className="mt-3 flex flex-col gap-3">
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium text-muted">Chế độ thi đấu</span>
+                  <span className="text-sm font-medium text-muted">{t('lobby.formatLabel')}</span>
                   <Segmented<MatchFormat>
-                    label="Chế độ thi đấu"
+                    label={t('lobby.formatLabel')}
                     value={matchFormat}
                     onChange={setMatchFormat}
                     options={[
-                      { value: 'bo1', label: 'BO1 · 1 ván' },
-                      { value: 'bo3', label: 'BO3 · Thắng 2/3 ván' },
+                      { value: 'bo1', label: t('lobby.formatBo1') },
+                      { value: 'bo3', label: t('lobby.formatBo3') },
                     ]}
                   />
                   {matchFormat === 'bo3' && (
                     <p className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-muted">
-                      <strong className="text-gold-strong">BO3 (Best of 3):</strong> Bên thắng 2 ván
-                      trước thắng chung cuộc (tối đa 3 ván). Nhân vật mỗi người chơi đã pick ở ván
-                      trước sẽ bị khóa cho người đó ở các ván sau; người thua ván trước được chọn bên.
+                      <strong className="text-gold-strong">{t('lobby.bo3DescLead')}</strong>{' '}
+                      {t('lobby.bo3DescBody')}
                     </p>
                   )}
                 </div>
 
-                <label className="text-sm font-medium text-muted">Chọn bộ luật thi đấu</label>
+                <label className="text-sm font-medium text-muted">{t('lobby.selectRuleset')}</label>
                 <div className="flex flex-col gap-2">
                   {rulesets.map((rs) => (
                     <button
@@ -142,7 +167,7 @@ export function LobbyPage() {
                         <span className="font-bold text-text">{rs.name}</span>
                         {rs.isDefault && (
                           <span className="rounded bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold-strong">
-                            Mặc định
+                            {t('lobby.defaultBadge')}
                           </span>
                         )}
                       </div>
@@ -164,7 +189,7 @@ export function LobbyPage() {
               disabled={!selectedRuleId}
               onClick={handleCreate}
             >
-              Tạo phòng đấu ngay
+              {t('lobby.createButton')}
             </Button>
           )}
         </section>
@@ -172,30 +197,29 @@ export function LobbyPage() {
         {/* Nhập mã phòng */}
         <section className="panel flex flex-col justify-between gap-4 p-5">
           <div>
-            <h2 className="text-lg font-bold text-text">Vào phòng bằng mã mời</h2>
-            <p className="mt-1 text-sm text-muted">
-              Nhập mã 6 ký tự từ người tạo trận để vào chọn bên Xanh/Đỏ (hoặc theo dõi trận với tư cách Khách).
-            </p>
+            <h2 className="text-lg font-bold text-text">{t('lobby.joinTitle')}</h2>
+            <p className="mt-1 text-sm text-muted">{t('lobby.joinDesc')}</p>
             <form onSubmit={handleJoin} className="mt-4 flex gap-2">
               <input
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="Ví dụ: X7K2P9"
+                placeholder={t('lobby.joinPlaceholder')}
                 maxLength={8}
                 className="h-11 flex-1 rounded-lg border border-line bg-bg/60 px-3 font-mono text-base uppercase tracking-widest text-text focus:border-gold focus:outline-none"
               />
               <Button type="submit" variant="secondary" size="lg">
-                Vào phòng
+                {t('lobby.joinButton')}
               </Button>
             </form>
           </div>
 
           <div className="rounded-lg border border-line/70 bg-bg/40 p-3.5 text-xs text-muted">
-            <strong className="text-text">Lưu ý trước khi đấu:</strong> Hãy cập nhật đầy đủ các nhân vật bạn đang sở hữu (kèm Cung mệnh C0–C6 và Level) trong{' '}
+            <strong className="text-text">{t('lobby.noteLead')}</strong>{' '}
+            {t('lobby.noteBeforeLink')}{' '}
             <Link to="/profile" className="text-gold-strong underline">
-              Kho nhân vật
+              {t('lobby.noteLink')}
             </Link>{' '}
-            để hệ thống tự động đồng bộ khi Pick.
+            {t('lobby.noteAfterLink')}
           </div>
         </section>
       </div>
@@ -203,20 +227,20 @@ export function LobbyPage() {
       {/* Lịch sử trận đấu của tôi */}
       {canCreate && (
         <section className="panel p-5">
-          <h2 className="mb-3 text-base font-bold text-text">Các trận đấu gần đây của bạn</h2>
+          <h2 className="mb-3 text-base font-bold text-text">{t('lobby.recentTitle')}</h2>
           {myMatches.length === 0 ? (
-            <p className="text-sm text-muted">Bạn chưa tham gia trận đấu nào.</p>
+            <p className="text-sm text-muted">{t('lobby.recentEmpty')}</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-line">
               <table className="w-full text-left text-sm">
                 <thead className="bg-panel-2 text-xs text-muted">
                   <tr>
-                    <th className="px-3 py-2">Mã phòng</th>
-                    <th className="px-3 py-2">Bộ luật</th>
-                    <th className="px-3 py-2">Đội Xanh (Trái)</th>
-                    <th className="px-3 py-2">Đội Đỏ (Phải)</th>
-                    <th className="px-3 py-2">Trạng thái / Kết quả</th>
-                    <th className="px-3 py-2 text-right">Hành động</th>
+                    <th className="px-3 py-2">{t('lobby.colCode')}</th>
+                    <th className="px-3 py-2">{t('lobby.colRuleset')}</th>
+                    <th className="px-3 py-2">{t('lobby.colBlue')}</th>
+                    <th className="px-3 py-2">{t('lobby.colRed')}</th>
+                    <th className="px-3 py-2">{t('lobby.colStatus')}</th>
+                    <th className="px-3 py-2 text-right">{t('lobby.colAction')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/60">
@@ -247,19 +271,11 @@ export function LobbyPage() {
                             {m.blueSeriesWins ?? 0}-{m.redSeriesWins ?? 0}
                           </span>
                         )}
-                        {m.status === 'finished'
-                          ? m.winnerSide === 'blue'
-                            ? 'Xanh Thắng'
-                            : m.winnerSide === 'red'
-                              ? 'Đỏ Thắng'
-                              : 'Hòa'
-                          : m.status === 'between_games'
-                            ? `Nghỉ giữa ván (${m.currentGame ?? 1}/${m.maxGames ?? 3})`
-                            : m.status}
+                        {statusText(m)}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Link to={`/match/${m.code}`} className={buttonClass('ghost', 'sm')}>
-                          Mở phòng
+                          {t('lobby.openRoom')}
                         </Link>
                       </td>
                     </tr>

@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { Spinner } from '@/components/ui/Spinner'
 import { toast } from '@/components/ui/toast'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
+import { formatDate, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { adminUserService, type AdminUserItem, type ManagedRole } from '@/services'
 
@@ -19,6 +20,7 @@ function readSessionSecret(): string {
 }
 
 export function AdminUsersPage() {
+  const { locale, t } = useT()
   const user = useAuthStore((s) => s.user)
   const isSuperAdmin = Boolean(user?.isSuperAdmin)
 
@@ -75,7 +77,7 @@ export function AdminUsersPage() {
     e.preventDefault()
     const candidate = secretInput.trim()
     if (!candidate) {
-      toast.error('Vui lòng nhập mã khóa ADMIN_SECRET_KEY.')
+      toast.error(t('admin.secretEnterToast'))
       return
     }
     setUnlocking(true)
@@ -89,7 +91,7 @@ export function AdminUsersPage() {
       setStoredSecret(candidate)
       setSecretInput('')
       setUsers(list)
-      toast.success('Đã xác thực quyền Chủ hệ thống bằng mã khóa.')
+      toast.success(t('admin.secretUnlockedToast'))
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
@@ -105,26 +107,28 @@ export function AdminUsersPage() {
     }
     setStoredSecret('')
     setUsers([])
-    toast.info('Đã đóng phiên mã khóa Chủ hệ thống.')
+    toast.info(t('admin.secretClearedToast'))
   }
 
   const handleQuickAssign = async (e: React.FormEvent) => {
     e.preventDefault()
     const cleanUid = quickUid.trim()
     if (!/^\d{9,10}$/.test(cleanUid)) {
-      toast.error('UID Genshin phải gồm 9–10 chữ số.')
+      toast.error(t('admin.quick.uidInvalidToast'))
       return
     }
     setQuickSubmitting(true)
     try {
       const updated = await adminUserService.updateRoleByUid(cleanUid, quickRole, activeSecret)
       toast.success(
-        `Đã cập nhật quyền cho ${updated.displayName} (UID ${updated.uid}) → ${
-          updated.role === 'admin' ? 'Admin' : 'Player'
-        }.`,
+        t('admin.quick.updatedToast', {
+          name: updated.displayName,
+          uid: updated.uid,
+          role: updated.role === 'admin' ? t('userMenu.admin') : t('common.player'),
+        }),
       )
       setQuickUid('')
-      setReloadTick((t) => t + 1)
+      setReloadTick((tick) => tick + 1)
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
@@ -141,8 +145,8 @@ export function AdminUsersPage() {
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)))
       toast.success(
         nextRole === 'admin'
-          ? `Đã cấp quyền Admin cho ${updated.displayName} (UID ${updated.uid}).`
-          : `Đã gỡ quyền Admin của ${updated.displayName} (UID ${updated.uid}).`,
+          ? t('admin.table.promotedToast', { name: updated.displayName, uid: updated.uid })
+          : t('admin.table.demotedToast', { name: updated.displayName, uid: updated.uid }),
       )
       setConfirmTarget(null)
     } catch (err) {
@@ -156,27 +160,28 @@ export function AdminUsersPage() {
     return (
       <div className="mx-auto flex max-w-lg flex-col gap-5 py-6">
         <section className="panel border-gold/30 p-6">
-          <h1 className="text-xl font-extrabold text-gold-strong">Quản lý Tài khoản & Phân quyền Admin</h1>
+          <h1 className="text-xl font-extrabold text-gold-strong">{t('admin.pageTitle')}</h1>
           <p className="mt-2 text-sm text-muted">
-            Chức năng phân quyền chỉ dành cho <strong className="text-text">Chủ hệ thống (Admin gốc)</strong>.
+            {t('admin.noAccessLead')}{' '}
+            <strong className="text-text">{t('admin.noAccessSuperAdmin')}</strong>.{' '}
             {user && !user.isGuest && user.role === 'admin'
-              ? ' Tài khoản Admin thông thường chỉ quản lý Bộ luật và điều hành trận đấu.'
-              : ' Hãy đăng nhập bằng tài khoản Chủ hệ thống hoặc nhập mã khóa bí mật từ máy chủ.'}
+              ? t('admin.noAccessRegularAdmin')
+              : t('admin.noAccessOther')}
           </p>
 
           <form onSubmit={handleUnlockWithSecret} className="mt-5 flex flex-col gap-3">
             <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-text">Mở khóa bằng Mã khóa Chủ hệ thống (ADMIN_SECRET_KEY)</span>
+              <span className="font-medium text-text">{t('admin.secretInputLabel')}</span>
               <input
                 type="password"
                 value={secretInput}
                 onChange={(e) => setSecretInput(e.target.value)}
-                placeholder="Nhập ADMIN_SECRET_KEY cấu hình trên server…"
+                placeholder={t('admin.secretPlaceholder')}
                 className="h-11 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
               />
             </label>
             <Button type="submit" variant="primary" loading={unlocking}>
-              Xác thực & Mở bảng phân quyền
+              {t('admin.secretUnlockBtn')}
             </Button>
           </form>
         </section>
@@ -191,46 +196,46 @@ export function AdminUsersPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-gold-strong">Quản lý Tài khoản & Phân quyền Admin</h1>
+          <h1 className="text-2xl font-extrabold text-gold-strong">{t('admin.pageTitle')}</h1>
           <p className="text-sm text-muted">
-            Chỉ Chủ hệ thống (hoặc mã khóa <code>ADMIN_SECRET_KEY</code>) mới có quyền phong/gỡ Admin. Người được cấp quyền chỉ cần tải lại trang (F5) để áp dụng.
+            {t('admin.headerDescPrefix')} <code>ADMIN_SECRET_KEY</code> {t('admin.headerDescSuffix')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {!isSuperAdmin && activeSecret && (
             <Button size="sm" variant="danger" onClick={handleLockSecret}>
-              Đóng khóa Secret Key
+              {t('admin.secretLockBtn')}
             </Button>
           )}
-          <Button size="sm" variant="secondary" onClick={() => setReloadTick((t) => t + 1)}>
-            Làm mới
+          <Button size="sm" variant="secondary" onClick={() => setReloadTick((tick) => tick + 1)}>
+            {t('common.refresh')}
           </Button>
         </div>
       </div>
 
       {/* Khối cấp/hạ quyền nhanh theo UID */}
       <section className="panel border-gold/30 p-4">
-        <h2 className="text-sm font-bold text-text">Phân quyền nhanh theo UID Genshin</h2>
+        <h2 className="text-sm font-bold text-text">{t('admin.quick.title')}</h2>
         <form onSubmit={handleQuickAssign} className="mt-3 flex flex-wrap items-center gap-2.5">
           <input
             value={quickUid}
             onChange={(e) => setQuickUid(e.target.value)}
-            placeholder="Nhập UID 9–10 chữ số (vd: 801234567)…"
+            placeholder={t('admin.quick.uidPlaceholder')}
             maxLength={10}
             className="h-10 min-w-56 flex-1 rounded-lg border border-line bg-bg/60 px-3 font-mono text-sm text-text focus:border-gold focus:outline-none"
           />
           <select
             value={quickRole}
             onChange={(e) => setQuickRole(e.target.value as ManagedRole)}
-            aria-label="Vai trò áp dụng"
+            aria-label={t('admin.quick.roleAria')}
             className="h-10 rounded-lg border border-line bg-panel px-3 text-sm text-text focus:border-gold focus:outline-none"
           >
-            <option value="admin">Cấp quyền Admin</option>
-            <option value="player">Hạ xuống Player</option>
+            <option value="admin">{t('admin.quick.roleAdminOption')}</option>
+            <option value="player">{t('admin.quick.rolePlayerOption')}</option>
           </select>
           <Button type="submit" variant="primary" loading={quickSubmitting}>
-            Áp dụng
+            {t('admin.quick.applyBtn')}
           </Button>
         </form>
       </section>
@@ -242,18 +247,18 @@ export function AdminUsersPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm theo UID, tên hiển thị hoặc email…"
+            placeholder={t('admin.searchPlaceholder')}
             className="h-10 min-w-60 flex-1 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip active={roleFilter === 'all'} onClick={() => setRoleFilter('all')}>
-              Tất cả ({users.length})
+              {t('common.all')} ({users.length})
             </Chip>
             <Chip active={roleFilter === 'admin'} onClick={() => setRoleFilter('admin')}>
-              Admin ({adminCount})
+              {t('userMenu.admin')} ({adminCount})
             </Chip>
             <Chip active={roleFilter === 'player'} onClick={() => setRoleFilter('player')}>
-              Player ({playerCount})
+              {t('common.player')} ({playerCount})
             </Chip>
           </div>
         </div>
@@ -262,12 +267,12 @@ export function AdminUsersPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-panel-2 text-xs text-muted">
               <tr>
-                <th className="px-3 py-2.5">Tài khoản</th>
-                <th className="px-3 py-2.5">UID</th>
-                <th className="px-3 py-2.5 text-center">Kho NV</th>
-                <th className="px-3 py-2.5">Ngày tạo</th>
-                <th className="px-3 py-2.5">Vai trò</th>
-                <th className="px-3 py-2.5 text-right">Phân quyền</th>
+                <th className="px-3 py-2.5">{t('admin.table.account')}</th>
+                <th className="px-3 py-2.5">{t('admin.table.uid')}</th>
+                <th className="px-3 py-2.5 text-center">{t('admin.table.inventory')}</th>
+                <th className="px-3 py-2.5">{t('admin.table.createdAt')}</th>
+                <th className="px-3 py-2.5">{t('admin.table.role')}</th>
+                <th className="px-3 py-2.5 text-right">{t('admin.table.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line/60">
@@ -276,14 +281,14 @@ export function AdminUsersPage() {
                   <td colSpan={6} className="py-10 text-center text-muted">
                     <div className="inline-flex items-center gap-2">
                       <Spinner className="size-4" />
-                      <span>Đang tải danh sách tài khoản…</span>
+                      <span>{t('admin.loadingUsers')}</span>
                     </div>
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-muted">
-                    Không tìm thấy tài khoản nào khớp bộ lọc.
+                    {t('admin.emptyUsers')}
                   </td>
                 </tr>
               ) : (
@@ -297,7 +302,7 @@ export function AdminUsersPage() {
                           <span className="font-semibold text-text">{item.displayName}</span>
                           {isSelf && (
                             <span className="rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
-                              Bạn
+                              {t('admin.table.you')}
                             </span>
                           )}
                         </div>
@@ -310,7 +315,7 @@ export function AdminUsersPage() {
                         {item.ownedCount}
                       </td>
                       <td className="px-3 py-2.5 text-xs text-muted">
-                        {new Date(item.createdAt).toLocaleDateString('vi-VN')}
+                        {formatDate(item.createdAt, locale)}
                       </td>
                       <td className="px-3 py-2.5">
                         <span
@@ -323,7 +328,11 @@ export function AdminUsersPage() {
                                 : 'bg-panel-2 text-muted',
                           )}
                         >
-                          {item.isSeedAdmin ? 'Chủ hệ thống' : item.role === 'admin' ? 'Admin' : 'Player'}
+                          {item.isSeedAdmin
+                            ? t('userMenu.superAdmin')
+                            : item.role === 'admin'
+                              ? t('userMenu.admin')
+                              : t('common.player')}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-right">
@@ -333,7 +342,7 @@ export function AdminUsersPage() {
                             variant="primary"
                             onClick={() => setConfirmTarget({ item, nextRole: 'admin' })}
                           >
-                            Cấp Admin
+                            {t('admin.table.promoteBtn')}
                           </Button>
                         ) : (
                           <Button
@@ -342,14 +351,14 @@ export function AdminUsersPage() {
                             disabled={isProtected}
                             title={
                               item.isSeedAdmin
-                                ? 'Không thể hạ quyền tài khoản Chủ hệ thống'
+                                ? t('admin.table.titleSeedProtected')
                                 : isSelf
-                                  ? 'Không thể tự gỡ quyền của chính mình'
-                                  : 'Hạ tài khoản này xuống Player'
+                                  ? t('admin.table.titleSelfProtected')
+                                  : t('admin.table.titleDemote')
                             }
                             onClick={() => setConfirmTarget({ item, nextRole: 'player' })}
                           >
-                            {item.isSeedAdmin ? 'Được bảo vệ' : 'Gỡ Admin'}
+                            {item.isSeedAdmin ? t('admin.table.protected') : t('admin.table.demoteBtn')}
                           </Button>
                         )}
                       </td>
@@ -366,13 +375,21 @@ export function AdminUsersPage() {
         open={Boolean(confirmTarget)}
         onOpenChange={(open) => !open && setConfirmTarget(null)}
         title={
-          confirmTarget?.nextRole === 'admin' ? 'Xác nhận cấp quyền Admin' : 'Xác nhận gỡ quyền Admin'
+          confirmTarget?.nextRole === 'admin'
+            ? t('admin.confirm.promoteTitle')
+            : t('admin.confirm.demoteTitle')
         }
         description={
           confirmTarget
             ? confirmTarget.nextRole === 'admin'
-              ? `Tài khoản "${confirmTarget.item.displayName}" (UID ${confirmTarget.item.uid}) sẽ có quyền tạo/sửa/xóa Bộ luật và điều hành phòng đấu với tư cách Admin.`
-              : `Tài khoản "${confirmTarget.item.displayName}" (UID ${confirmTarget.item.uid}) sẽ bị thu hồi quyền Admin và trở về quyền Player thông thường.`
+              ? t('admin.confirm.promoteDesc', {
+                  name: confirmTarget.item.displayName,
+                  uid: confirmTarget.item.uid,
+                })
+              : t('admin.confirm.demoteDesc', {
+                  name: confirmTarget.item.displayName,
+                  uid: confirmTarget.item.uid,
+                })
             : undefined
         }
         footer={
@@ -382,21 +399,21 @@ export function AdminUsersPage() {
               onClick={() => setConfirmTarget(null)}
               disabled={Boolean(updatingId)}
             >
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button
               variant={confirmTarget?.nextRole === 'admin' ? 'primary' : 'danger'}
               loading={Boolean(updatingId)}
               onClick={handleConfirmChangeRole}
             >
-              {confirmTarget?.nextRole === 'admin' ? 'Xác nhận cấp Admin' : 'Xác nhận gỡ Admin'}
+              {confirmTarget?.nextRole === 'admin'
+                ? t('admin.confirm.promoteTitle')
+                : t('admin.confirm.demoteTitle')}
             </Button>
           </>
         }
       >
-        <p className="text-xs text-muted">
-          Lưu ý: Tài khoản được phân quyền chỉ có quyền quản trị giải đấu, không thể tự phong hoặc hạ quyền Admin khác.
-        </p>
+        <p className="text-xs text-muted">{t('admin.confirm.note')}</p>
       </Dialog>
     </div>
   )

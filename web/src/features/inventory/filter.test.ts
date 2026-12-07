@@ -8,6 +8,7 @@ const SAMPLE: Character[] = [
     id: '1',
     slug: 'furina',
     name: 'Furina',
+    names: { vi: 'Furina', en: 'Furina', ko: '푸리나' },
     rarity: 5,
     element: 'hydro',
     weapon: 'sword',
@@ -137,5 +138,15 @@ describe('features/inventory/filter', () => {
       ...DEFAULT_FILTER,
       elements: ['pyro'],
     })
+  })
+
+  it('hỗ trợ tìm kiếm nhân vật bằng tên tiếng Hàn và tiếng Anh', () => {
+    const inv = emptyInventory()
+    expect(
+      filterCharacters(SAMPLE, inv, { ...DEFAULT_FILTER, q: '푸리나' }).map((c) => c.slug),
+    ).toEqual(['furina'])
+    expect(
+      filterCharacters(SAMPLE, inv, { ...DEFAULT_FILTER, q: '여행자' }).map((c) => c.slug),
+    ).toEqual(['traveler-boy'])
   })
 })

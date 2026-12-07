@@ -3,7 +3,9 @@ import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { Toaster } from '@/components/ui/Toaster'
 import { BRAND } from '@/config/brand'
 import { useAuthStore } from '@/features/auth/authStore'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { UserMenu } from './UserMenu'
 
 interface NavItem {
@@ -11,21 +13,21 @@ interface NavItem {
   label: string
 }
 
-const NAV: NavItem[] = [
-  { to: '/', label: 'Trang chủ' },
-  { to: '/profile', label: 'Kho nhân vật' },
-  { to: '/rules', label: 'Bộ luật' },
-  { to: '/lobby', label: 'Tạo trận' },
-  { to: '/feedback', label: 'Góp ý' },
-]
-
 export function AppShell() {
+  const { t } = useT()
   const location = useLocation()
   const isMatchPage = Boolean(useMatch('/match/:code'))
   const user = useAuthStore((s) => s.user)
+  const baseNav: NavItem[] = [
+    { to: '/', label: t('nav.home') },
+    { to: '/profile', label: t('nav.profile') },
+    { to: '/rules', label: t('nav.rules') },
+    { to: '/lobby', label: t('nav.lobby') },
+    { to: '/feedback', label: t('nav.feedback') },
+  ]
   const navItems = user?.isSuperAdmin
-    ? [...NAV, { to: '/admin/users', label: 'Quản lý tài khoản' }]
-    : NAV
+    ? [...baseNav, { to: '/admin/users', label: t('nav.adminUsers') }]
+    : baseNav
 
   const routeKey = location.key || location.pathname
   const [openAtKey, setOpenAtKey] = useState<string | null>(null)
@@ -59,12 +61,12 @@ export function AppShell() {
   const activeLabel =
     activeNavItem?.label ??
     (isMatchPage
-      ? 'Phòng đấu'
+      ? t('nav.matchRoom')
       : location.pathname.startsWith('/login')
-        ? 'Đăng nhập'
+        ? t('nav.login')
         : location.pathname.startsWith('/register')
-          ? 'Đăng ký'
-          : 'Trang chủ')
+          ? t('nav.register')
+          : t('nav.home'))
 
   const mobileContainerCls = isMatchPage
     ? 'mx-auto w-full max-w-[1680px] px-3 sm:px-5'
@@ -89,7 +91,7 @@ export function AppShell() {
 
           <nav
             className="-mx-1 flex flex-1 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            aria-label="Điều hướng chính"
+            aria-label={t('nav.mainAria')}
           >
             {navItems.map((item) => (
               <NavLink
@@ -108,6 +110,7 @@ export function AppShell() {
             ))}
           </nav>
 
+          <LanguageSwitcher />
           <UserMenu />
         </div>
 
@@ -128,11 +131,11 @@ export function AppShell() {
                   onClick={toggleMenu}
                   aria-expanded={false}
                   aria-controls="mobile-nav-drawer"
-                  aria-label="Hiển thị đầy đủ tất cả tab"
+                  aria-label={t('nav.allTabsShowAria')}
                   className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-xs font-semibold text-gold-strong transition-colors hover:text-text"
                 >
                   <MenuGridIcon />
-                  <span>Tất cả tab</span>
+                  <span>{t('nav.allTabs')}</span>
                   <span aria-hidden="true">▾</span>
                 </button>
               </div>
@@ -158,6 +161,7 @@ export function AppShell() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
+                <LanguageSwitcher />
                 <button
                   type="button"
                   onClick={toggleMenu}
@@ -166,7 +170,7 @@ export function AppShell() {
                   className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-3 text-xs font-medium text-text transition hover:border-gold/60 sm:h-10 sm:text-sm"
                 >
                   <MenuGridIcon />
-                  <span>{menuOpen ? 'Thu gọn ▴' : 'Tất cả tab ▾'}</span>
+                  <span>{menuOpen ? `${t('nav.collapse')} ▴` : `${t('nav.allTabs')} ▾`}</span>
                 </button>
                 <UserMenu compact />
               </div>
@@ -186,7 +190,7 @@ export function AppShell() {
               >
                 <div className={cn(mobileContainerCls, 'flex flex-col gap-3 py-3 sm:py-4')}>
                   <nav
-                    aria-label="Tất cả tab điều hướng"
+                    aria-label={t('nav.allTabsNavAria')}
                     className="flex flex-col divide-y divide-line/40 sm:grid sm:grid-cols-4 sm:gap-2 sm:divide-y-0"
                   >
                     {navItems.map((item) => (
@@ -208,6 +212,7 @@ export function AppShell() {
                       </NavLink>
                     ))}
                   </nav>
+                  <LanguageSwitcher variant="segmented" className="w-full" />
                   <UserMenu variant="drawer" onNavigate={closeMenu} />
                 </div>
               </div>
@@ -228,7 +233,7 @@ export function AppShell() {
       </main>
 
       <footer className="border-t border-line/50 py-4 text-center text-xs text-muted">
-        {BRAND.name} · Web chan nhau trên mọi luật.
+        {BRAND.name} · {t('brand.footer')}
       </footer>
       <Toaster />
     </div>

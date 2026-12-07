@@ -5,7 +5,12 @@
     "name": "Amos' Bow",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/amos-bow.png"
+    "icon": "/weapons/amos-bow.png",
+    "names": {
+      "vi": "Cung Amos",
+      "en": "Amos' Bow",
+      "ko": "아모스의 활"
+    }
   },
   {
     "id": "15508",
@@ -13,7 +18,12 @@
     "name": "Aqua Simulacra",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/aqua-simulacra.png"
+    "icon": "/weapons/aqua-simulacra.png",
+    "names": {
+      "vi": "Nhược Thủy",
+      "en": "Aqua Simulacra",
+      "ko": "약수"
+    }
   },
   {
     "id": "15514",
@@ -21,7 +31,12 @@
     "name": "Astral Vulture's Crimson Plumage",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/astral-vulture-s-crimson-plumage.png"
+    "icon": "/weapons/astral-vulture-s-crimson-plumage.png",
+    "names": {
+      "vi": "Xích Vũ Tinh Tựu",
+      "en": "Astral Vulture's Crimson Plumage",
+      "ko": "붉은 깃 별독수리"
+    }
   },
   {
     "id": "15503",
@@ -29,7 +44,12 @@
     "name": "Elegy for the End",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/elegy-for-the-end.png"
+    "icon": "/weapons/elegy-for-the-end.png",
+    "names": {
+      "vi": "Tiếng Thở Dài Vô Tận",
+      "en": "Elegy for the End",
+      "ko": "종말 탄식의 노래"
+    }
   },
   {
     "id": "15516",
@@ -37,7 +57,12 @@
     "name": "Golden Frostbound Oath",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/golden-frostbound-oath.png"
+    "icon": "/weapons/golden-frostbound-oath.png",
+    "names": {
+      "vi": "Lời Thề Vàng Sương Giá",
+      "en": "Golden Frostbound Oath",
+      "ko": "서리 맺힌 금빛 가지"
+    }
   },
   {
     "id": "15511",
@@ -45,7 +70,12 @@
     "name": "Hunter's Path",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/hunter-s-path.png"
+    "icon": "/weapons/hunter-s-path.png",
+    "names": {
+      "vi": "Con Đường Thợ Săn",
+      "en": "Hunter's Path",
+      "ko": "사냥꾼의 길"
+    }
   },
   {
     "id": "15507",
@@ -53,7 +83,12 @@
     "name": "Polar Star",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/polar-star.png"
+    "icon": "/weapons/polar-star.png",
+    "names": {
+      "vi": "Ngôi Sao Cực Đông",
+      "en": "Polar Star",
+      "ko": "극지의 별"
+    }
   },
   {
     "id": "15513",
@@ -61,7 +96,12 @@
     "name": "Silvershower Heartstrings",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/silvershower-heartstrings.png"
+    "icon": "/weapons/silvershower-heartstrings.png",
+    "names": {
+      "vi": "Màn Mưa Tơ Lòng",
+      "en": "Silvershower Heartstrings",
+      "ko": "심금을 울리는 하얀 비"
+    }
   },
   {
     "id": "15501",
@@ -69,7 +109,12 @@
     "name": "Skyward Harp",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/skyward-harp.png"
+    "icon": "/weapons/skyward-harp.png",
+    "names": {
+      "vi": "Cánh Thiên Không",
+      "en": "Skyward Harp",
+      "ko": "천공의 날개"
+    }
   },
   {
     "id": "15515",
@@ -77,7 +122,12 @@
     "name": "The Daybreak Chronicles",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/the-daybreak-chronicles.png"
+    "icon": "/weapons/the-daybreak-chronicles.png",
+    "names": {
+      "vi": "Biên Niên Sử Bình Minh",
+      "en": "The Daybreak Chronicles",
+      "ko": "여명이 트는 역사"
+    }
   },
   {
     "id": "15512",
@@ -85,7 +135,12 @@
     "name": "The First Great Magic",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/the-first-great-magic.png"
+    "icon": "/weapons/the-first-great-magic.png",
+    "names": {
+      "vi": "Màn Ảo Thuật Đầu Tiên",
+      "en": "The First Great Magic",
+      "ko": "최초의 대마술"
+    }
   },
   {
     "id": "15509",
@@ -93,7 +148,12 @@
     "name": "Thundering Pulse",
     "rarity": 5,
     "weaponType": "bow",
-    "icon": "/weapons/thundering-pulse.png"
+    "icon": "/weapons/thundering-pulse.png",
+    "names": {
+      "vi": "Sấm Sét Rung Động",
+      "en": "Thundering Pulse",
+      "ko": "비뢰의 고동"
+    }
   },
   {
     "id": "14511",
@@ -101,7 +161,12 @@
     "name": "A Thousand Floating Dreams",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/a-thousand-floating-dreams.png"
+    "icon": "/weapons/a-thousand-floating-dreams.png",
+    "names": {
+      "vi": "Cõi Mộng Ngàn Đêm",
+      "en": "A Thousand Floating Dreams",
+      "ko": "떠오르는 천일 밤의 꿈"
+    }
   },
   {
     "id": "14523",
@@ -109,7 +174,12 @@
     "name": "Angelos' Heptades",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/angelos-heptades.png"
+    "icon": "/weapons/angelos-heptades.png",
+    "names": {
+      "vi": "Trần Quang Thất Dụ",
+      "en": "Angelos' Heptades",
+      "ko": "일곱빛 계시"
+    }
   },
   {
     "id": "14513",
@@ -117,7 +187,12 @@
     "name": "Cashflow Supervision",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/cashflow-supervision.png"
+    "icon": "/weapons/cashflow-supervision.png",
+    "names": {
+      "vi": "Quản Đốc Vàng Ròng",
+      "en": "Cashflow Supervision",
+      "ko": "현금 흐름 감독"
+    }
   },
   {
     "id": "14515",
@@ -125,7 +200,12 @@
     "name": "Crane's Echoing Call",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/crane-s-echoing-call.png"
+    "icon": "/weapons/crane-s-echoing-call.png",
+    "names": {
+      "vi": "Dư Âm Tiếng Hạc",
+      "en": "Crane's Echoing Call",
+      "ko": "학의 여음"
+    }
   },
   {
     "id": "14506",
@@ -133,7 +213,12 @@
     "name": "Everlasting Moonglow",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/everlasting-moonglow.png"
+    "icon": "/weapons/everlasting-moonglow.png",
+    "names": {
+      "vi": "Vầng Trăng Bất Diệt",
+      "en": "Everlasting Moonglow",
+      "ko": "불멸의 달빛"
+    }
   },
   {
     "id": "14524",
@@ -141,7 +226,12 @@
     "name": "Hymn of the Maelstrom",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/hymn-of-the-maelstrom.png"
+    "icon": "/weapons/hymn-of-the-maelstrom.png",
+    "names": {
+      "vi": "Thánh Ca Vòng Xoáy",
+      "en": "Hymn of the Maelstrom",
+      "ko": "파도의 찬송가"
+    }
   },
   {
     "id": "14505",
@@ -149,7 +239,12 @@
     "name": "Jadefall's Splendor",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/jadefall-s-splendor.png"
+    "icon": "/weapons/jadefall-s-splendor.png",
+    "names": {
+      "vi": "Ngọc Bích Huy Hoàng",
+      "en": "Jadefall's Splendor",
+      "ko": "벽락의 옥"
+    }
   },
   {
     "id": "14509",
@@ -157,7 +252,12 @@
     "name": "Kagura's Verity",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/kagura-s-verity.png"
+    "icon": "/weapons/kagura-s-verity.png",
+    "names": {
+      "vi": "Chân Ý Của Kagura",
+      "en": "Kagura's Verity",
+      "ko": "카구라의 진의"
+    }
   },
   {
     "id": "14502",
@@ -165,7 +265,12 @@
     "name": "Lost Prayer to the Sacred Winds",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/lost-prayer-to-the-sacred-winds.png"
+    "icon": "/weapons/lost-prayer-to-the-sacred-winds.png",
+    "names": {
+      "vi": "Điển Tích Tây Phong",
+      "en": "Lost Prayer to the Sacred Winds",
+      "ko": "사풍 원서"
+    }
   },
   {
     "id": "14504",
@@ -173,7 +278,12 @@
     "name": "Memory of Dust",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/memory-of-dust.png"
+    "icon": "/weapons/memory-of-dust.png",
+    "names": {
+      "vi": "Khóa Trần Thế",
+      "en": "Memory of Dust",
+      "ko": "속세의 자물쇠"
+    }
   },
   {
     "id": "14520",
@@ -181,7 +291,12 @@
     "name": "Nightweaver's Looking Glass",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/nightweaver-s-looking-glass.png"
+    "icon": "/weapons/nightweaver-s-looking-glass.png",
+    "names": {
+      "vi": "Kính Dệt Màn Đêm",
+      "en": "Nightweaver's Looking Glass",
+      "ko": "밤을 엮는 거울"
+    }
   },
   {
     "id": "14522",
@@ -189,7 +304,12 @@
     "name": "Nocturne's Curtain Call",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/nocturne-s-curtain-call.png"
+    "icon": "/weapons/nocturne-s-curtain-call.png",
+    "names": {
+      "vi": "Dạ Khúc Hạ Màn",
+      "en": "Nocturne's Curtain Call",
+      "ko": "막간의 야상곡"
+    }
   },
   {
     "id": "14521",
@@ -197,7 +317,12 @@
     "name": "Reliquary of Truth",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/reliquary-of-truth.png"
+    "icon": "/weapons/reliquary-of-truth.png",
+    "names": {
+      "vi": "Chân Ngôn Bí Hạp",
+      "en": "Reliquary of Truth",
+      "ko": "진실의 함"
+    }
   },
   {
     "id": "14501",
@@ -205,7 +330,12 @@
     "name": "Skyward Atlas",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/skyward-atlas.png"
+    "icon": "/weapons/skyward-atlas.png",
+    "names": {
+      "vi": "Quyển Thiên Không",
+      "en": "Skyward Atlas",
+      "ko": "천공의 두루마리"
+    }
   },
   {
     "id": "14517",
@@ -213,7 +343,12 @@
     "name": "Starcaller's Watch",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/starcaller-s-watch.png"
+    "icon": "/weapons/starcaller-s-watch.png",
+    "names": {
+      "vi": "Ánh Nhìn Tư Tế",
+      "en": "Starcaller's Watch",
+      "ko": "별지기의 시선"
+    }
   },
   {
     "id": "14525",
@@ -221,7 +356,12 @@
     "name": "Starsealed Edict",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/starsealed-edict.png"
+    "icon": "/weapons/starsealed-edict.png",
+    "names": {
+      "vi": "Sắc Lệnh Tinh Tú",
+      "en": "Starsealed Edict",
+      "ko": "별빛 계시"
+    }
   },
   {
     "id": "14518",
@@ -229,7 +369,12 @@
     "name": "Sunny Morning Sleep-In",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/sunny-morning-sleep-in.png"
+    "icon": "/weapons/sunny-morning-sleep-in.png",
+    "names": {
+      "vi": "Hòa Giấc Trong Nắng Mai",
+      "en": "Sunny Morning Sleep-In",
+      "ko": "나른한 새해"
+    }
   },
   {
     "id": "14516",
@@ -237,7 +382,12 @@
     "name": "Surf's Up",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/surf-s-up.png"
+    "icon": "/weapons/surf-s-up.png",
+    "names": {
+      "vi": "Thời Khắc Lướt Sóng",
+      "en": "Surf's Up",
+      "ko": "서핑 타임"
+    }
   },
   {
     "id": "14514",
@@ -245,7 +395,12 @@
     "name": "Tome of the Eternal Flow",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/tome-of-the-eternal-flow.png"
+    "icon": "/weapons/tome-of-the-eternal-flow.png",
+    "names": {
+      "vi": "Nghi Thức Dòng Chảy Vĩnh Hằng",
+      "en": "Tome of the Eternal Flow",
+      "ko": "영원히 샘솟는 법전"
+    }
   },
   {
     "id": "14512",
@@ -253,7 +408,12 @@
     "name": "Tulaytullah's Remembrance",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/tulaytullah-s-remembrance.png"
+    "icon": "/weapons/tulaytullah-s-remembrance.png",
+    "names": {
+      "vi": "Hồi Ức Tulaytullah",
+      "en": "Tulaytullah's Remembrance",
+      "ko": "툴레이툴라의 기억"
+    }
   },
   {
     "id": "14519",
@@ -261,7 +421,12 @@
     "name": "Vivid Notions",
     "rarity": 5,
     "weaponType": "catalyst",
-    "icon": "/weapons/vivid-notions.png"
+    "icon": "/weapons/vivid-notions.png",
+    "names": {
+      "vi": "Tâm Niệm Sắc Màu",
+      "en": "Vivid Notions",
+      "ko": "빛나는 마음"
+    }
   },
   {
     "id": "12516",
@@ -269,7 +434,12 @@
     "name": "A Teaspoon of Transcendence",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/a-teaspoon-of-transcendence.png"
+    "icon": "/weapons/a-teaspoon-of-transcendence.png",
+    "names": {
+      "vi": "Muỗng Trà Siêu Việt",
+      "en": "A Teaspoon of Transcendence",
+      "ko": "초월의 열쇠"
+    }
   },
   {
     "id": "12514",
@@ -277,7 +447,12 @@
     "name": "A Thousand Blazing Suns",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/a-thousand-blazing-suns.png"
+    "icon": "/weapons/a-thousand-blazing-suns.png",
+    "names": {
+      "vi": "Thiên Dương Rực Lửa",
+      "en": "A Thousand Blazing Suns",
+      "ko": "타오르는 천 개의 태양"
+    }
   },
   {
     "id": "12511",
@@ -285,7 +460,12 @@
     "name": "Beacon of the Reed Sea",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/beacon-of-the-reed-sea.png"
+    "icon": "/weapons/beacon-of-the-reed-sea.png",
+    "names": {
+      "vi": "Hải Đăng Bờ Biển Lau",
+      "en": "Beacon of the Reed Sea",
+      "ko": "갈대 바다의 등대"
+    }
   },
   {
     "id": "12513",
@@ -293,7 +473,12 @@
     "name": "Fang of the Mountain King",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/fang-of-the-mountain-king.png"
+    "icon": "/weapons/fang-of-the-mountain-king.png",
+    "names": {
+      "vi": "Nanh Sơn Vương",
+      "en": "Fang of the Mountain King",
+      "ko": "산왕의 엄니"
+    }
   },
   {
     "id": "12515",
@@ -301,7 +486,12 @@
     "name": "Gest of the Mighty Wolf",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/gest-of-the-mighty-wolf.png"
+    "icon": "/weapons/gest-of-the-mighty-wolf.png",
+    "names": {
+      "vi": "Chiến Hùng Ca Của Sói",
+      "en": "Gest of the Mighty Wolf",
+      "ko": "늑대의 무용담"
+    }
   },
   {
     "id": "12510",
@@ -309,7 +499,12 @@
     "name": "Redhorn Stonethresher",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/redhorn-stonethresher.png"
+    "icon": "/weapons/redhorn-stonethresher.png",
+    "names": {
+      "vi": "Xích Giác Phá Thạch Đao",
+      "en": "Redhorn Stonethresher",
+      "ko": "쇄석의 붉은 뿔"
+    }
   },
   {
     "id": "12501",
@@ -317,7 +512,12 @@
     "name": "Skyward Pride",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/skyward-pride.png"
+    "icon": "/weapons/skyward-pride.png",
+    "names": {
+      "vi": "Thiên Không Kiêu Ngạo",
+      "en": "Skyward Pride",
+      "ko": "천공의 긍지"
+    }
   },
   {
     "id": "12503",
@@ -325,7 +525,12 @@
     "name": "Song of Broken Pines",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/song-of-broken-pines.png"
+    "icon": "/weapons/song-of-broken-pines.png",
+    "names": {
+      "vi": "Tiếng Gió Trong Rừng Thông",
+      "en": "Song of Broken Pines",
+      "ko": "송뢰가 울릴 무렵"
+    }
   },
   {
     "id": "12504",
@@ -333,7 +538,12 @@
     "name": "The Unforged",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/the-unforged.png"
+    "icon": "/weapons/the-unforged.png",
+    "names": {
+      "vi": "Kiếm Vô Công",
+      "en": "The Unforged",
+      "ko": "무공의 검"
+    }
   },
   {
     "id": "12512",
@@ -341,7 +551,12 @@
     "name": "Verdict",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/verdict.png"
+    "icon": "/weapons/verdict.png",
+    "names": {
+      "vi": "Phán Quyết",
+      "en": "Verdict",
+      "ko": "판정"
+    }
   },
   {
     "id": "12502",
@@ -349,7 +564,12 @@
     "name": "Wolf's Gravestone",
     "rarity": 5,
     "weaponType": "claymore",
-    "icon": "/weapons/wolf-s-gravestone.png"
+    "icon": "/weapons/wolf-s-gravestone.png",
+    "names": {
+      "vi": "Đường Cùng Của Sói",
+      "en": "Wolf's Gravestone",
+      "ko": "늑대의 말로"
+    }
   },
   {
     "id": "13516",
@@ -357,7 +577,12 @@
     "name": "Bloodsoaked Ruins",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/bloodsoaked-ruins.png"
+    "icon": "/weapons/bloodsoaked-ruins.png",
+    "names": {
+      "vi": "Tàn Tích Nhuốm Máu",
+      "en": "Bloodsoaked Ruins",
+      "ko": "피로 물든 성"
+    }
   },
   {
     "id": "13507",
@@ -365,7 +590,12 @@
     "name": "Calamity Queller",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/calamity-queller.png"
+    "icon": "/weapons/calamity-queller.png",
+    "names": {
+      "vi": "Hủy Diệt",
+      "en": "Calamity Queller",
+      "ko": "식재"
+    }
   },
   {
     "id": "13512",
@@ -373,7 +603,12 @@
     "name": "Crimson Moon's Semblance",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/crimson-moon-s-semblance.png"
+    "icon": "/weapons/crimson-moon-s-semblance.png",
+    "names": {
+      "vi": "Hình Thái Xích Nguyệt",
+      "en": "Crimson Moon's Semblance",
+      "ko": "붉은 달의 형상"
+    }
   },
   {
     "id": "13517",
@@ -381,7 +616,12 @@
     "name": "Disaster and Remorse",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/disaster-and-remorse.png"
+    "icon": "/weapons/disaster-and-remorse.png",
+    "names": {
+      "vi": "Tai Họa Và Hối Hận",
+      "en": "Disaster and Remorse",
+      "ko": "재앙"
+    }
   },
   {
     "id": "13509",
@@ -389,7 +629,12 @@
     "name": "Engulfing Lightning",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/engulfing-lightning.png"
+    "icon": "/weapons/engulfing-lightning.png",
+    "names": {
+      "vi": "Đoạn Thảo Trường Đao",
+      "en": "Engulfing Lightning",
+      "ko": "예초의 번개"
+    }
   },
   {
     "id": "13515",
@@ -397,7 +642,12 @@
     "name": "Fractured Halo",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/fractured-halo.png"
+    "icon": "/weapons/fractured-halo.png",
+    "names": {
+      "vi": "Hào Quang Tách Rời",
+      "en": "Fractured Halo",
+      "ko": "파멸의 빛고리"
+    }
   },
   {
     "id": "13513",
@@ -405,7 +655,12 @@
     "name": "Lumidouce Elegy",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/lumidouce-elegy.png"
+    "icon": "/weapons/lumidouce-elegy.png",
+    "names": {
+      "vi": "Bi Ca Lumidouce",
+      "en": "Lumidouce Elegy",
+      "ko": "등방울꽃의 애가"
+    }
   },
   {
     "id": "13505",
@@ -413,7 +668,12 @@
     "name": "Primordial Jade Winged-Spear",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/primordial-jade-winged-spear.png"
+    "icon": "/weapons/primordial-jade-winged-spear.png",
+    "names": {
+      "vi": "Hòa Phác Diên",
+      "en": "Primordial Jade Winged-Spear",
+      "ko": "화박연"
+    }
   },
   {
     "id": "13502",
@@ -421,7 +681,12 @@
     "name": "Skyward Spine",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/skyward-spine.png"
+    "icon": "/weapons/skyward-spine.png",
+    "names": {
+      "vi": "Xương Sống Thiên Không",
+      "en": "Skyward Spine",
+      "ko": "천공의 마루"
+    }
   },
   {
     "id": "13501",
@@ -429,7 +694,12 @@
     "name": "Staff of Homa",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/staff-of-homa.png"
+    "icon": "/weapons/staff-of-homa.png",
+    "names": {
+      "vi": "Trượng Hộ Ma",
+      "en": "Staff of Homa",
+      "ko": "호마의 지팡이"
+    }
   },
   {
     "id": "13511",
@@ -437,7 +707,12 @@
     "name": "Staff of the Scarlet Sands",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/staff-of-the-scarlet-sands.png"
+    "icon": "/weapons/staff-of-the-scarlet-sands.png",
+    "names": {
+      "vi": "Quyền Trượng Cát Đỏ",
+      "en": "Staff of the Scarlet Sands",
+      "ko": "적색 사막의 지팡이"
+    }
   },
   {
     "id": "13514",
@@ -445,7 +720,12 @@
     "name": "Symphonist of Scents",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/symphonist-of-scents.png"
+    "icon": "/weapons/symphonist-of-scents.png",
+    "names": {
+      "vi": "Nhạc Sĩ Hương Thơm",
+      "en": "Symphonist of Scents",
+      "ko": "맛의 지휘자"
+    }
   },
   {
     "id": "13504",
@@ -453,7 +733,12 @@
     "name": "Vortex Vanquisher",
     "rarity": 5,
     "weaponType": "polearm",
-    "icon": "/weapons/vortex-vanquisher.png"
+    "icon": "/weapons/vortex-vanquisher.png",
+    "names": {
+      "vi": "Giáo Nịnh Thần",
+      "en": "Vortex Vanquisher",
+      "ko": "관홍의 창"
+    }
   },
   {
     "id": "11515",
@@ -461,7 +746,12 @@
     "name": "Absolution",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/absolution.png"
+    "icon": "/weapons/absolution.png",
+    "names": {
+      "vi": "Xá Tội",
+      "en": "Absolution",
+      "ko": "사면"
+    }
   },
   {
     "id": "11501",
@@ -469,7 +759,12 @@
     "name": "Aquila Favonia",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/aquila-favonia.png"
+    "icon": "/weapons/aquila-favonia.png",
+    "names": {
+      "vi": "Phong Ưng Kiếm",
+      "en": "Aquila Favonia",
+      "ko": "매의 검"
+    }
   },
   {
     "id": "11518",
@@ -477,7 +772,12 @@
     "name": "Athame Artis",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/athame-artis.png"
+    "icon": "/weapons/athame-artis.png",
+    "names": {
+      "vi": "Hắc Ám Xâm Thực",
+      "en": "Athame Artis",
+      "ko": "검은 침식"
+    }
   },
   {
     "id": "11517",
@@ -485,7 +785,12 @@
     "name": "Azurelight",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/azurelight.png"
+    "icon": "/weapons/azurelight.png",
+    "names": {
+      "vi": "Thương Diệu",
+      "en": "Azurelight",
+      "ko": "창백한 섬광"
+    }
   },
   {
     "id": "11522",
@@ -493,7 +798,12 @@
     "name": "Beyond the Chrysalis",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/beyond-the-chrysalis.png"
+    "icon": "/weapons/beyond-the-chrysalis.png",
+    "names": {
+      "vi": "Cánh Bướm Biến Hóa",
+      "en": "Beyond the Chrysalis",
+      "ko": "나비의 우화"
+    }
   },
   {
     "id": "11521",
@@ -501,7 +811,12 @@
     "name": "Exaiphanes Blade",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/exaiphanes-blade.png"
+    "icon": "/weapons/exaiphanes-blade.png",
+    "names": {
+      "vi": "Thanh Kiếm Exaiphanes",
+      "en": "Exaiphanes Blade",
+      "ko": "별빛검"
+    }
   },
   {
     "id": "11503",
@@ -509,7 +824,12 @@
     "name": "Freedom-Sworn",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/freedom-sworn.png"
+    "icon": "/weapons/freedom-sworn.png",
+    "names": {
+      "vi": "Lời Thề Tự Do Cổ Xưa",
+      "en": "Freedom-Sworn",
+      "ko": "오래된 자유의 서약"
+    }
   },
   {
     "id": "11510",
@@ -517,7 +837,12 @@
     "name": "Haran Geppaku Futsu",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/haran-geppaku-futsu.png"
+    "icon": "/weapons/haran-geppaku-futsu.png",
+    "names": {
+      "vi": "Haran Geppaku Futsu",
+      "en": "Haran Geppaku Futsu",
+      "ko": "하란 월백의 후츠"
+    }
   },
   {
     "id": "11511",
@@ -525,7 +850,12 @@
     "name": "Key of Khaj-Nisut",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/key-of-khaj-nisut.png"
+    "icon": "/weapons/key-of-khaj-nisut.png",
+    "names": {
+      "vi": "Chìa Khóa Khaj-Nisut",
+      "en": "Key of Khaj-Nisut",
+      "ko": "성현의 열쇠"
+    }
   },
   {
     "id": "11512",
@@ -533,7 +863,12 @@
     "name": "Light of Foliar Incision",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/light-of-foliar-incision.png"
+    "icon": "/weapons/light-of-foliar-incision.png",
+    "names": {
+      "vi": "Ánh Lá Phán Quyết",
+      "en": "Light of Foliar Incision",
+      "ko": "잎을 가르는 빛"
+    }
   },
   {
     "id": "11519",
@@ -541,7 +876,12 @@
     "name": "Lightbearing Moonshard",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/lightbearing-moonshard.png"
+    "icon": "/weapons/lightbearing-moonshard.png",
+    "names": {
+      "vi": "Mảnh Trăng Ánh Sáng",
+      "en": "Lightbearing Moonshard",
+      "ko": "신월의 달빛"
+    }
   },
   {
     "id": "11509",
@@ -549,7 +889,12 @@
     "name": "Mistsplitter Reforged",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/mistsplitter-reforged.png"
+    "icon": "/weapons/mistsplitter-reforged.png",
+    "names": {
+      "vi": "Ánh Sáng Đêm Sương Mù",
+      "en": "Mistsplitter Reforged",
+      "ko": "안개를 가르는 회광"
+    }
   },
   {
     "id": "11516",
@@ -557,7 +902,12 @@
     "name": "Peak Patrol Song",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/peak-patrol-song.png"
+    "icon": "/weapons/peak-patrol-song.png",
+    "names": {
+      "vi": "Khúc Ca Núi Đá",
+      "en": "Peak Patrol Song",
+      "ko": "바위산을 맴도는 노래"
+    }
   },
   {
     "id": "11505",
@@ -565,7 +915,12 @@
     "name": "Primordial Jade Cutter",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/primordial-jade-cutter.png"
+    "icon": "/weapons/primordial-jade-cutter.png",
+    "names": {
+      "vi": "Bàn Nham Kết Lục",
+      "en": "Primordial Jade Cutter",
+      "ko": "반암결록"
+    }
   },
   {
     "id": "11502",
@@ -573,7 +928,12 @@
     "name": "Skyward Blade",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/skyward-blade.png"
+    "icon": "/weapons/skyward-blade.png",
+    "names": {
+      "vi": "Thiên Không Kiếm",
+      "en": "Skyward Blade",
+      "ko": "천공의 검"
+    }
   },
   {
     "id": "11513",
@@ -581,7 +941,12 @@
     "name": "Splendor of Tranquil Waters",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/splendor-of-tranquil-waters.png"
+    "icon": "/weapons/splendor-of-tranquil-waters.png",
+    "names": {
+      "vi": "Sắc Nước Lộng Lẫy",
+      "en": "Splendor of Tranquil Waters",
+      "ko": "고요히 샘솟는 빛"
+    }
   },
   {
     "id": "11504",
@@ -589,7 +954,12 @@
     "name": "Summit Shaper",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/summit-shaper.png"
+    "icon": "/weapons/summit-shaper.png",
+    "names": {
+      "vi": "Kiếm Chước Phong",
+      "en": "Summit Shaper",
+      "ko": "참봉의 칼날"
+    }
   },
   {
     "id": "11514",
@@ -597,7 +967,12 @@
     "name": "Uraku Misugiri",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/uraku-misugiri.png"
+    "icon": "/weapons/uraku-misugiri.png",
+    "names": {
+      "vi": "Uraku Misugiri",
+      "en": "Uraku Misugiri",
+      "ko": "우라쿠의 미스기리"
+    }
   },
   {
     "id": "11520",
@@ -605,7 +980,12 @@
     "name": "Whitelake Frostfeather",
     "rarity": 5,
     "weaponType": "sword",
-    "icon": "/weapons/whitelake-frostfeather.png"
+    "icon": "/weapons/whitelake-frostfeather.png",
+    "names": {
+      "vi": "Bạch Hồ Đông Vũ",
+      "en": "Whitelake Frostfeather",
+      "ko": "백조의 호수"
+    }
   },
   {
     "id": "15410",
@@ -613,7 +993,12 @@
     "name": "Alley Hunter",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/alley-hunter.png"
+    "icon": "/weapons/alley-hunter.png",
+    "names": {
+      "vi": "Thợ Săn Hẻm Tối",
+      "en": "Alley Hunter",
+      "ko": "뒷골목 사냥꾼"
+    }
   },
   {
     "id": "15408",
@@ -621,7 +1006,12 @@
     "name": "Blackcliff Warbow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/blackcliff-warbow.png"
+    "icon": "/weapons/blackcliff-warbow.png",
+    "names": {
+      "vi": "Cung Hắc Nham",
+      "en": "Blackcliff Warbow",
+      "ko": "흑암 배틀 보우"
+    }
   },
   {
     "id": "15437",
@@ -629,7 +1019,12 @@
     "name": "Breezeborne Refrain",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/breezeborne-refrain.png"
+    "icon": "/weapons/breezeborne-refrain.png",
+    "names": {
+      "vi": "Giai Điệu Gió Thoảng",
+      "en": "Breezeborne Refrain",
+      "ko": "산들바람 활"
+    }
   },
   {
     "id": "15431",
@@ -637,7 +1032,12 @@
     "name": "Chain Breaker",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/chain-breaker.png"
+    "icon": "/weapons/chain-breaker.png",
+    "names": {
+      "vi": "Phá Xích",
+      "en": "Chain Breaker",
+      "ko": "사슬 파괴자"
+    }
   },
   {
     "id": "15426",
@@ -645,7 +1045,12 @@
     "name": "Cloudforged",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/cloudforged.png"
+    "icon": "/weapons/cloudforged.png",
+    "names": {
+      "vi": "Trúc Vân",
+      "en": "Cloudforged",
+      "ko": "축운"
+    }
   },
   {
     "id": "15407",
@@ -653,7 +1058,12 @@
     "name": "Compound Bow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/compound-bow.png"
+    "icon": "/weapons/compound-bow.png",
+    "names": {
+      "vi": "Cung Thép",
+      "en": "Compound Bow",
+      "ko": "강철궁"
+    }
   },
   {
     "id": "15436",
@@ -661,7 +1071,12 @@
     "name": "Covenant of Frost and Snow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/covenant-of-frost-and-snow.png"
+    "icon": "/weapons/covenant-of-frost-and-snow.png",
+    "names": {
+      "vi": "Thệ Ước Sương Tuyết",
+      "en": "Covenant of Frost and Snow",
+      "ko": "서리의 서약"
+    }
   },
   {
     "id": "15418",
@@ -669,7 +1084,12 @@
     "name": "End of the Line",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/end-of-the-line.png"
+    "icon": "/weapons/end-of-the-line.png",
+    "names": {
+      "vi": "Sông Cạn",
+      "en": "End of the Line",
+      "ko": "메마른 연못"
+    }
   },
   {
     "id": "15411",
@@ -677,7 +1097,12 @@
     "name": "Fading Twilight",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/fading-twilight.png"
+    "icon": "/weapons/fading-twilight.png",
+    "names": {
+      "vi": "Lạc Hà",
+      "en": "Fading Twilight",
+      "ko": "노을"
+    }
   },
   {
     "id": "15401",
@@ -685,7 +1110,12 @@
     "name": "Favonius Warbow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/favonius-warbow.png"
+    "icon": "/weapons/favonius-warbow.png",
+    "names": {
+      "vi": "Cung Tây Phong",
+      "en": "Favonius Warbow",
+      "ko": "페보니우스 활"
+    }
   },
   {
     "id": "15430",
@@ -693,7 +1123,12 @@
     "name": "Flower-Wreathed Feathers",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/flower-wreathed-feathers.png"
+    "icon": "/weapons/flower-wreathed-feathers.png",
+    "names": {
+      "vi": "Lông Vũ Thêu Hoa",
+      "en": "Flower-Wreathed Feathers",
+      "ko": "꽃장식 깃"
+    }
   },
   {
     "id": "15414",
@@ -701,7 +1136,12 @@
     "name": "Hamayumi",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/hamayumi.png"
+    "icon": "/weapons/hamayumi.png",
+    "names": {
+      "vi": "Cung Trừ Ma",
+      "en": "Hamayumi",
+      "ko": "파마궁"
+    }
   },
   {
     "id": "15419",
@@ -709,7 +1149,12 @@
     "name": "Ibis Piercer",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/ibis-piercer.png"
+    "icon": "/weapons/ibis-piercer.png",
+    "names": {
+      "vi": "Mỏ Cò Xuyên Thấu",
+      "en": "Ibis Piercer",
+      "ko": "꿰뚫는 따오기 부리"
+    }
   },
   {
     "id": "15435",
@@ -717,7 +1162,12 @@
     "name": "Jade Vista",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/jade-vista.png"
+    "icon": "/weapons/jade-vista.png",
+    "names": {
+      "vi": "Cung Huyền Lê",
+      "en": "Jade Vista",
+      "ko": "옥빛 장궁"
+    }
   },
   {
     "id": "15417",
@@ -725,7 +1175,12 @@
     "name": "King's Squire",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/king-s-squire.png"
+    "icon": "/weapons/king-s-squire.png",
+    "names": {
+      "vi": "Cận Vệ Nhà Vua",
+      "en": "King's Squire",
+      "ko": "왕의 측근"
+    }
   },
   {
     "id": "15412",
@@ -733,7 +1188,12 @@
     "name": "Mitternachts Waltz",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/mitternachts-waltz.png"
+    "icon": "/weapons/mitternachts-waltz.png",
+    "names": {
+      "vi": "Điệu Van Ban Đêm",
+      "en": "Mitternachts Waltz",
+      "ko": "유야의 왈츠"
+    }
   },
   {
     "id": "15416",
@@ -741,7 +1201,12 @@
     "name": "Mouun's Moon",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/mouun-s-moon.png"
+    "icon": "/weapons/mouun-s-moon.png",
+    "names": {
+      "vi": "Ánh Trăng Mouun",
+      "en": "Mouun's Moon",
+      "ko": "모운의 달"
+    }
   },
   {
     "id": "15415",
@@ -749,7 +1214,12 @@
     "name": "Predator",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/predator.png"
+    "icon": "/weapons/predator.png",
+    "names": {
+      "vi": "Kẻ Săn Mồi",
+      "en": "Predator",
+      "ko": "포식자"
+    }
   },
   {
     "id": "15406",
@@ -757,7 +1227,12 @@
     "name": "Prototype Crescent",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/prototype-crescent.png"
+    "icon": "/weapons/prototype-crescent.png",
+    "names": {
+      "vi": "Mẫu Đạm Nguyệt",
+      "en": "Prototype Crescent",
+      "ko": "담월 프로토타입"
+    }
   },
   {
     "id": "15434",
@@ -765,7 +1240,12 @@
     "name": "Rainbow Serpent's Rain Bow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/rainbow-serpent-s-rain-bow.png"
+    "icon": "/weapons/rainbow-serpent-s-rain-bow.png",
+    "names": {
+      "vi": "Dây Mưa Của Cầu Vồng",
+      "en": "Rainbow Serpent's Rain Bow",
+      "ko": "무지개뱀의 현"
+    }
   },
   {
     "id": "15427",
@@ -773,7 +1253,12 @@
     "name": "Range Gauge",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/range-gauge.png"
+    "icon": "/weapons/range-gauge.png",
+    "names": {
+      "vi": "Máy Đo Cự Ly",
+      "en": "Range Gauge",
+      "ko": "거리 측정기"
+    }
   },
   {
     "id": "15404",
@@ -781,7 +1266,12 @@
     "name": "Royal Bow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/royal-bow.png"
+    "icon": "/weapons/royal-bow.png",
+    "names": {
+      "vi": "Trường Cung Tông Thất",
+      "en": "Royal Bow",
+      "ko": "왕실의 장궁"
+    }
   },
   {
     "id": "15405",
@@ -789,7 +1279,12 @@
     "name": "Rust",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/rust.png"
+    "icon": "/weapons/rust.png",
+    "names": {
+      "vi": "Cung Rỉ Sét",
+      "en": "Rust",
+      "ko": "녹슨 활"
+    }
   },
   {
     "id": "15403",
@@ -797,7 +1292,12 @@
     "name": "Sacrificial Bow",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/sacrificial-bow.png"
+    "icon": "/weapons/sacrificial-bow.png",
+    "names": {
+      "vi": "Cung Tế Lễ",
+      "en": "Sacrificial Bow",
+      "ko": "제례활"
+    }
   },
   {
     "id": "15424",
@@ -805,7 +1305,12 @@
     "name": "Scion of the Blazing Sun",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/scion-of-the-blazing-sun.png"
+    "icon": "/weapons/scion-of-the-blazing-sun.png",
+    "names": {
+      "vi": "Hậu Duệ Mặt Trời",
+      "en": "Scion of the Blazing Sun",
+      "ko": "뜨거운 태양의 후손"
+    }
   },
   {
     "id": "15432",
@@ -813,7 +1318,12 @@
     "name": "Sequence of Solitude",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/sequence-of-solitude.png"
+    "icon": "/weapons/sequence-of-solitude.png",
+    "names": {
+      "vi": "Thanh Âm Lạnh Lẽo",
+      "en": "Sequence of Solitude",
+      "ko": "침묵의 사격"
+    }
   },
   {
     "id": "15433",
@@ -821,7 +1331,12 @@
     "name": "Snare Hook",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/snare-hook.png"
+    "icon": "/weapons/snare-hook.png",
+    "names": {
+      "vi": "Móc Cạm Bẫy",
+      "en": "Snare Hook",
+      "ko": "그물을 뚫는 화살"
+    }
   },
   {
     "id": "15425",
@@ -829,7 +1344,12 @@
     "name": "Song of Stillness",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/song-of-stillness.png"
+    "icon": "/weapons/song-of-stillness.png",
+    "names": {
+      "vi": "Khúc Ca Tĩnh Lặng",
+      "en": "Song of Stillness",
+      "ko": "고요한 노래"
+    }
   },
   {
     "id": "15402",
@@ -837,7 +1357,12 @@
     "name": "The Stringless",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/the-stringless.png"
+    "icon": "/weapons/the-stringless.png",
+    "names": {
+      "vi": "Tuyệt Huyền",
+      "en": "The Stringless",
+      "ko": "절현"
+    }
   },
   {
     "id": "15409",
@@ -845,7 +1370,12 @@
     "name": "The Viridescent Hunt",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/the-viridescent-hunt.png"
+    "icon": "/weapons/the-viridescent-hunt.png",
+    "names": {
+      "vi": "Cung Sắc Xanh",
+      "en": "The Viridescent Hunt",
+      "ko": "청록의 사냥활"
+    }
   },
   {
     "id": "15413",
@@ -853,7 +1383,12 @@
     "name": "Windblume Ode",
     "rarity": 4,
     "weaponType": "bow",
-    "icon": "/weapons/windblume-ode.png"
+    "icon": "/weapons/windblume-ode.png",
+    "names": {
+      "vi": "Bài Ca Hoa Gió",
+      "en": "Windblume Ode",
+      "ko": "바람 꽃의 노래"
+    }
   },
   {
     "id": "14427",
@@ -861,7 +1396,12 @@
     "name": "Ash-Graven Drinking Horn",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/ash-graven-drinking-horn.png"
+    "icon": "/weapons/ash-graven-drinking-horn.png",
+    "names": {
+      "vi": "Sừng Rượu Vân Xanh",
+      "en": "Ash-Graven Drinking Horn",
+      "ko": "푸른 문양 뿔잔"
+    }
   },
   {
     "id": "14426",
@@ -869,7 +1409,12 @@
     "name": "Ballad of the Boundless Blue",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/ballad-of-the-boundless-blue.png"
+    "icon": "/weapons/ballad-of-the-boundless-blue.png",
+    "names": {
+      "vi": "Khúc Ca Xanh Bao La",
+      "en": "Ballad of the Boundless Blue",
+      "ko": "끝없는 쪽빛의 노래"
+    }
   },
   {
     "id": "14408",
@@ -877,7 +1422,12 @@
     "name": "Blackcliff Agate",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/blackcliff-agate.png"
+    "icon": "/weapons/blackcliff-agate.png",
+    "names": {
+      "vi": "Hắc Nham Phỉ Ngọc",
+      "en": "Blackcliff Agate",
+      "ko": "흑암 홍옥"
+    }
   },
   {
     "id": "14433",
@@ -885,7 +1435,12 @@
     "name": "Blackmarrow Lantern",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/blackmarrow-lantern.png"
+    "icon": "/weapons/blackmarrow-lantern.png",
+    "names": {
+      "vi": "Đèn Tủy Đen",
+      "en": "Blackmarrow Lantern",
+      "ko": "검은 골수의 등불"
+    }
   },
   {
     "id": "14435",
@@ -893,7 +1448,12 @@
     "name": "Clash of Kings",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/clash-of-kings.png"
+    "icon": "/weapons/clash-of-kings.png",
+    "names": {
+      "vi": "Trò Chơi Của Các Nhà Vua",
+      "en": "Clash of Kings",
+      "ko": "왕들의 대국"
+    }
   },
   {
     "id": "14434",
@@ -901,7 +1461,12 @@
     "name": "Dawning Frost",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/dawning-frost.png"
+    "icon": "/weapons/dawning-frost.png",
+    "names": {
+      "vi": "Sương Mai",
+      "en": "Dawning Frost",
+      "ko": "서릿빛 새벽"
+    }
   },
   {
     "id": "14413",
@@ -909,7 +1474,12 @@
     "name": "Dodoco Tales",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/dodoco-tales.png"
+    "icon": "/weapons/dodoco-tales.png",
+    "names": {
+      "vi": "Tuyển tập các câu chuyện về Dodoco",
+      "en": "Dodoco Tales",
+      "ko": "도도코 이야기집"
+    }
   },
   {
     "id": "14436",
@@ -917,7 +1487,12 @@
     "name": "Echoes of the Heart",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/echoes-of-the-heart.png"
+    "icon": "/weapons/echoes-of-the-heart.png",
+    "names": {
+      "vi": "Dư Âm Tấm Lòng",
+      "en": "Echoes of the Heart",
+      "ko": "충성의 메아리"
+    }
   },
   {
     "id": "14432",
@@ -925,7 +1500,12 @@
     "name": "Etherlight Spindlelute",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/etherlight-spindlelute.png"
+    "icon": "/weapons/etherlight-spindlelute.png",
+    "names": {
+      "vi": "Đàn Thiên Quang",
+      "en": "Etherlight Spindlelute",
+      "ko": "금빛 류트"
+    }
   },
   {
     "id": "14409",
@@ -933,7 +1513,12 @@
     "name": "Eye of Perception",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/eye-of-perception.png"
+    "icon": "/weapons/eye-of-perception.png",
+    "names": {
+      "vi": "Chiêu Tâm",
+      "en": "Eye of Perception",
+      "ko": "소심"
+    }
   },
   {
     "id": "14401",
@@ -941,7 +1526,12 @@
     "name": "Favonius Codex",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/favonius-codex.png"
+    "icon": "/weapons/favonius-codex.png",
+    "names": {
+      "vi": "Tây Phong Mật Điển",
+      "en": "Favonius Codex",
+      "ko": "페보니우스 비전"
+    }
   },
   {
     "id": "14425",
@@ -949,7 +1539,12 @@
     "name": "Flowing Purity",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/flowing-purity.png"
+    "icon": "/weapons/flowing-purity.png",
+    "names": {
+      "vi": "Dòng Chảy Tinh Khiết",
+      "en": "Flowing Purity",
+      "ko": "순수한 달빛 물결"
+    }
   },
   {
     "id": "14412",
@@ -957,7 +1552,12 @@
     "name": "Frostbearer",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/frostbearer.png"
+    "icon": "/weapons/frostbearer.png",
+    "names": {
+      "vi": "Trái Chịu Lạnh",
+      "en": "Frostbearer",
+      "ko": "인동의 열매"
+    }
   },
   {
     "id": "14417",
@@ -965,7 +1565,12 @@
     "name": "Fruit of Fulfillment",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/fruit-of-fulfillment.png"
+    "icon": "/weapons/fruit-of-fulfillment.png",
+    "names": {
+      "vi": "Quả Mọng",
+      "en": "Fruit of Fulfillment",
+      "ko": "충만의 열매"
+    }
   },
   {
     "id": "14414",
@@ -973,7 +1578,12 @@
     "name": "Hakushin Ring",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/hakushin-ring.png"
+    "icon": "/weapons/hakushin-ring.png",
+    "names": {
+      "vi": "Vòng Bạch Thần",
+      "en": "Hakushin Ring",
+      "ko": "하쿠신의 고리"
+    }
   },
   {
     "id": "14407",
@@ -981,7 +1591,12 @@
     "name": "Mappa Mare",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/mappa-mare.png"
+    "icon": "/weapons/mappa-mare.png",
+    "names": {
+      "vi": "Hải Đồ Vạn Quốc",
+      "en": "Mappa Mare",
+      "ko": "만국 항해용해도"
+    }
   },
   {
     "id": "14415",
@@ -989,7 +1604,12 @@
     "name": "Oathsworn Eye",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/oathsworn-eye.png"
+    "icon": "/weapons/oathsworn-eye.png",
+    "names": {
+      "vi": "Con Ngươi Tuyên Thệ",
+      "en": "Oathsworn Eye",
+      "ko": "맹세의 눈동자"
+    }
   },
   {
     "id": "14406",
@@ -997,7 +1617,12 @@
     "name": "Prototype Amber",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/prototype-amber.png"
+    "icon": "/weapons/prototype-amber.png",
+    "names": {
+      "vi": "Mẫu Kim Phách",
+      "en": "Prototype Amber",
+      "ko": "황금 호박 프로토타입"
+    }
   },
   {
     "id": "14431",
@@ -1005,7 +1630,12 @@
     "name": "Ring of Yaxche",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/ring-of-yaxche.png"
+    "icon": "/weapons/ring-of-yaxche.png",
+    "names": {
+      "vi": "Vòng Yaxche",
+      "en": "Ring of Yaxche",
+      "ko": "약스체의 고리"
+    }
   },
   {
     "id": "14404",
@@ -1013,7 +1643,12 @@
     "name": "Royal Grimoire",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/royal-grimoire.png"
+    "icon": "/weapons/royal-grimoire.png",
+    "names": {
+      "vi": "Mật Pháp Tông Thất",
+      "en": "Royal Grimoire",
+      "ko": "왕실의 비전록"
+    }
   },
   {
     "id": "14403",
@@ -1021,7 +1656,12 @@
     "name": "Sacrificial Fragments",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/sacrificial-fragments.png"
+    "icon": "/weapons/sacrificial-fragments.png",
+    "names": {
+      "vi": "Mảnh Chương Tế Lễ",
+      "en": "Sacrificial Fragments",
+      "ko": "제례의 악장"
+    }
   },
   {
     "id": "14424",
@@ -1029,7 +1669,12 @@
     "name": "Sacrificial Jade",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/sacrificial-jade.png"
+    "icon": "/weapons/sacrificial-jade.png",
+    "names": {
+      "vi": "Ngọc Bích Hiến Tế",
+      "en": "Sacrificial Jade",
+      "ko": "제사의 옥"
+    }
   },
   {
     "id": "14405",
@@ -1037,7 +1682,12 @@
     "name": "Solar Pearl",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/solar-pearl.png"
+    "icon": "/weapons/solar-pearl.png",
+    "names": {
+      "vi": "Nhật Nguyệt Hạp",
+      "en": "Solar Pearl",
+      "ko": "일월의 정수"
+    }
   },
   {
     "id": "14402",
@@ -1045,7 +1695,12 @@
     "name": "The Widsith",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/the-widsith.png"
+    "icon": "/weapons/the-widsith.png",
+    "names": {
+      "vi": "Chương Nhạc Lang Thang",
+      "en": "The Widsith",
+      "ko": "음유시인의 악장"
+    }
   },
   {
     "id": "14416",
@@ -1053,7 +1708,12 @@
     "name": "Wandering Evenstar",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/wandering-evenstar.png"
+    "icon": "/weapons/wandering-evenstar.png",
+    "names": {
+      "vi": "Sao Đêm Rong Ruổi",
+      "en": "Wandering Evenstar",
+      "ko": "방랑하는 저녁별"
+    }
   },
   {
     "id": "14430",
@@ -1061,7 +1721,12 @@
     "name": "Waveriding Whirl",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/waveriding-whirl.png"
+    "icon": "/weapons/waveriding-whirl.png",
+    "names": {
+      "vi": "Vòng Xoáy Cưỡi Sóng",
+      "en": "Waveriding Whirl",
+      "ko": "돌아오는 파도"
+    }
   },
   {
     "id": "14410",
@@ -1069,7 +1734,12 @@
     "name": "Wine and Song",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/wine-and-song.png"
+    "icon": "/weapons/wine-and-song.png",
+    "names": {
+      "vi": "Rượu Và Thơ Nơi Hẻm Tối",
+      "en": "Wine and Song",
+      "ko": "뒷골목의 술과 시"
+    }
   },
   {
     "id": "14437",
@@ -1077,7 +1747,12 @@
     "name": "Winter's Heavy Heart",
     "rarity": 4,
     "weaponType": "catalyst",
-    "icon": "/weapons/winter-s-heavy-heart.png"
+    "icon": "/weapons/winter-s-heavy-heart.png",
+    "names": {
+      "vi": "Trái Tim Ngưng Tuyết",
+      "en": "Winter's Heavy Heart",
+      "ko": "얼어붙은 심장"
+    }
   },
   {
     "id": "12426",
@@ -1085,7 +1760,12 @@
     "name": "\"Ultimate Overlord's Mega Magic Sword\"",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/ultimate-overlord-s-mega-magic-sword.png"
+    "icon": "/weapons/ultimate-overlord-s-mega-magic-sword.png",
+    "names": {
+      "vi": "\"Bá Vương Tối Thượng Siêu Cấp Ma Kiếm\"",
+      "en": "\"Ultimate Overlord's Mega Magic Sword\"",
+      "ko": "「슈퍼 울트라 패왕 마검」"
+    }
   },
   {
     "id": "12416",
@@ -1093,7 +1773,12 @@
     "name": "Akuoumaru",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/akuoumaru.png"
+    "icon": "/weapons/akuoumaru.png",
+    "names": {
+      "vi": "Akuoumaru",
+      "en": "Akuoumaru",
+      "ko": "아쿠오마루"
+    }
   },
   {
     "id": "12408",
@@ -1101,7 +1786,12 @@
     "name": "Blackcliff Slasher",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/blackcliff-slasher.png"
+    "icon": "/weapons/blackcliff-slasher.png",
+    "names": {
+      "vi": "Hắc Nham Trảm Đao",
+      "en": "Blackcliff Slasher",
+      "ko": "흑암참도"
+    }
   },
   {
     "id": "12436",
@@ -1109,7 +1799,12 @@
     "name": "Blade of Atonement",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/blade-of-atonement.png"
+    "icon": "/weapons/blade-of-atonement.png",
+    "names": {
+      "vi": "Nhát Chém Cứu Rỗi",
+      "en": "Blade of Atonement",
+      "ko": "구원의 대검"
+    }
   },
   {
     "id": "12431",
@@ -1117,7 +1812,12 @@
     "name": "Earth Shaker",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/earth-shaker.png"
+    "icon": "/weapons/earth-shaker.png",
+    "names": {
+      "vi": "Đao Chấn Động",
+      "en": "Earth Shaker",
+      "ko": "대지를 울리는 자"
+    }
   },
   {
     "id": "12401",
@@ -1125,7 +1825,12 @@
     "name": "Favonius Greatsword",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/favonius-greatsword.png"
+    "icon": "/weapons/favonius-greatsword.png",
+    "names": {
+      "vi": "Đại Kiếm Tây Phong",
+      "en": "Favonius Greatsword",
+      "ko": "페보니우스 대검"
+    }
   },
   {
     "id": "12432",
@@ -1133,7 +1838,12 @@
     "name": "Flame-Forged Insight",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/flame-forged-insight.png"
+    "icon": "/weapons/flame-forged-insight.png",
+    "names": {
+      "vi": "Trí Tuệ Dung Luyện",
+      "en": "Flame-Forged Insight",
+      "ko": "불로 벼린 지혜"
+    }
   },
   {
     "id": "12417",
@@ -1141,7 +1851,12 @@
     "name": "Forest Regalia",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/forest-regalia.png"
+    "icon": "/weapons/forest-regalia.png",
+    "names": {
+      "vi": "Vương Khí Rừng Sâu",
+      "en": "Forest Regalia",
+      "ko": "숲의 리게일리어"
+    }
   },
   {
     "id": "12435",
@@ -1149,7 +1864,12 @@
     "name": "Forged by the Golden Melody",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/forged-by-the-golden-melody.png"
+    "icon": "/weapons/forged-by-the-golden-melody.png",
+    "names": {
+      "vi": "Kim Luật Đúc Ảnh",
+      "en": "Forged by the Golden Melody",
+      "ko": "황금빛 선율"
+    }
   },
   {
     "id": "12430",
@@ -1157,7 +1877,12 @@
     "name": "Fruitful Hook",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/fruitful-hook.png"
+    "icon": "/weapons/fruitful-hook.png",
+    "names": {
+      "vi": "Móc Trĩu Quả",
+      "en": "Fruitful Hook",
+      "ko": "수확의 갈고리"
+    }
   },
   {
     "id": "12414",
@@ -1165,7 +1890,12 @@
     "name": "Katsuragikiri Nagamasa",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/katsuragikiri-nagamasa.png"
+    "icon": "/weapons/katsuragikiri-nagamasa.png",
+    "names": {
+      "vi": "Trường Đao Katsuragi",
+      "en": "Katsuragikiri Nagamasa",
+      "ko": "카츠라기를 벤 나가마사"
+    }
   },
   {
     "id": "12410",
@@ -1173,7 +1903,12 @@
     "name": "Lithic Blade",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/lithic-blade.png"
+    "icon": "/weapons/lithic-blade.png",
+    "names": {
+      "vi": "Thiên Nham Cổ Kiếm",
+      "en": "Lithic Blade",
+      "ko": "천암고검"
+    }
   },
   {
     "id": "12412",
@@ -1181,7 +1916,12 @@
     "name": "Luxurious Sea-Lord",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/luxurious-sea-lord.png"
+    "icon": "/weapons/luxurious-sea-lord.png",
+    "names": {
+      "vi": "Vua Biển Hàng Hiệu",
+      "en": "Luxurious Sea-Lord",
+      "ko": "진주를 문 해황"
+    }
   },
   {
     "id": "12418",
@@ -1189,7 +1929,12 @@
     "name": "Mailed Flower",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/mailed-flower.png"
+    "icon": "/weapons/mailed-flower.png",
+    "names": {
+      "vi": "Đóa Hoa Tôn Màu Thép",
+      "en": "Mailed Flower",
+      "ko": "꽃 장식 대검"
+    }
   },
   {
     "id": "12415",
@@ -1197,7 +1942,12 @@
     "name": "Makhaira Aquamarine",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/makhaira-aquamarine.png"
+    "icon": "/weapons/makhaira-aquamarine.png",
+    "names": {
+      "vi": "Sắc Nước Makhaira",
+      "en": "Makhaira Aquamarine",
+      "ko": "물빛 마카이라"
+    }
   },
   {
     "id": "12433",
@@ -1205,7 +1955,12 @@
     "name": "Master Key",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/master-key.png"
+    "icon": "/weapons/master-key.png",
+    "names": {
+      "vi": "Chìa Khóa Vạn Năng",
+      "en": "Master Key",
+      "ko": "만능 열쇠"
+    }
   },
   {
     "id": "12427",
@@ -1213,7 +1968,12 @@
     "name": "Portable Power Saw",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/portable-power-saw.png"
+    "icon": "/weapons/portable-power-saw.png",
+    "names": {
+      "vi": "Máy Cưa Cầm Tay",
+      "en": "Portable Power Saw",
+      "ko": "휴대용 체인톱"
+    }
   },
   {
     "id": "12406",
@@ -1221,7 +1981,12 @@
     "name": "Prototype Archaic",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/prototype-archaic.png"
+    "icon": "/weapons/prototype-archaic.png",
+    "names": {
+      "vi": "Mẫu Cổ Hoa",
+      "en": "Prototype Archaic",
+      "ko": "고화 프로토타입"
+    }
   },
   {
     "id": "12405",
@@ -1229,7 +1994,12 @@
     "name": "Rainslasher",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/rainslasher.png"
+    "icon": "/weapons/rainslasher.png",
+    "names": {
+      "vi": "Vũ Tài",
+      "en": "Rainslasher",
+      "ko": "빗물 베기"
+    }
   },
   {
     "id": "12404",
@@ -1237,7 +2007,12 @@
     "name": "Royal Greatsword",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/royal-greatsword.png"
+    "icon": "/weapons/royal-greatsword.png",
+    "names": {
+      "vi": "Đại Kiếm Tông Thất",
+      "en": "Royal Greatsword",
+      "ko": "왕실의 대검"
+    }
   },
   {
     "id": "12403",
@@ -1245,7 +2020,12 @@
     "name": "Sacrificial Greatsword",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/sacrificial-greatsword.png"
+    "icon": "/weapons/sacrificial-greatsword.png",
+    "names": {
+      "vi": "Đại Kiếm Tế Lễ",
+      "en": "Sacrificial Greatsword",
+      "ko": "제례 대검"
+    }
   },
   {
     "id": "12409",
@@ -1253,7 +2033,12 @@
     "name": "Serpent Spine",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/serpent-spine.png"
+    "icon": "/weapons/serpent-spine.png",
+    "names": {
+      "vi": "Kiếm Li Cốt",
+      "en": "Serpent Spine",
+      "ko": "이무기 검"
+    }
   },
   {
     "id": "12411",
@@ -1261,7 +2046,12 @@
     "name": "Snow-Tombed Starsilver",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/snow-tombed-starsilver.png"
+    "icon": "/weapons/snow-tombed-starsilver.png",
+    "names": {
+      "vi": "Tuyết Vùi Tinh Ngân",
+      "en": "Snow-Tombed Starsilver",
+      "ko": "설장의 성은"
+    }
   },
   {
     "id": "12424",
@@ -1269,7 +2059,12 @@
     "name": "Talking Stick",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/talking-stick.png"
+    "icon": "/weapons/talking-stick.png",
+    "names": {
+      "vi": "Gậy Đàm Phán",
+      "en": "Talking Stick",
+      "ko": "대화봉"
+    }
   },
   {
     "id": "12402",
@@ -1277,7 +2072,12 @@
     "name": "The Bell",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/the-bell.png"
+    "icon": "/weapons/the-bell.png",
+    "names": {
+      "vi": "Kiếm Chuông",
+      "en": "The Bell",
+      "ko": "시간의 검"
+    }
   },
   {
     "id": "12425",
@@ -1285,7 +2085,12 @@
     "name": "Tidal Shadow",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/tidal-shadow.png"
+    "icon": "/weapons/tidal-shadow.png",
+    "names": {
+      "vi": "Bóng Tối Thủy Triều",
+      "en": "Tidal Shadow",
+      "ko": "파도 그림자 대검"
+    }
   },
   {
     "id": "12407",
@@ -1293,7 +2098,12 @@
     "name": "Whiteblind",
     "rarity": 4,
     "weaponType": "claymore",
-    "icon": "/weapons/whiteblind.png"
+    "icon": "/weapons/whiteblind.png",
+    "names": {
+      "vi": "Kiếm Bạch Ảnh",
+      "en": "Whiteblind",
+      "ko": "백영검"
+    }
   },
   {
     "id": "13415",
@@ -1301,7 +2111,12 @@
     "name": "\"The Catch\"",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/the-catch.png"
+    "icon": "/weapons/the-catch.png",
+    "names": {
+      "vi": "Lao Xiên Cá",
+      "en": "\"The Catch\"",
+      "ko": "「어획」"
+    }
   },
   {
     "id": "13424",
@@ -1309,7 +2124,12 @@
     "name": "Ballad of the Fjords",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/ballad-of-the-fjords.png"
+    "icon": "/weapons/ballad-of-the-fjords.png",
+    "names": {
+      "vi": "Khúc Ca Vịnh Hẹp",
+      "en": "Ballad of the Fjords",
+      "ko": "협만의 노래"
+    }
   },
   {
     "id": "13404",
@@ -1317,7 +2137,12 @@
     "name": "Blackcliff Pole",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/blackcliff-pole.png"
+    "icon": "/weapons/blackcliff-pole.png",
+    "names": {
+      "vi": "Thương Hắc Nham",
+      "en": "Blackcliff Pole",
+      "ko": "흑암창"
+    }
   },
   {
     "id": "13403",
@@ -1325,7 +2150,12 @@
     "name": "Crescent Pike",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/crescent-pike.png"
+    "icon": "/weapons/crescent-pike.png",
+    "names": {
+      "vi": "Lưu Nguyệt Châm",
+      "en": "Crescent Pike",
+      "ko": "유월창"
+    }
   },
   {
     "id": "13405",
@@ -1333,7 +2163,12 @@
     "name": "Deathmatch",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/deathmatch.png"
+    "icon": "/weapons/deathmatch.png",
+    "names": {
+      "vi": "Thương Quyết Chiến",
+      "en": "Deathmatch",
+      "ko": "결투의 창"
+    }
   },
   {
     "id": "13426",
@@ -1341,7 +2176,12 @@
     "name": "Dialogues of the Desert Sages",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/dialogues-of-the-desert-sages.png"
+    "icon": "/weapons/dialogues-of-the-desert-sages.png",
+    "names": {
+      "vi": "Đối Thoại Của Hiền Giả Sa Mạc",
+      "en": "Dialogues of the Desert Sages",
+      "ko": "위대한 사막 현자의 대답"
+    }
   },
   {
     "id": "13401",
@@ -1349,7 +2189,12 @@
     "name": "Dragon's Bane",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/dragon-s-bane.png"
+    "icon": "/weapons/dragon-s-bane.png",
+    "names": {
+      "vi": "Tai Ương Của Rồng",
+      "en": "Dragon's Bane",
+      "ko": "용학살창"
+    }
   },
   {
     "id": "13409",
@@ -1357,7 +2202,12 @@
     "name": "Dragonspine Spear",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/dragonspine-spear.png"
+    "icon": "/weapons/dragonspine-spear.png",
+    "names": {
+      "vi": "Thương Long Tích",
+      "en": "Dragonspine Spear",
+      "ko": "용의 척추"
+    }
   },
   {
     "id": "13407",
@@ -1365,7 +2215,12 @@
     "name": "Favonius Lance",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/favonius-lance.png"
+    "icon": "/weapons/favonius-lance.png",
+    "names": {
+      "vi": "Thương Tây Phong",
+      "en": "Favonius Lance",
+      "ko": "페보니우스 장창"
+    }
   },
   {
     "id": "13431",
@@ -1373,7 +2228,12 @@
     "name": "Footprint of the Rainbow",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/footprint-of-the-rainbow.png"
+    "icon": "/weapons/footprint-of-the-rainbow.png",
+    "names": {
+      "vi": "Vết Tích Cầu Vồng",
+      "en": "Footprint of the Rainbow",
+      "ko": "무지개의 행적"
+    }
   },
   {
     "id": "13435",
@@ -1381,7 +2241,12 @@
     "name": "Frostbreath",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/frostbreath.png"
+    "icon": "/weapons/frostbreath.png",
+    "names": {
+      "vi": "Hàn Khí",
+      "en": "Frostbreath",
+      "ko": "서리 숨결"
+    }
   },
   {
     "id": "13414",
@@ -1389,7 +2254,12 @@
     "name": "Kitain Cross Spear",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/kitain-cross-spear.png"
+    "icon": "/weapons/kitain-cross-spear.png",
+    "names": {
+      "vi": "Giáo Thập Tự Kitain",
+      "en": "Kitain Cross Spear",
+      "ko": "키타인 십자창"
+    }
   },
   {
     "id": "13406",
@@ -1397,7 +2267,12 @@
     "name": "Lithic Spear",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/lithic-spear.png"
+    "icon": "/weapons/lithic-spear.png",
+    "names": {
+      "vi": "Thương Thiên Nham",
+      "en": "Lithic Spear",
+      "ko": "천암장창"
+    }
   },
   {
     "id": "13419",
@@ -1405,7 +2280,12 @@
     "name": "Missive Windspear",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/missive-windspear.png"
+    "icon": "/weapons/missive-windspear.png",
+    "names": {
+      "vi": "Mũi Nhọn Của Gió",
+      "en": "Missive Windspear",
+      "ko": "날카로운 바람의 서신"
+    }
   },
   {
     "id": "13417",
@@ -1413,7 +2293,12 @@
     "name": "Moonpiercer",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/moonpiercer.png"
+    "icon": "/weapons/moonpiercer.png",
+    "names": {
+      "vi": "Quán Nguyệt Thương",
+      "en": "Moonpiercer",
+      "ko": "달을 꿰뚫는 화살"
+    }
   },
   {
     "id": "13430",
@@ -1421,7 +2306,12 @@
     "name": "Mountain-Bracing Bolt",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/mountain-bracing-bolt.png"
+    "icon": "/weapons/mountain-bracing-bolt.png",
+    "names": {
+      "vi": "Mũi Đinh Trấn Núi",
+      "en": "Mountain-Bracing Bolt",
+      "ko": "산을 고정하는 못"
+    }
   },
   {
     "id": "13427",
@@ -1429,7 +2319,12 @@
     "name": "Prospector's Drill",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/prospector-s-drill.png"
+    "icon": "/weapons/prospector-s-drill.png",
+    "names": {
+      "vi": "Mũi Khoan Thăm Dò",
+      "en": "Prospector's Drill",
+      "ko": "탐사용 드릴"
+    }
   },
   {
     "id": "13433",
@@ -1437,7 +2332,12 @@
     "name": "Prospector's Shovel",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/prospector-s-shovel.png"
+    "icon": "/weapons/prospector-s-shovel.png",
+    "names": {
+      "vi": "Xẻng Đào Vàng",
+      "en": "Prospector's Shovel",
+      "ko": "채굴의 삽"
+    }
   },
   {
     "id": "13402",
@@ -1445,7 +2345,12 @@
     "name": "Prototype Starglitter",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/prototype-starglitter.png"
+    "icon": "/weapons/prototype-starglitter.png",
+    "names": {
+      "vi": "Mẫu Tinh Liêm",
+      "en": "Prototype Starglitter",
+      "ko": "별의 낫 프로토타입"
+    }
   },
   {
     "id": "13425",
@@ -1453,7 +2358,12 @@
     "name": "Rightful Reward",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/rightful-reward.png"
+    "icon": "/weapons/rightful-reward.png",
+    "names": {
+      "vi": "Thù Lao Của Chính Nghĩa",
+      "en": "Rightful Reward",
+      "ko": "공의의 보상"
+    }
   },
   {
     "id": "13408",
@@ -1461,7 +2371,12 @@
     "name": "Royal Spear",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/royal-spear.png"
+    "icon": "/weapons/royal-spear.png",
+    "names": {
+      "vi": "Thương Săn Tông Thất",
+      "en": "Royal Spear",
+      "ko": "왕실의 장창"
+    }
   },
   {
     "id": "13434",
@@ -1469,7 +2384,12 @@
     "name": "Sacrificer's Staff",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/sacrificer-s-staff.png"
+    "icon": "/weapons/sacrificer-s-staff.png",
+    "names": {
+      "vi": "Quyền Trượng Kẻ Thánh Tế",
+      "en": "Sacrificer's Staff",
+      "ko": "신성한 제사의 지팡이"
+    }
   },
   {
     "id": "13436",
@@ -1477,7 +2397,12 @@
     "name": "Song of the Vigil",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/song-of-the-vigil.png"
+    "icon": "/weapons/song-of-the-vigil.png",
+    "names": {
+      "vi": "Ca Dao Hy Vọng",
+      "en": "Song of the Vigil",
+      "ko": "수호의 노래"
+    }
   },
   {
     "id": "13432",
@@ -1485,7 +2410,12 @@
     "name": "Tamayuratei no Ohanashi",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/tamayuratei-no-ohanashi.png"
+    "icon": "/weapons/tamayuratei-no-ohanashi.png",
+    "names": {
+      "vi": "Tamayuratei no Ohanashi",
+      "en": "Tamayuratei no Ohanashi",
+      "ko": "쉼터의 이야기꾼"
+    }
   },
   {
     "id": "13416",
@@ -1493,7 +2423,12 @@
     "name": "Wavebreaker's Fin",
     "rarity": 4,
     "weaponType": "polearm",
-    "icon": "/weapons/wavebreaker-s-fin.png"
+    "icon": "/weapons/wavebreaker-s-fin.png",
+    "names": {
+      "vi": "Vây Cá Chẻ Sóng",
+      "en": "Wavebreaker's Fin",
+      "ko": "파도 베는 지느러미"
+    }
   },
   {
     "id": "11414",
@@ -1501,7 +2436,12 @@
     "name": "Amenoma Kageuchi",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/amenoma-kageuchi.png"
+    "icon": "/weapons/amenoma-kageuchi.png",
+    "names": {
+      "vi": "Đoản Đao Amenoma",
+      "en": "Amenoma Kageuchi",
+      "ko": "아메노마 카게우치가타나"
+    }
   },
   {
     "id": "11408",
@@ -1509,7 +2449,12 @@
     "name": "Blackcliff Longsword",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/blackcliff-longsword.png"
+    "icon": "/weapons/blackcliff-longsword.png",
+    "names": {
+      "vi": "Hắc Nham Trường Kiếm",
+      "en": "Blackcliff Longsword",
+      "ko": "흑암 장검"
+    }
   },
   {
     "id": "11432",
@@ -1517,7 +2462,12 @@
     "name": "Calamity of Eshu",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/calamity-of-eshu.png"
+    "icon": "/weapons/calamity-of-eshu.png",
+    "names": {
+      "vi": "Tai Họa Eshu",
+      "en": "Calamity of Eshu",
+      "ko": "에슈의 재앙"
+    }
   },
   {
     "id": "11415",
@@ -1525,7 +2475,12 @@
     "name": "Cinnabar Spindle",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/cinnabar-spindle.png"
+    "icon": "/weapons/cinnabar-spindle.png",
+    "names": {
+      "vi": "Con Thoi Chu Sa",
+      "en": "Cinnabar Spindle",
+      "ko": "진사의 방추"
+    }
   },
   {
     "id": "11436",
@@ -1533,7 +2488,12 @@
     "name": "Emberwell",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/emberwell.png"
+    "icon": "/weapons/emberwell.png",
+    "names": {
+      "vi": "Ngọn Nguồn Dẫn Lửa",
+      "en": "Emberwell",
+      "ko": "불꽃의 인도자"
+    }
   },
   {
     "id": "11401",
@@ -1541,7 +2501,12 @@
     "name": "Favonius Sword",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/favonius-sword.png"
+    "icon": "/weapons/favonius-sword.png",
+    "names": {
+      "vi": "Tây Phong Kiếm",
+      "en": "Favonius Sword",
+      "ko": "페보니우스 검"
+    }
   },
   {
     "id": "11413",
@@ -1549,7 +2514,12 @@
     "name": "Festering Desire",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/festering-desire.png"
+    "icon": "/weapons/festering-desire.png",
+    "names": {
+      "vi": "Răng Nanh Rỉ Sét",
+      "en": "Festering Desire",
+      "ko": "부식의 검"
+    }
   },
   {
     "id": "11425",
@@ -1557,7 +2527,12 @@
     "name": "Finale of the Deep",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/finale-of-the-deep.png"
+    "icon": "/weapons/finale-of-the-deep.png",
+    "names": {
+      "vi": "Nhạc Khúc Biển Sâu",
+      "en": "Finale of the Deep",
+      "ko": "해연의 피날레"
+    }
   },
   {
     "id": "11426",
@@ -1565,7 +2540,12 @@
     "name": "Fleuve Cendre Ferryman",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/fleuve-cendre-ferryman.png"
+    "icon": "/weapons/fleuve-cendre-ferryman.png",
+    "names": {
+      "vi": "Ống Đồng Fleuve Cendre",
+      "en": "Fleuve Cendre Ferryman",
+      "ko": "잿빛의 강 뱃사공"
+    }
   },
   {
     "id": "11431",
@@ -1573,7 +2553,12 @@
     "name": "Flute of Ezpitzal",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/flute-of-ezpitzal.png"
+    "icon": "/weapons/flute-of-ezpitzal.png",
+    "names": {
+      "vi": "Sáo Ezpitzal",
+      "en": "Flute of Ezpitzal",
+      "ko": "에스피찰의 피리"
+    }
   },
   {
     "id": "11435",
@@ -1581,7 +2566,12 @@
     "name": "Heretic's Molten Blade",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/heretic-s-molten-blade.png"
+    "icon": "/weapons/heretic-s-molten-blade.png",
+    "names": {
+      "vi": "Lưỡi Kiếm Dung Luyện Dị Đoan",
+      "en": "Heretic's Molten Blade",
+      "ko": "이단을 가르는 불꽃"
+    }
   },
   {
     "id": "11407",
@@ -1589,7 +2579,12 @@
     "name": "Iron Sting",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/iron-sting.png"
+    "icon": "/weapons/iron-sting.png",
+    "names": {
+      "vi": "Thiết Phong Kích",
+      "en": "Iron Sting",
+      "ko": "강철 벌침"
+    }
   },
   {
     "id": "11416",
@@ -1597,7 +2592,12 @@
     "name": "Kagotsurube Isshin",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/kagotsurube-isshin.png"
+    "icon": "/weapons/kagotsurube-isshin.png",
+    "names": {
+      "vi": "Kagotsurube Isshin",
+      "en": "Kagotsurube Isshin",
+      "ko": "카고츠루베 잇신"
+    }
   },
   {
     "id": "11405",
@@ -1605,7 +2605,12 @@
     "name": "Lion's Roar",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/lion-s-roar.png"
+    "icon": "/weapons/lion-s-roar.png",
+    "names": {
+      "vi": "Tiếng Hét Của Rồng",
+      "en": "Lion's Roar",
+      "ko": "용의 포효"
+    }
   },
   {
     "id": "11434",
@@ -1613,7 +2618,12 @@
     "name": "Moonweaver's Dawn",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/moonweaver-s-dawn.png"
+    "icon": "/weapons/moonweaver-s-dawn.png",
+    "names": {
+      "vi": "Bình Minh Của Người Dệt Trăng",
+      "en": "Moonweaver's Dawn",
+      "ko": "달을 엮는 자의 새벽빛"
+    }
   },
   {
     "id": "11437",
@@ -1621,7 +2631,12 @@
     "name": "New Bough",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/new-bough.png"
+    "icon": "/weapons/new-bough.png",
+    "names": {
+      "vi": "Cành Mới",
+      "en": "New Bough",
+      "ko": "새순"
+    }
   },
   {
     "id": "11406",
@@ -1629,7 +2644,12 @@
     "name": "Prototype Rancour",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/prototype-rancour.png"
+    "icon": "/weapons/prototype-rancour.png",
+    "names": {
+      "vi": "Mẫu Trảm Nham",
+      "en": "Prototype Rancour",
+      "ko": "참암 프로토타입"
+    }
   },
   {
     "id": "11404",
@@ -1637,7 +2657,12 @@
     "name": "Royal Longsword",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/royal-longsword.png"
+    "icon": "/weapons/royal-longsword.png",
+    "names": {
+      "vi": "Trường Kiếm Tông Thất",
+      "en": "Royal Longsword",
+      "ko": "왕실의 장검"
+    }
   },
   {
     "id": "11403",
@@ -1645,7 +2670,12 @@
     "name": "Sacrificial Sword",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/sacrificial-sword.png"
+    "icon": "/weapons/sacrificial-sword.png",
+    "names": {
+      "vi": "Kiếm Tế Lễ",
+      "en": "Sacrificial Sword",
+      "ko": "제례검"
+    }
   },
   {
     "id": "11417",
@@ -1653,7 +2683,12 @@
     "name": "Sapwood Blade",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/sapwood-blade.png"
+    "icon": "/weapons/sapwood-blade.png",
+    "names": {
+      "vi": "Kiếm Gỗ",
+      "en": "Sapwood Blade",
+      "ko": "원목 검"
+    }
   },
   {
     "id": "11433",
@@ -1661,7 +2696,12 @@
     "name": "Serenity's Call",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/serenity-s-call.png"
+    "icon": "/weapons/serenity-s-call.png",
+    "names": {
+      "vi": "Còi Yên Tĩnh",
+      "en": "Serenity's Call",
+      "ko": "고요한 휘파람"
+    }
   },
   {
     "id": "11438",
@@ -1669,7 +2709,12 @@
     "name": "Silver Light",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/silver-light.png"
+    "icon": "/weapons/silver-light.png",
+    "names": {
+      "vi": "Ngân Cang",
+      "en": "Silver Light",
+      "ko": "은강검"
+    }
   },
   {
     "id": "11430",
@@ -1677,7 +2722,12 @@
     "name": "Sturdy Bone",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/sturdy-bone.png"
+    "icon": "/weapons/sturdy-bone.png",
+    "names": {
+      "vi": "Xương Cứng",
+      "en": "Sturdy Bone",
+      "ko": "견고한 골검"
+    }
   },
   {
     "id": "11412",
@@ -1685,7 +2735,12 @@
     "name": "Sword of Descension",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/sword-of-descension.png"
+    "icon": "/weapons/sword-of-descension.png",
+    "names": {
+      "vi": "Kiếm Giáng Lâm",
+      "en": "Sword of Descension",
+      "ko": "강림의 검"
+    }
   },
   {
     "id": "11428",
@@ -1693,7 +2748,12 @@
     "name": "Sword of Narzissenkreuz",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/sword-of-narzissenkreuz.png"
+    "icon": "/weapons/sword-of-narzissenkreuz.png",
+    "names": {
+      "vi": "Lưỡi Kiếm Narzissenkreuz",
+      "en": "Sword of Narzissenkreuz",
+      "ko": "수선화 십자검"
+    }
   },
   {
     "id": "11410",
@@ -1701,7 +2761,12 @@
     "name": "The Alley Flash",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/the-alley-flash.png"
+    "icon": "/weapons/the-alley-flash.png",
+    "names": {
+      "vi": "Tia Sáng Nơi Hẻm Tối",
+      "en": "The Alley Flash",
+      "ko": "뒷골목의 섬광"
+    }
   },
   {
     "id": "11409",
@@ -1709,7 +2774,12 @@
     "name": "The Black Sword",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/the-black-sword.png"
+    "icon": "/weapons/the-black-sword.png",
+    "names": {
+      "vi": "Kiếm Đen",
+      "en": "The Black Sword",
+      "ko": "칠흑검"
+    }
   },
   {
     "id": "11427",
@@ -1717,7 +2787,12 @@
     "name": "The Dockhand's Assistant",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/the-dockhand-s-assistant.png"
+    "icon": "/weapons/the-dockhand-s-assistant.png",
+    "names": {
+      "vi": "Kiếm Bến Tàu",
+      "en": "The Dockhand's Assistant",
+      "ko": "뱃도랑 장검"
+    }
   },
   {
     "id": "11402",
@@ -1725,7 +2800,12 @@
     "name": "The Flute",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/the-flute.png"
+    "icon": "/weapons/the-flute.png",
+    "names": {
+      "vi": "Kiếm Sáo",
+      "en": "The Flute",
+      "ko": "피리검"
+    }
   },
   {
     "id": "11422",
@@ -1733,7 +2813,12 @@
     "name": "Toukabou Shigure",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/toukabou-shigure.png"
+    "icon": "/weapons/toukabou-shigure.png",
+    "names": {
+      "vi": "Toukabou Shigure",
+      "en": "Toukabou Shigure",
+      "ko": "꽃잎비"
+    }
   },
   {
     "id": "11424",
@@ -1741,7 +2826,12 @@
     "name": "Wolf-Fang",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/wolf-fang.png"
+    "icon": "/weapons/wolf-fang.png",
+    "names": {
+      "vi": "Nanh Sói",
+      "en": "Wolf-Fang",
+      "ko": "늑대 송곳니"
+    }
   },
   {
     "id": "11418",
@@ -1749,6 +2839,11 @@
     "name": "Xiphos' Moonlight",
     "rarity": 4,
     "weaponType": "sword",
-    "icon": "/weapons/xiphos-moonlight.png"
+    "icon": "/weapons/xiphos-moonlight.png",
+    "names": {
+      "vi": "Ánh Trăng Xiphos",
+      "en": "Xiphos' Moonlight",
+      "ko": "크시포스의 달빛"
+    }
   }
 ]

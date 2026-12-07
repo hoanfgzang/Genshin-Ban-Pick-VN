@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { useT } from '@/i18n'
 import { authService } from '@/services'
 import { errorMessage, useAuthStore } from './authStore'
 import { createRegisterSchema, type RegisterValues } from './schemas'
 
 export function RegisterForm({ onSuccess }: { onSuccess: () => void }) {
+  const { t } = useT()
   const registerUser = useAuthStore((s) => s.register)
   const [formError, setFormError] = useState<string | null>(null)
   const [requireEmail, setRequireEmail] = useState(false)
@@ -22,7 +24,7 @@ export function RegisterForm({ onSuccess }: { onSuccess: () => void }) {
     }
   }, [])
 
-  const schema = useMemo(() => createRegisterSchema(requireEmail), [requireEmail])
+  const schema = createRegisterSchema(requireEmail, t)
 
   const {
     register,
@@ -51,46 +53,46 @@ export function RegisterForm({ onSuccess }: { onSuccess: () => void }) {
         </div>
       )}
       <Input
-        label="UID Genshin"
+        label={t('auth.uidLabel')}
         inputMode="numeric"
-        placeholder="9–10 chữ số (vd: 801234567)"
+        placeholder={t('auth.uidRegisterPlaceholder')}
         autoComplete="username"
         autoFocus
-        hint="Dùng làm mã định danh đăng nhập và hiển thị khi vào trận."
+        hint={t('auth.uidRegisterHint')}
         error={errors.uid?.message}
         {...register('uid')}
       />
       <Input
-        label="Tên hiển thị"
-        placeholder="Tên bạn muốn hiện trong phòng đấu"
+        label={t('auth.displayNameLabel')}
+        placeholder={t('auth.displayNamePlaceholder')}
         autoComplete="nickname"
         error={errors.displayName?.message}
         {...register('displayName')}
       />
       <Input
-        label={requireEmail ? 'Email' : 'Email (không bắt buộc)'}
+        label={requireEmail ? t('auth.emailLabelRequired') : t('auth.emailLabelOptional')}
         type="email"
         autoComplete="email"
         error={errors.email?.message}
         {...register('email')}
       />
       <Input
-        label="Mật khẩu"
+        label={t('auth.passwordLabel')}
         type="password"
         autoComplete="new-password"
-        hint="Tối thiểu 8 ký tự."
+        hint={t('auth.passwordHintMin')}
         error={errors.password?.message}
         {...register('password')}
       />
       <Input
-        label="Xác nhận mật khẩu"
+        label={t('auth.confirmPasswordLabel')}
         type="password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
         {...register('confirmPassword')}
       />
       <Button type="submit" variant="primary" size="lg" loading={isSubmitting}>
-        Tạo tài khoản
+        {t('auth.registerSubmit')}
       </Button>
     </form>
   )

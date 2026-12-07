@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/components/ui/toast'
+import { translateError, translateNotice, type WsNoticePayload } from '@/i18n'
 import {
   getServerNowMs,
   recordOneWayClockSample,
@@ -8,16 +9,13 @@ import {
 } from '@/lib/serverClock'
 import { matchService, type MatchState } from '@/services'
 
-interface WsNotice {
-  tone?: 'info' | 'success' | 'error'
-  message: string
-}
-
 interface WsMessage {
   type: 'match:state' | 'match:error' | 'pong'
   state?: MatchState
-  notice?: WsNotice
+  notice?: WsNoticePayload
   code?: string
+  errorKey?: string
+  params?: Record<string, unknown>
   message?: string
   serverNow?: string
   serverEpoch?: string
@@ -139,10 +137,11 @@ export function useMatchSocket(code: string | undefined) {
               recordOneWayClockSample(serverNowMs, receivedAt)
             }
             setState(msg.state)
-            if (msg.notice?.message) {
-              if (msg.notice.tone === 'success') toast.success(msg.notice.message)
-              else if (msg.notice.tone === 'error') toast.error(msg.notice.message)
-              else toast.info(msg.notice.message)
+            if (msg.notice && (msg.notice.key || msg.notice.message)) {
+              const noticeText = translateNotice(msg.notice)
+              if (msg.notice.tone === 'success') toast.success(noticeText)
+              else if (msg.notice.tone === 'error') toast.error(noticeText)
+              else toast.info(noticeText)
             }
           } else if (msg.type === 'pong') {
             clearPongTimer()
@@ -166,8 +165,8 @@ export function useMatchSocket(code: string | undefined) {
             ) {
               void resyncFromRest(pongEpoch, pongVersion)
             }
-          } else if (msg.type === 'match:error' && msg.message) {
-            toast.error(msg.message)
+          } else if (msg.type === 'match:error' && (msg.errorKey || msg.code || msg.message)) {
+            toast.error(translateError(msg.errorKey ?? msg.code, msg.params, msg.message))
           }
         } catch {
           // ignore malformed frames

@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { ElementIcon } from '@/components/ui/ElementIcon'
 import { Segmented } from '@/components/ui/Segmented'
-import { ELEMENT_LABEL, ELEMENTS, WEAPON_LABEL, WEAPONS, type Rarity } from '@/domain/character'
+import { ELEMENTS, WEAPONS, type Rarity } from '@/domain/character'
+import { getElementLabel, getWeaponTypeLabel, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import {
   DEFAULT_FILTER,
@@ -22,23 +23,8 @@ function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
 }
 
-const OWN_OPTIONS: { value: OwnershipFilter; label: string }[] = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'owned', label: 'Đã có' },
-  { value: 'missing', label: 'Chưa có' },
-]
-
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'rarity', label: 'Độ hiếm' },
-  { value: 'name', label: 'Tên A–Z' },
-  { value: 'element', label: 'Hệ' },
-  { value: 'cost', label: 'Cost' },
-  { value: 'constellation', label: 'Cung mệnh' },
-  { value: 'level', label: 'Level' },
-  { value: 'release', label: 'Mới nhất' },
-]
-
 export function InventoryFilters({ filter, onChange }: Props) {
+  const { locale, t } = useT()
   const [open, setOpen] = useState(false)
   const set = (patch: Partial<InventoryFilter>) => onChange({ ...filter, ...patch })
   const activeCount =
@@ -46,6 +32,22 @@ export function InventoryFilters({ filter, onChange }: Props) {
     filter.weapons.length +
     filter.rarities.length +
     (filter.ownership !== 'all' ? 1 : 0)
+
+  const ownOptions: { value: OwnershipFilter; label: string }[] = [
+    { value: 'all', label: t('inventory.own.all') },
+    { value: 'owned', label: t('inventory.own.owned') },
+    { value: 'missing', label: t('inventory.own.missing') },
+  ]
+
+  const sortOptions: { value: SortKey; label: string }[] = [
+    { value: 'rarity', label: t('inventory.sort.rarity') },
+    { value: 'name', label: t('inventory.sort.name') },
+    { value: 'element', label: t('inventory.sort.element') },
+    { value: 'cost', label: t('inventory.sort.cost') },
+    { value: 'constellation', label: t('inventory.sort.constellation') },
+    { value: 'level', label: t('inventory.sort.level') },
+    { value: 'release', label: t('inventory.sort.release') },
+  ]
 
   return (
     <div className="flex flex-col gap-3">
@@ -66,8 +68,8 @@ export function InventoryFilters({ filter, onChange }: Props) {
             type="search"
             value={filter.q}
             onChange={(e) => set({ q: e.target.value })}
-            placeholder="Tìm nhân vật…"
-            aria-label="Tìm nhân vật"
+            placeholder={t('inventory.searchPlaceholder')}
+            aria-label={t('inventory.searchAria')}
             className="h-10 w-full rounded-lg border border-line bg-bg/60 pr-3 pl-9 text-sm focus:border-gold focus:ring-2 focus:ring-gold/25 focus:outline-none"
           />
         </div>
@@ -79,7 +81,8 @@ export function InventoryFilters({ filter, onChange }: Props) {
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          Bộ lọc{activeCount > 0 ? ` (${activeCount})` : ''}
+          {t('inventory.filterBtn')}
+          {activeCount > 0 ? ` (${activeCount})` : ''}
         </Button>
 
         <div
@@ -89,20 +92,20 @@ export function InventoryFilters({ filter, onChange }: Props) {
           )}
         >
           <Segmented
-            label="Lọc sở hữu"
+            label={t('inventory.ownAria')}
             size="sm"
             value={filter.ownership}
-            options={OWN_OPTIONS}
+            options={ownOptions}
             onChange={(ownership) => set({ ownership })}
           />
           <label className="flex items-center gap-2 text-sm text-muted">
-            Sắp xếp
+            {t('inventory.sortLabel')}
             <select
               value={filter.sort}
               onChange={(e) => set({ sort: e.target.value as SortKey })}
               className="h-9 cursor-pointer rounded-lg border border-line bg-bg/60 px-2 text-sm text-text focus:border-gold focus:outline-none"
             >
-              {SORT_OPTIONS.map((o) => (
+              {sortOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
@@ -115,7 +118,7 @@ export function InventoryFilters({ filter, onChange }: Props) {
       <div
         className={cn('flex-wrap items-center gap-2', open ? 'flex' : 'hidden md:flex')}
         role="group"
-        aria-label="Lọc theo nguyên tố, độ hiếm, vũ khí"
+        aria-label={t('inventory.groupFilterAria')}
       >
         {ELEMENTS.map((el) => (
           <Chip
@@ -124,7 +127,7 @@ export function InventoryFilters({ filter, onChange }: Props) {
             onClick={() => set({ elements: toggle(filter.elements, el) })}
           >
             <ElementIcon element={el} className="size-3.5" />
-            {ELEMENT_LABEL[el]}
+            {getElementLabel(el, locale)}
           </Chip>
         ))}
         <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
@@ -135,7 +138,7 @@ export function InventoryFilters({ filter, onChange }: Props) {
             onClick={() => set({ rarities: toggle(filter.rarities, r) })}
           >
             <span className={r === 5 ? 'text-geo' : 'text-electro'}>★</span>
-            {r} sao
+            {t('inventory.starLabel', { rarity: r })}
           </Chip>
         ))}
         <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
@@ -145,7 +148,7 @@ export function InventoryFilters({ filter, onChange }: Props) {
             active={filter.weapons.includes(w)}
             onClick={() => set({ weapons: toggle(filter.weapons, w) })}
           >
-            {WEAPON_LABEL[w]}
+            {getWeaponTypeLabel(w, locale)}
           </Chip>
         ))}
         {isFilterActive(filter) && (
@@ -154,7 +157,7 @@ export function InventoryFilters({ filter, onChange }: Props) {
             onClick={() => onChange({ ...DEFAULT_FILTER, sort: filter.sort })}
             className="ml-1 cursor-pointer text-xs text-gold underline-offset-2 hover:underline"
           >
-            Xóa bộ lọc
+            {t('inventory.clearFilters')}
           </button>
         )}
       </div>

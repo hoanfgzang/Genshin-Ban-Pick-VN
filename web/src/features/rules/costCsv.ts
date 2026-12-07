@@ -1,9 +1,20 @@
-import { ELEMENT_LABEL, WEAPON_LABEL, type Character } from '@/domain/character'
+import type { Character } from '@/domain/character'
 import { COST_CHARACTER_BY_SLUG, COST_CHARACTERS } from '@/domain/characters'
 import { getWeaponCustomCostMode, round2 } from '@/domain/cost'
 import type { CharacterCustomCost, CostRules, WeaponCustomCost } from '@/domain/ruleset'
 import type { Weapon } from '@/domain/weapon'
 import { WEAPON_BY_SLUG, WEAPONS_LIST } from '@/domain/weapons'
+import {
+  getAllCharacterSearchNames,
+  getAllWeaponSearchNames,
+  getCharacterName,
+  getCurrentLocale,
+  getElementLabel,
+  getWeaponName,
+  getWeaponTypeLabel,
+  t,
+  type Locale,
+} from '@/i18n'
 import { normalizeVi } from './costTableUtils'
 
 const UTF8_BOM = '\uFEFF'
@@ -126,15 +137,30 @@ function arraysEqual(a: readonly number[], b: readonly number[]): boolean {
   return a.every((val, idx) => round2(val) === round2(b[idx] ?? 0))
 }
 
-const CHAR_BY_NORM_NAME = new Map(COST_CHARACTERS.map((c) => [normalizeVi(c.name), c]))
-const WEAPON_BY_NORM_NAME = new Map(WEAPONS_LIST.map((w) => [normalizeVi(w.name), w]))
+const CHAR_BY_NORM_NAME = new Map<string, Character>()
+for (const c of COST_CHARACTERS) {
+  for (const label of getAllCharacterSearchNames(c)) {
+    const key = normalizeVi(label)
+    if (key && !CHAR_BY_NORM_NAME.has(key)) CHAR_BY_NORM_NAME.set(key, c)
+  }
+}
+
+const WEAPON_BY_NORM_NAME = new Map<string, Weapon>()
+for (const w of WEAPONS_LIST) {
+  for (const label of getAllWeaponSearchNames(w)) {
+    const key = normalizeVi(label)
+    if (key && !WEAPON_BY_NORM_NAME.has(key)) WEAPON_BY_NORM_NAME.set(key, w)
+  }
+}
 
 // ---------- CSV Nhân vật ----------
 
 export function exportCharacterCostCsv(
   characters: readonly Character[],
   costRules: CostRules,
+  localeOverride?: Locale,
 ): string {
+  const locale = localeOverride ?? getCurrentLocale()
   const lines: string[] = [
     csvRow(['slug', 'name', 'rarity', 'element', 'type', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'note']),
   ]
@@ -143,12 +169,13 @@ export function exportCharacterCostCsv(
   for (const c of characters) {
     const defaults = c.rarity === 5 ? costRules.defaultChar5Costs : costRules.defaultChar4Costs
     const baseValues = costRules.characterOverrides[c.slug] ?? defaults
-    const elementLabel = c.element ? ELEMENT_LABEL[c.element] : 'Khác'
+    const elementLabel = c.element ? getElementLabel(c.element, locale) : t('common.other', undefined, locale)
+    const displayName = getCharacterName(c, locale)
 
     lines.push(
       csvRow([
         c.slug,
-        c.name,
+        displayName,
         `${c.rarity}★`,
         elementLabel,
         'base',
@@ -161,7 +188,7 @@ export function exportCharacterCostCsv(
       lines.push(
         csvRow([
           c.slug,
-          c.name,
+          displayName,
           `${c.rarity}★`,
           elementLabel,
           'custom',
@@ -198,7 +225,7 @@ export function parseCharacterCostCsv(
 ): CharacterCsvParseResult {
   const { delimiter, rows } = parseCsvMatrix(rawText)
   if (rows.length < 2) {
-    return { ok: false, error: 'File CSV trống hoặc không có dòng dữ liệu nào.' }
+    return { ok: false, error: t('rules.csv.err.empty') }
   }
 
   const headers = rows[0].map((h) => h.trim().toLowerCase())
@@ -207,12 +234,12 @@ export function parseCharacterCostCsv(
   const slugCol = col('slug')
   const nameCol = col('name')
   if (slugCol < 0 && nameCol < 0) {
-    return { ok: false, error: 'Thiếu cột "slug" hoặc "name" trong tiêu đề CSV.' }
+    return { ok: false, error: t('rules.csv.err.missingSlugOrName') }
   }
 
   const cCols = [0, 1, 2, 3, 4, 5, 6].map((i) => col(`c${i}`))
   if (cCols.some((idx) => idx < 0)) {
-    return { ok: false, error: 'File CSV nhân vật phải có đủ 7 cột c0, c1, c2, c3, c4, c5, c6.' }
+    return { ok: false, error: t('rules.csv.err.missingCharCols') }
   }
 
   const typeCol = col('type')
@@ -253,7 +280,7 @@ export function parseCharacterCostCsv(
       if (val === null) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${char.name}): giá trị cột C${k} không hợp lệ (phải là số >= 0).`,
+          error: t('rules.csv.err.invalidCCol', { line: lineNo, name: getCharacterName(char), c: k }),
         }
       }
       costs.push(val)
@@ -266,7 +293,7 @@ export function parseCharacterCostCsv(
     if (rawType && rawType !== 'base' && rawType !== 'custom') {
       return {
         ok: false,
-        error: `Dòng ${lineNo} (${char.name}): cột "type" chỉ nhận "base" hoặc "custom".`,
+        error: t('rules.csv.err.invalidCharType', { line: lineNo, name: getCharacterName(char) }),
       }
     }
 
@@ -280,7 +307,7 @@ export function parseCharacterCostCsv(
       if (!note) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${char.name}): dòng Custom Cost bắt buộc phải có ghi chú điều kiện ở cột "note".`,
+          error: t('rules.csv.err.customNoteRequired', { line: lineNo, name: getCharacterName(char) }),
         }
       }
       const list = nextCustomCosts[char.slug] ?? []
@@ -312,7 +339,7 @@ export function parseCharacterCostCsv(
   if (touchedSlugs.size === 0) {
     return {
       ok: false,
-      error: 'Không khớp được nhân vật nào trong file CSV.',
+      error: t('rules.csv.err.noMatchedChars'),
     }
   }
 
@@ -332,7 +359,12 @@ export function parseCharacterCostCsv(
 
 // ---------- CSV Vũ khí ----------
 
-export function exportWeaponCostCsv(weapons: readonly Weapon[], costRules: CostRules): string {
+export function exportWeaponCostCsv(
+  weapons: readonly Weapon[],
+  costRules: CostRules,
+  localeOverride?: Locale,
+): string {
+  const locale = localeOverride ?? getCurrentLocale()
   const lines: string[] = [
     csvRow([
       'slug',
@@ -367,13 +399,15 @@ export function exportWeaponCostCsv(weapons: readonly Weapon[], costRules: CostR
         : costRules.defaultWeapon4RefinementSeconds
     const baseCost = costRules.weaponCostOverrides[w.slug] ?? defaultCost
     const baseRef = costRules.weaponRefinementOverrides[w.slug] ?? defaultRef
+    const displayName = getWeaponName(w, locale)
+    const weaponTypeLabel = getWeaponTypeLabel(w.weaponType, locale)
 
     lines.push(
       csvRow([
         w.slug,
-        w.name,
+        displayName,
         `${w.rarity}★`,
-        WEAPON_LABEL[w.weaponType],
+        weaponTypeLabel,
         'base',
         round2(baseCost),
         ...[0, 1, 2, 3, 4].map((idx) => round2(baseRef[idx] ?? 0)),
@@ -399,9 +433,9 @@ export function exportWeaponCostCsv(weapons: readonly Weapon[], costRules: CostR
         lines.push(
           csvRow([
             w.slug,
-            w.name,
+            displayName,
             `${w.rarity}★`,
-            WEAPON_LABEL[w.weaponType],
+            weaponTypeLabel,
             'signature',
             round2(sigCosts[0] ?? 0),
             ...[0, 1, 2, 3, 4].map((idx) => round2(custom.refinementSeconds[idx] ?? 0)),
@@ -414,9 +448,9 @@ export function exportWeaponCostCsv(weapons: readonly Weapon[], costRules: CostR
         lines.push(
           csvRow([
             w.slug,
-            w.name,
+            displayName,
             `${w.rarity}★`,
-            WEAPON_LABEL[w.weaponType],
+            weaponTypeLabel,
             'custom',
             round2(custom.cost),
             ...[0, 1, 2, 3, 4].map((idx) => round2(custom.refinementSeconds[idx] ?? 0)),
@@ -459,7 +493,7 @@ export type WeaponCsvParseResult =
 export function parseWeaponCostCsv(rawText: string, costRules: CostRules): WeaponCsvParseResult {
   const { delimiter, rows } = parseCsvMatrix(rawText)
   if (rows.length < 2) {
-    return { ok: false, error: 'File CSV trống hoặc không có dòng dữ liệu nào.' }
+    return { ok: false, error: t('rules.csv.err.empty') }
   }
 
   const headers = rows[0].map((h) => h.trim().toLowerCase())
@@ -468,13 +502,13 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
   const slugCol = col('slug')
   const nameCol = col('name')
   if (slugCol < 0 && nameCol < 0) {
-    return { ok: false, error: 'Thiếu cột "slug" hoặc "name" trong tiêu đề CSV.' }
+    return { ok: false, error: t('rules.csv.err.missingSlugOrName') }
   }
 
   const costCol = col('cost')
   const rCols = [1, 2, 3, 4, 5].map((i) => col(`r${i}`))
   if (costCol < 0 || rCols.some((idx) => idx < 0)) {
-    return { ok: false, error: 'File CSV vũ khí phải có đủ cột cost và r1, r2, r3, r4, r5.' }
+    return { ok: false, error: t('rules.csv.err.missingWeaponCols') }
   }
 
   const typeCol = col('type')
@@ -527,7 +561,7 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
     ) {
       return {
         ok: false,
-        error: `Dòng ${lineNo} (${weapon.name}): cột "type" chỉ nhận "base", "custom" hoặc "signature".`,
+        error: t('rules.csv.err.invalidWeaponType', { line: lineNo, name: getWeaponName(weapon) }),
       }
     }
 
@@ -536,7 +570,7 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
     if (!isSignature && baseCost === null) {
       return {
         ok: false,
-        error: `Dòng ${lineNo} (${weapon.name}): giá trị cột "cost" không hợp lệ (phải là số >= 0).`,
+        error: t('rules.csv.err.invalidCostCol', { line: lineNo, name: getWeaponName(weapon) }),
       }
     }
 
@@ -546,7 +580,11 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       if (val === null) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): giá trị cột R${k + 1} không hợp lệ (phải là số >= 0).`,
+          error: t('rules.csv.err.invalidRCol', {
+            line: lineNo,
+            name: getWeaponName(weapon),
+            r: k + 1,
+          }),
         }
       }
       refSeconds.push(val)
@@ -563,14 +601,14 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       if (charSlugCol < 0 || cCols.some((idx) => idx < 0)) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): dòng "signature" yêu cầu đủ các cột characterSlug và c0..c6.`,
+          error: t('rules.csv.err.sigColsRequired', { line: lineNo, name: getWeaponName(weapon) }),
         }
       }
       const rawChar = (r[charSlugCol] ?? '').trim()
       if (!rawChar) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): dòng "signature" bắt buộc phải có nhân vật ở cột "characterSlug".`,
+          error: t('rules.csv.err.sigCharRequired', { line: lineNo, name: getWeaponName(weapon) }),
         }
       }
       const normCharSlug = rawChar.toLowerCase().replace(/^traveler-(?:boy|girl)-/, 'traveler-')
@@ -579,20 +617,32 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       if (!char) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): không nhận diện được nhân vật trấn "${rawChar}".`,
+          error: t('rules.csv.err.sigCharUnknown', {
+            line: lineNo,
+            name: getWeaponName(weapon),
+            char: rawChar,
+          }),
         }
       }
       if (char.weapon !== weapon.weaponType) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): nhân vật ${char.name} không sử dụng loại vũ khí của ${weapon.name}.`,
+          error: t('rules.csv.err.sigWeaponMismatch', {
+            line: lineNo,
+            name: getWeaponName(weapon),
+            char: getCharacterName(char),
+          }),
         }
       }
       const seenChars = seenSigCharsByWeapon.get(weapon.slug) ?? new Set<string>()
       if (seenChars.has(char.slug)) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): trùng nhân vật trấn "${char.name}" trên cùng vũ khí.`,
+          error: t('rules.csv.err.sigCharDuplicate', {
+            line: lineNo,
+            name: getWeaponName(weapon),
+            char: getCharacterName(char),
+          }),
         }
       }
       seenChars.add(char.slug)
@@ -604,7 +654,11 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
         if (val === null) {
           return {
             ok: false,
-            error: `Dòng ${lineNo} (${weapon.name}): giá trị cột C${k} cho luật Trấn không hợp lệ (phải là số >= 0).`,
+            error: t('rules.csv.err.sigInvalidCCol', {
+              line: lineNo,
+              name: getWeaponName(weapon),
+              c: k,
+            }),
           }
         }
         cCosts.push(val)
@@ -616,7 +670,7 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
         mode: 'signature',
         cost: cCosts[0] ?? 0,
         refinementSeconds: refSeconds,
-        note: (note || `Trấn ${char.name}`).slice(0, 300),
+        note: (note || `${t('rules.badge.signaturePrefix')} ${getCharacterName(char)}`).slice(0, 300),
         characterSlug: char.slug,
         constellationCosts: cCosts,
       })
@@ -626,7 +680,7 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
       if (!note) {
         return {
           ok: false,
-          error: `Dòng ${lineNo} (${weapon.name}): dòng Custom Cost bắt buộc phải có ghi chú điều kiện ở cột "note".`,
+          error: t('rules.csv.err.customNoteRequired', { line: lineNo, name: getWeaponName(weapon) }),
         }
       }
       const list = nextCustomCosts[weapon.slug] ?? []
@@ -684,7 +738,7 @@ export function parseWeaponCostCsv(rawText: string, costRules: CostRules): Weapo
   if (touchedSlugs.size === 0) {
     return {
       ok: false,
-      error: 'Không khớp được vũ khí nào trong file CSV.',
+      error: t('rules.csv.err.noMatchedWeapons'),
     }
   }
 

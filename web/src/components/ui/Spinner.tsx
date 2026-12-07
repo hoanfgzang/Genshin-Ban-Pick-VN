@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 export function Spinner({ className }: { className?: string }) {
@@ -14,11 +15,12 @@ export function Spinner({ className }: { className?: string }) {
   )
 }
 
-export function FullPageSpinner({ label = 'Đang tải…' }: { label?: string }) {
+export function FullPageSpinner({ label }: { label?: string }) {
+  const { t } = useT()
   return (
     <div className="flex min-h-[50vh] items-center justify-center gap-3 text-muted" role="status">
       <Spinner />
-      <span>{label}</span>
+      <span>{label ?? t('common.loading')}</span>
     </div>
   )
 }

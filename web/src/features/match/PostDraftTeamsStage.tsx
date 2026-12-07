@@ -4,6 +4,7 @@ import type { MatchSide } from '@/domain/ruleset'
 import { getCharacter } from '@/domain/characters'
 import { formatCost } from '@/domain/cost'
 import { getWeapon } from '@/domain/weapons'
+import { getCharacterName, getWeaponName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPickSlot, MatchState } from '@/services'
 import { DualRosterGrid } from './DualRosterGrid'
@@ -41,6 +42,7 @@ export function PostDraftTeamsStage({
   onUndoStep,
   onRequestUndo,
 }: Props) {
+  const { t, locale } = useT()
   const [swapSource, setSwapSource] = useState<{ side: MatchSide; lineupIndex: number } | null>(null)
   const [dragState, setDragState] = useState<{
     side: MatchSide
@@ -115,12 +117,14 @@ export function PostDraftTeamsStage({
                 isBlue ? 'bg-hydro/20 text-hydro' : 'bg-danger/20 text-danger',
               )}
             >
-              {isBlue ? 'Đội Xanh · Trái' : 'Đội Đỏ · Phải'}
+              {isBlue ? t('match.teams.blueBadge') : t('match.teams.redBadge')}
             </span>
             <strong className="text-sm text-text">{sideState.player?.displayName ?? '—'}</strong>
             {canReorder && (
               <span className="rounded bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold-strong">
-                {isAdmin && mySide !== side ? 'Admin: Sửa vị trí' : 'Kéo thả hoặc bấm để đổi vị trí'}
+                {isAdmin && mySide !== side
+                  ? t('match.teams.adminReorder')
+                  : t('match.teams.reorderHint')}
               </span>
             )}
           </div>
@@ -134,7 +138,7 @@ export function PostDraftTeamsStage({
                 onReorderLineup(side, swapTeams(order, 0, 1))
               }}
             >
-              Đổi Half 1 ↔ Half 2
+              {t('match.teams.swapHalves')}
             </Button>
           )}
         </div>
@@ -146,7 +150,12 @@ export function PostDraftTeamsStage({
           )}
         >
           {teams.map((teamSlots, teamIdx) => {
-            const label = teamIdx === 0 ? 'Half 1' : teamIdx === 1 ? 'Half 2' : `Team ${teamIdx + 1}`
+            const label =
+              teamIdx === 0
+                ? t('match.teams.half1')
+                : teamIdx === 1
+                  ? t('match.teams.half2')
+                  : t('match.teams.teamN', { n: teamIdx + 1 })
             const labelOnTop = isBlue ? teamIdx % 2 === 1 : teamIdx % 2 === 0
             const staggerTop = useStagger && labelOnTop ? 'xl:mt-5' : ''
 
@@ -158,7 +167,9 @@ export function PostDraftTeamsStage({
                 )}
               >
                 <span>{label}</span>
-                <span className="text-[10px] font-medium text-muted">({teamSlots.length} NV)</span>
+                <span className="text-[10px] font-medium text-muted">
+                  {t('match.teams.charCount', { count: teamSlots.length })}
+                </span>
               </div>
             )
 
@@ -236,19 +247,20 @@ export function PostDraftTeamsStage({
 
         {sideState.picks.some((p) => p.characterCustomCostNote || p.weaponCustomCostNote) && (
           <div className="rounded-lg border border-hydro/35 bg-hydro/5 px-3 py-2 text-[11px]">
-            <div className="mb-1 font-bold text-hydro">Custom Cost đang áp dụng:</div>
+            <div className="mb-1 font-bold text-hydro">{t('match.teams.customCostApplied')}</div>
             <ul className="space-y-0.5 text-text">
               {sideState.picks.flatMap((p) => {
                 const items: string[] = []
+                const ch = getCharacter(p.characterSlug)
+                const chName = ch ? getCharacterName(ch, locale) : p.characterSlug
                 if (p.characterCustomCostNote) {
-                  const chName = getCharacter(p.characterSlug)?.name ?? p.characterSlug
                   items.push(
                     `• ${chName} (C${p.constellation} · ${formatCost(p.characterCost)} cost): ${p.characterCustomCostNote}`,
                   )
                 }
                 if (p.weaponCustomCostNote && p.weaponSlug) {
-                  const chName = getCharacter(p.characterSlug)?.name ?? p.characterSlug
-                  const wpName = getWeapon(p.weaponSlug)?.name ?? p.weaponSlug
+                  const wp = getWeapon(p.weaponSlug)
+                  const wpName = wp ? getWeaponName(wp, locale) : p.weaponSlug
                   items.push(
                     `• ${wpName} (R${p.refinement} · ${formatCost(p.weaponCost)} cost · ${chName} C${p.constellation}): ${p.weaponCustomCostNote}`,
                   )
@@ -270,7 +282,9 @@ export function PostDraftTeamsStage({
     )
     const pickIdx = order[swapSource.lineupIndex]
     const pick = state.sides[swapSource.side].picks[pickIdx]
-    return pick ? (getCharacter(pick.characterSlug)?.name ?? pick.characterSlug) : null
+    if (!pick) return null
+    const ch = getCharacter(pick.characterSlug)
+    return ch ? getCharacterName(ch, locale) : pick.characterSlug
   })()
 
   const mySideState = mySide ? state.sides[mySide] : null
@@ -286,11 +300,14 @@ export function PostDraftTeamsStage({
           className="panel flex flex-wrap items-center justify-between gap-2 border-gold/60 bg-gold/10 px-4 py-2 text-xs text-text"
         >
           <span>
-            Đang chọn <strong className="text-gold-strong">{swapCharName}</strong> — bấm vào nhân vật
-            khác cùng đội để hoán đổi vị trí/team (nhấn <kbd className="rounded bg-bg px-1.5 py-0.5">Esc</kbd> để hủy).
+            {t('match.teams.swapStatusBefore')}{' '}
+            <strong className="text-gold-strong">{swapCharName}</strong>{' '}
+            {t('match.teams.swapStatusMiddle')}{' '}
+            <kbd className="rounded bg-bg px-1.5 py-0.5">Esc</kbd>{' '}
+            {t('match.teams.swapStatusAfter')}
           </span>
           <Button size="sm" variant="ghost" onClick={() => setSwapSource(null)}>
-            Hủy chọn
+            {t('match.teams.cancelSelect')}
           </Button>
         </div>
       )}
@@ -301,31 +318,27 @@ export function PostDraftTeamsStage({
           {state.status === 'weapon_phase' ? (
             mySideState ? (
               <span>
-                Vũ khí đã chọn:{' '}
+                {t('match.teams.weaponsSelected')}{' '}
                 <strong className={filledWeapons === totalPicks ? 'text-success' : 'text-gold-strong'}>
                   {filledWeapons} / {totalPicks}
                 </strong>{' '}
-                <span className="text-muted">
-                  (ô trống tự tính vũ khí 4★ · 0 cost, có thể khóa ngay)
-                </span>
-                {isAdmin && ' · Admin có thể chỉnh vũ khí & vị trí cho cả 2 bên.'}
+                <span className="text-muted">{t('match.teams.weaponsDefaultHint')}</span>
+                {isAdmin && t('match.teams.adminCanEditBoth')}
               </span>
             ) : (
               <span>
-                {isAdmin
-                  ? 'Chế độ Admin: bạn có thể sắp xếp lại vị trí & chỉnh vũ khí cho cả 2 bên.'
-                  : 'Đang chờ hai người chơi hoàn tất vũ khí và sắp xếp đội hình…'}
+                {isAdmin ? t('match.teams.adminWeaponMode') : t('match.teams.waitingWeapons')}
               </span>
             )
           ) : (
             <span>
               {isAdmin
-                ? 'Chế độ Admin: vẫn có thể điều chỉnh lại vị trí/team của cả 2 bên.'
+                ? t('match.teams.adminPostMode')
                 : state.status === 'scoring'
-                  ? 'Đội hình hiển thị theo thứ tự bạn đã sắp xếp (có thể điều chỉnh lại trước khi kết thúc).'
+                  ? t('match.teams.scoringHint')
                   : state.status === 'between_games'
-                    ? 'Ván đấu đã hoàn tất — hãy chọn bên và sẵn sàng ván tiếp theo ở phía trên.'
-                    : 'Trận đấu đã kết thúc.'}
+                    ? t('match.teams.betweenGamesHint')
+                    : t('match.teams.finishedHint')}
             </span>
           )}
         </div>
@@ -333,7 +346,7 @@ export function PostDraftTeamsStage({
         <div className="flex flex-wrap items-center gap-2">
           {state.status === 'weapon_phase' && isAdmin && (
             <Button size="sm" variant="secondary" onClick={onUndoStep}>
-              Admin: Lùi về Ban/Pick
+              {t('match.teams.adminUndoToDraft')}
             </Button>
           )}
           {state.status === 'weapon_phase' && !isAdmin && mySide && (
@@ -343,17 +356,19 @@ export function PostDraftTeamsStage({
               disabled={Boolean(state.undoRequest)}
               onClick={onRequestUndo}
             >
-              {state.undoRequest?.requesterSide === mySide ? 'Đang chờ đồng ý…' : 'Xin lùi 1 hành động'}
+              {state.undoRequest?.requesterSide === mySide
+                ? t('match.draft.waitingUndo')
+                : t('match.draft.requestUndo')}
             </Button>
           )}
           {state.status === 'weapon_phase' && mySideState && (
             mySideState.weaponsLocked ? (
               <span className="rounded-lg border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-bold text-success">
-                Đã khóa vũ khí · Đang chờ đối thủ…
+                {t('match.teams.weaponsLockedWaiting')}
               </span>
             ) : (
               <Button size="sm" variant="primary" disabled={!canLock} onClick={onLockWeapons}>
-                Khóa Vũ Khí & Sang Tính Điểm
+                {t('match.teams.lockAndScore')}
               </Button>
             )
           )}
@@ -364,7 +379,7 @@ export function PostDraftTeamsStage({
             onClick={() => setShowRosters((v) => !v)}
             className="border border-line font-bold tracking-wider uppercase"
           >
-            ROSTERS {showRosters ? '⌃' : '⌄'}
+            {t('match.teams.rostersButton')} {showRosters ? '⌃' : '⌄'}
           </Button>
         </div>
       </div>
@@ -372,14 +387,14 @@ export function PostDraftTeamsStage({
       {/* Bộ chuyển nhanh giữa 2 đội hình trên Mobile (< md) */}
       <div
         role="tablist"
-        aria-label="Chọn đội hình hiển thị"
+        aria-label={t('match.teams.tabsAria')}
         className="order-2 grid min-h-11 grid-cols-3 gap-1 rounded-xl border border-line/65 bg-bg p-1 md:hidden"
       >
         {(
           [
-            ['blue', 'Đội Xanh'],
-            ['red', 'Đội Đỏ'],
-            ['both', 'Cả 2 đội'],
+            ['blue', t('common.blueTeam')],
+            ['red', t('common.redTeam')],
+            ['both', t('match.teams.tabBoth')],
           ] as const
         ).map(([tab, label]) => {
           const active = mobileTeamTab === tab

@@ -93,9 +93,14 @@ def create_app(
 
     @application.exception_handler(AppError)
     async def app_error_handler(_req: Request, exc: AppError) -> JSONResponse:
+        content: dict[str, object] = {"code": exc.code, "message": exc.message}
+        if exc.error_key:
+            content["errorKey"] = exc.error_key
+        if exc.params:
+            content["params"] = exc.params
         return JSONResponse(
             status_code=exc.status_code,
-            content={"code": exc.code, "message": exc.message},
+            content=content,
         )
 
     @application.exception_handler(RequestValidationError)

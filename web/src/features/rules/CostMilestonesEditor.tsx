@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/Button'
 import { calcCostPenaltySeconds, formatSeconds } from '@/domain/cost'
 import type { CostMilestone, CostRules } from '@/domain/ruleset'
+import { useT } from '@/i18n'
 
 interface Props {
   costRules: CostRules
@@ -44,6 +45,7 @@ function CostArrayRow({
 }
 
 export function CostMilestonesEditor({ costRules, onChange }: Props) {
+  const { t } = useT()
   const updateField = <K extends keyof CostRules>(key: K, value: CostRules[K]) => {
     onChange({ ...costRules, [key]: value })
   }
@@ -73,13 +75,13 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
     <div className="flex flex-col gap-5">
       <div className="grid gap-3 md:grid-cols-2">
         <CostArrayRow
-          label="Cost mặc định Nhân vật 5★ (C0–C6)"
+          label={t('rules.milestones.defaultChar5')}
           headers={['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6']}
           values={costRules.defaultChar5Costs}
           onChange={(v) => updateField('defaultChar5Costs', v)}
         />
         <CostArrayRow
-          label="Cost mặc định Nhân vật 4★ (C0–C6)"
+          label={t('rules.milestones.defaultChar4')}
           headers={['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6']}
           values={costRules.defaultChar4Costs}
           onChange={(v) => updateField('defaultChar4Costs', v)}
@@ -89,15 +91,13 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
       <div className="flex flex-col gap-2 rounded-lg border border-line/70 bg-bg/40 p-3">
         <div>
           <div className="text-xs font-semibold text-text">
-            Cost cơ bản mặc định Vũ khí (không tăng theo tinh luyện)
+            {t('rules.milestones.defaultWeaponTitle')}
           </div>
-          <p className="text-[11px] text-muted">
-            Cost vũ khí chỉ tính 1 lần vào tổng Cost đội hình bất kể tinh luyện R1–R5.
-          </p>
+          <p className="text-[11px] text-muted">{t('rules.milestones.defaultWeaponDesc')}</p>
         </div>
         <div className="grid max-w-md grid-cols-2 gap-3">
           <label className="flex flex-col gap-1 text-xs text-muted">
-            <span>Vũ khí 5★</span>
+            <span>{t('rules.milestones.weapon5')}</span>
             <input
               type="number"
               min={0}
@@ -110,7 +110,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted">
-            <span>Vũ khí 4★</span>
+            <span>{t('rules.milestones.weapon4')}</span>
             <input
               type="number"
               min={0}
@@ -127,13 +127,13 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
 
       <div className="grid gap-3 md:grid-cols-2">
         <CostArrayRow
-          label="Thời gian cộng thêm tinh luyện Vũ khí 5★ (giây · R1–R5)"
+          label={t('rules.milestones.ref5')}
           headers={['R1 (s)', 'R2 (s)', 'R3 (s)', 'R4 (s)', 'R5 (s)']}
           values={costRules.defaultWeapon5RefinementSeconds}
           onChange={(v) => updateField('defaultWeapon5RefinementSeconds', v)}
         />
         <CostArrayRow
-          label="Thời gian cộng thêm tinh luyện Vũ khí 4★ (giây · R1–R5)"
+          label={t('rules.milestones.ref4')}
           headers={['R1 (s)', 'R2 (s)', 'R3 (s)', 'R4 (s)', 'R5 (s)']}
           values={costRules.defaultWeapon4RefinementSeconds}
           onChange={(v) => updateField('defaultWeapon4RefinementSeconds', v)}
@@ -142,7 +142,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-medium text-text">Hệ số cơ bản: 1 Cost = bao nhiêu giây (Điểm)</span>
+          <span className="font-medium text-text">{t('rules.milestones.baseRateLabel')}</span>
           <input
             type="number"
             min={0}
@@ -151,11 +151,11 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
             onChange={(e) => updateField('baseSecondsPerCost', Math.max(0, Number(e.target.value) || 0))}
             className="h-9 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
           />
-          <span className="text-[11px] text-muted">Dùng khi chưa thiết lập mốc hoặc khi Tổng Cost nằm ngoài các mốc.</span>
+          <span className="text-[11px] text-muted">{t('rules.milestones.baseRateHint')}</span>
         </label>
 
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-medium text-text">Cộng thêm giờ đồng hồ Ban/Pick mỗi 1 Cost (giây)</span>
+          <span className="font-medium text-text">{t('rules.milestones.draftBonusLabel')}</span>
           <input
             type="number"
             min={0}
@@ -164,26 +164,24 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
             onChange={(e) => updateField('draftBonusSecondsPerCost', Math.max(0, Number(e.target.value) || 0))}
             className="h-9 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
           />
-          <span className="text-[11px] text-muted">Đặt 0 nếu Cost chỉ cộng vào điểm thi đấu cuối trận.</span>
+          <span className="text-[11px] text-muted">{t('rules.milestones.draftBonusHint')}</span>
         </label>
       </div>
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-sm font-bold text-text">Các mốc cộng thời gian theo Cost</h4>
-            <p className="text-xs text-muted">
-              Khi đạt mốc [Từ Cost, Đến Cost), tổng thời gian = Tổng Cost × Giây/Cost (+ giây cố định của mốc). Ví dụ: 0–6 tính 5s/cost; chạm 6–12 tính 8s/cost (6 Cost = 48s, 8 Cost = 64s); từ 12 trở lên tính 12s/cost.
-            </p>
+            <h4 className="text-sm font-bold text-text">{t('rules.milestones.sectionTitle')}</h4>
+            <p className="text-xs text-muted">{t('rules.milestones.sectionDesc')}</p>
           </div>
           <Button size="sm" variant="secondary" onClick={addMilestone}>
-            + Thêm mốc
+            {t('rules.milestones.addBtn')}
           </Button>
         </div>
 
         {costRules.milestones.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line p-3 text-xs text-muted">
-            Chưa có mốc Cost — đang dùng hệ số cơ bản ({formatSeconds(costRules.baseSecondsPerCost)} / cost).
+            {t('rules.milestones.empty', { rate: formatSeconds(costRules.baseSecondsPerCost) })}
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -193,7 +191,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
                 className="grid grid-cols-2 items-end gap-2 rounded-lg border border-line bg-bg/40 p-2.5 sm:grid-cols-5"
               >
                 <label className="flex flex-col gap-1 text-[11px] text-muted">
-                  <span>Từ Cost (Min)</span>
+                  <span>{t('rules.milestones.minCost')}</span>
                   <input
                     type="number"
                     min={0}
@@ -204,7 +202,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-[11px] text-muted">
-                  <span>Đến Cost (để trống = ∞)</span>
+                  <span>{t('rules.milestones.maxCost')}</span>
                   <input
                     type="number"
                     min={0}
@@ -219,7 +217,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-[11px] text-muted">
-                  <span>Giây / 1 Cost</span>
+                  <span>{t('rules.milestones.secPerCost')}</span>
                   <input
                     type="number"
                     min={0}
@@ -230,7 +228,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-[11px] text-muted">
-                  <span>Cộng cố định (giây)</span>
+                  <span>{t('rules.milestones.bonusSec')}</span>
                   <input
                     type="number"
                     min={0}
@@ -241,7 +239,7 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
                   />
                 </label>
                 <Button size="sm" variant="danger" onClick={() => removeMilestone(idx)}>
-                  Xóa mốc
+                  {t('rules.milestones.removeBtn')}
                 </Button>
               </div>
             ))}

@@ -2,6 +2,13 @@ import { ELEMENTS, type Character, type Element, type Rarity, type WeaponType } 
 import { calcCharacterCost } from '@/domain/cost'
 import type { Inventory } from '@/domain/inventory'
 import { createDefaultRuleSetConfig } from '@/domain/ruleset'
+import {
+  getCharacterName,
+  getCurrentLocale,
+  getIntlLocale,
+  matchesCharacterQuery,
+  type Locale,
+} from '@/i18n'
 
 export type OwnershipFilter = 'all' | 'owned' | 'missing'
 export type SortKey = 'release' | 'name' | 'rarity' | 'constellation' | 'level' | 'element' | 'cost'
@@ -24,25 +31,19 @@ export const DEFAULT_FILTER: InventoryFilter = {
   sort: 'rarity',
 }
 
-function normalize(s: string) {
-  return s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .toLowerCase()
-}
-
 /** Lọc (AND giữa các nhóm, OR trong nhóm) và sắp xếp nhân vật. */
 export function filterCharacters(
   characters: readonly Character[],
   inventory: Inventory,
   f: InventoryFilter,
+  localeOverride?: Locale,
 ): Character[] {
-  const q = normalize(f.q.trim())
+  const locale = localeOverride ?? getCurrentLocale()
+  const intlLocale = getIntlLocale(locale)
   const owned = inventory.characters
 
   const result = characters.filter((c) => {
-    if (q && !normalize(c.name).includes(q) && !c.slug.includes(q)) return false
+    if (f.q.trim() && !matchesCharacterQuery(c, f.q)) return false
     if (f.elements.length && (!c.element || !f.elements.includes(c.element))) return false
     if (f.weapons.length && !f.weapons.includes(c.weapon)) return false
     if (f.rarities.length && !f.rarities.includes(c.rarity)) return false
@@ -53,6 +54,8 @@ export function filterCharacters(
 
   const byRelease = (a: Character, b: Character) =>
     (b.release ?? '').localeCompare(a.release ?? '')
+  const byName = (a: Character, b: Character) =>
+    getCharacterName(a, locale).localeCompare(getCharacterName(b, locale), intlLocale)
   const ownedFirst = (a: Character, b: Character) =>
     Number(!!owned[b.slug]) - Number(!!owned[a.slug])
 
@@ -63,7 +66,7 @@ export function filterCharacters(
 
   const sorters: Record<SortKey, (a: Character, b: Character) => number> = {
     release: byRelease,
-    name: (a, b) => a.name.localeCompare(b.name, 'vi'),
+    name: byName,
     rarity: (a, b) => b.rarity - a.rarity || byRelease(a, b),
     constellation: (a, b) =>
       ownedFirst(a, b) ||
@@ -73,13 +76,12 @@ export function filterCharacters(
       ownedFirst(a, b) ||
       (owned[b.slug]?.level ?? 0) - (owned[a.slug]?.level ?? 0) ||
       b.rarity - a.rarity,
-    element: (a, b) =>
-      elementOrder(a.element) - elementOrder(b.element) || a.name.localeCompare(b.name, 'vi'),
+    element: (a, b) => elementOrder(a.element) - elementOrder(b.element) || byName(a, b),
     cost: (a, b) =>
       ownedFirst(a, b) ||
       charCost(b) - charCost(a) ||
       b.rarity - a.rarity ||
-      a.name.localeCompare(b.name, 'vi'),
+      byName(a, b),
   }
   return result.sort(sorters[f.sort])
 }

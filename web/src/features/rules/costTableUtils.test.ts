@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { COST_CHARACTERS } from '@/domain/characters'
 import { createDefaultRuleSetConfig } from '@/domain/ruleset'
 import { WEAPONS_LIST } from '@/domain/weapons'
+import { getCharacterName, getWeaponName } from '@/i18n'
 import {
   COST_ELEMENT_ORDER,
   filterAndSortCharacters,
@@ -65,7 +66,9 @@ describe('features/rules/costTableUtils', () => {
       const currRank = rank(sorted[i].element)
       expect(currRank).toBeGreaterThanOrEqual(prevRank)
       if (currRank === prevRank) {
-        expect(sorted[i - 1].name.localeCompare(sorted[i].name, 'vi')).toBeLessThanOrEqual(0)
+        expect(
+          getCharacterName(sorted[i - 1], 'vi').localeCompare(getCharacterName(sorted[i], 'vi'), 'vi'),
+        ).toBeLessThanOrEqual(0)
       }
     }
 
@@ -95,7 +98,9 @@ describe('features/rules/costTableUtils', () => {
       sort: 'name_asc',
     })
     for (let i = 1; i < byName.length; i += 1) {
-      expect(byName[i - 1].name.localeCompare(byName[i].name, 'vi')).toBeLessThanOrEqual(0)
+      expect(
+        getWeaponName(byName[i - 1], 'vi').localeCompare(getWeaponName(byName[i], 'vi'), 'vi'),
+      ).toBeLessThanOrEqual(0)
     }
 
     const onlyCustom = filterAndSortWeapons(WEAPONS_LIST, customRules, {
@@ -107,5 +112,39 @@ describe('features/rules/costTableUtils', () => {
       sort: 'default',
     })
     expect(onlyCustom.map((w) => w.slug)).toEqual(['favonius-warbow'])
+  })
+
+  it('tìm kiếm nhân vật và vũ khí bằng tiếng Hàn và sắp xếp theo locale ko', () => {
+    const { costRules } = createDefaultRuleSetConfig()
+
+    const koChar = filterAndSortCharacters(
+      COST_CHARACTERS,
+      costRules,
+      {
+        query: '푸리나',
+        elements: [],
+        rarity: null,
+        onlyOverridden: false,
+        onlyCustom: false,
+        sort: 'name_asc',
+      },
+      'ko',
+    )
+    expect(koChar.map((c) => c.slug)).toEqual(['furina'])
+
+    const koWeapon = filterAndSortWeapons(
+      WEAPONS_LIST,
+      costRules,
+      {
+        query: '아모스의 활',
+        weaponType: null,
+        rarity: null,
+        onlyOverridden: false,
+        onlyCustom: false,
+        sort: 'name_asc',
+      },
+      'ko',
+    )
+    expect(koWeapon.map((w) => w.slug)).toEqual(['amos-bow'])
   })
 })

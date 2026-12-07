@@ -9,7 +9,7 @@ Tầm nhìn dài hạn (từ chủ dự án): giao lưu & kết nối người c
 > [!WARNING]
 > **Tầm nhìn ≠ hiện trạng.** Hiện tại sản phẩm mới là *công cụ thi đấu Ban/Pick realtime + kho nhân vật + bộ luật*. Các mục cộng đồng (kết nối, hồ sơ công khai, thống kê, giải đấu) **chưa có code**. Đừng viết như thể đã có; khi được yêu cầu thêm, coi đó là tính năng mới (Tier 2 nếu cần schema/API mới).
 
-Ngôn ngữ giao diện & thông báo lỗi: **tiếng Việt**. Mã nguồn, tên biến, commit: tiếng Anh.
+Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ngôn ngữ — Tiếng Việt (`vi`), English (`en`), 한국어 (`ko`)** (tự nhận diện theo trình duyệt, lưu `localStorage`, xem ADR-019). Mã nguồn, tên biến, commit: tiếng Anh.
 
 ## 2. Trạng thái tính năng
 
@@ -26,6 +26,7 @@ Ngôn ngữ giao diện & thông báo lỗi: **tiếng Việt**. Mã nguồn, t�
 | Nhà Lữ Hành chọn nguyên tố | ✅ Xong (commit gần nhất) | `services/traveler.py`, `TravelerElementDialog.tsx` |
 | Danh sách trận gần đây (20) | ✅ Xong (trong Lobby) | `GET /api/me/matches`, `LobbyPage.tsx` |
 | Góp ý & Cải tiến hệ thống (`/feedback`) | ✅ Xong | `routers/feedbacks.py`, `features/feedback/`, `pages/FeedbackPage.tsx` |
+| Đa ngôn ngữ (`vi` / `en` / `ko`) + dữ liệu tên 3 thứ tiếng + dịch lỗi/notice realtime | ✅ Xong | `web/src/i18n/`, `LanguageSwitcher.tsx`, `app/core/errors.py`, `room_manager.py` |
 | Tinh chỉnh UI bảng draft | 🔧 Đang làm (theo git log) | `features/match/DraftSlotsBoard.tsx`, `DualRosterGrid.tsx` |
 | Hồ sơ công khai / xem kho người khác | ❌ Chưa có | — |
 | Thống kê tỷ lệ thắng, thành tích tổng hợp | ❌ Chưa có (mới có dữ liệu thô trong `matches.state_json`) | — |
@@ -80,13 +81,13 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 
 ## 6. Dữ liệu game
 
-- `web/src/data/characters.json` (126 mục) và `weapons.json` (219 mục) do `assets/dataminer2.py`, `assets/dataminer_weapons.py` sinh ra khi game có bản cập nhật. **Backend cũng đọc các file này** (xem ARCHITECTURE §6).
+- `web/src/data/characters.json` (126 mục) và `weapons.json` (219 mục) do `assets/dataminer2.py`, `assets/dataminer_weapons.py` sinh ra khi game có bản cập nhật (kèm trường `names: { vi, en, ko }` lấy từ `gi.yatta.moe/api/v2/{en,vi,kr}`). **Backend cũng đọc các file này** (xem ARCHITECTURE §6).
 - Ảnh: `web/public/character_cards/*.webp`, `web/public/weapons/*.png` theo `slug`.
 
 ## 7. Ràng buộc quan trọng
 
 - Giữ nguyên codebase, kiến trúc, tính năng hiện có (yêu cầu của chủ dự án).
 - Backend (Python) là **nguồn quyết định** kết quả trận; frontend không được là nơi tin cậy duy nhất.
-- Mọi chuỗi hiển thị cho người dùng: tiếng Việt, giọng văn nhất quán với chuỗi sẵn có.
+- Mọi chuỗi hiển thị cho người dùng đi qua `web/src/i18n/` với đủ 3 ngôn ngữ (`vi`, `en`, `ko`); thông báo lỗi backend trả `message` tiếng Việt fallback kèm `errorKey`/`params` (ADR-019).
 
-_Cập nhật lần cuối: 2026-12-03 (cập nhật Custom Cost vũ khí trấn theo nhân vật & cung mệnh C0–C6)._
+_Cập nhật lần cuối: 2026-12-08 (thêm hỗ trợ đa ngôn ngữ vi/en/ko — ADR-019)._

@@ -302,7 +302,11 @@ def select_side(
     side: SideName | None,
 ) -> MatchState:
     if state.status != "lobby":
-        raise bad_request("INVALID_PHASE", "Chỉ có thể đổi bên khi trận đấu đang ở phòng chờ.")
+        raise bad_request(
+            "INVALID_PHASE",
+            "Chỉ có thể đổi bên khi trận đấu đang ở phòng chờ.",
+            error_key="error.match.changeSideLobbyOnly",
+        )
 
     next_state = state.model_copy(deep=True)
     current_side = _find_user_side(next_state, user_id)
@@ -316,7 +320,11 @@ def select_side(
 
     target_player = next_state.sides[side].player
     if target_player and target_player.user_id != user_id:
-        raise bad_request("SIDE_TAKEN", "Bên này đã có người chơi khác chọn.")
+        raise bad_request(
+            "SIDE_TAKEN",
+            "Bên này đã có người chơi khác chọn.",
+            error_key="error.match.sideTaken",
+        )
 
     if current_side and current_side != side:
         next_state.sides[current_side].player = None
@@ -382,24 +390,36 @@ def choose_next_side(
     side: SideName,
 ) -> MatchState:
     if state.status != "between_games" or state.next_game_setup is None:
-        raise bad_request("INVALID_PHASE", "Hiện không ở giai đoạn chọn bên cho ván tiếp theo.")
+        raise bad_request(
+            "INVALID_PHASE",
+            "Hiện không ở giai đoạn chọn bên cho ván tiếp theo.",
+            error_key="error.match.notBetweenGames",
+        )
 
     setup = state.next_game_setup
     if setup.auto_swapped:
         raise bad_request(
             "AUTO_SWAPPED",
             "Ván trước hòa nên hệ thống tự động đảo bên Xanh ↔ Đỏ cho ván tiếp theo.",
+            error_key="error.match.autoSwapped",
         )
 
     is_admin = user_role == "admin"
     if not is_admin and user_id != setup.side_picker_user_id:
-        raise forbidden("Chỉ người thua ván trước hoặc Admin mới có thể chọn bên cho ván tiếp theo.")
+        raise forbidden(
+            "Chỉ người thua ván trước hoặc Admin mới có thể chọn bên cho ván tiếp theo.",
+            error_key="error.match.onlyLoserOrAdminChooseSide",
+        )
 
     picker_uid = setup.side_picker_user_id
     b_player = state.sides["blue"].player
     r_player = state.sides["red"].player
     if not b_player or not r_player or not picker_uid:
-        raise bad_request("INVALID_STATE", "Thiếu thông tin người chơi trong trận.")
+        raise bad_request(
+            "INVALID_STATE",
+            "Thiếu thông tin người chơi trong trận.",
+            error_key="error.match.missingPlayers",
+        )
 
     other_uid = r_player.user_id if b_player.user_id == picker_uid else b_player.user_id
 
@@ -419,7 +439,10 @@ def set_ready(state: MatchState, *, user_id: str, ready: bool) -> MatchState:
     if state.status == "lobby":
         side = _find_user_side(state, user_id)
         if not side:
-            raise forbidden("Bạn cần chọn bên Xanh hoặc Đỏ trước khi sẵn sàng.")
+            raise forbidden(
+                "Bạn cần chọn bên Xanh hoặc Đỏ trước khi sẵn sàng.",
+                error_key="error.match.selectSideBeforeReady",
+            )
 
         next_state = state.model_copy(deep=True)
         if ready:
@@ -429,6 +452,8 @@ def set_ready(state: MatchState, *, user_id: str, ready: bool) -> MatchState:
                 raise bad_request(
                     "NOT_ENOUGH_CHARACTERS",
                     f"Kho của bạn cần tối thiểu {required} nhân vật để thi đấu bộ luật này (hiện có {owned_count}).",
+                    error_key="error.match.notEnoughCharacters",
+                    params={"required": required, "owned": owned_count},
                 )
 
         next_state.sides[side].ready = ready
@@ -454,13 +479,17 @@ def set_ready(state: MatchState, *, user_id: str, ready: bool) -> MatchState:
     if state.status == "between_games":
         user_side = _find_user_side(state, user_id)
         if not user_side:
-            raise forbidden("Bạn không phải người chơi trong trận này.")
+            raise forbidden(
+                "Bạn không phải người chơi trong trận này.",
+                error_key="error.match.notPlayerInMatch",
+            )
 
         setup = state.next_game_setup
         if not setup or not setup.blue_user_id or not setup.red_user_id:
             raise bad_request(
                 "SIDE_CHOICE_REQUIRED",
                 "Đang chờ người thua ván trước chọn bên cho ván tiếp theo.",
+                error_key="error.match.sideChoiceRequired",
             )
 
         next_side: SideName = "blue" if setup.blue_user_id == user_id else "red"
@@ -487,6 +516,12 @@ def set_ready(state: MatchState, *, user_id: str, ready: bool) -> MatchState:
                 raise bad_request(
                     "NOT_ENOUGH_CHARACTERS",
                     f"Kho của bạn cần tối thiểu {required} nhân vật chưa dùng ở các ván trước để đấu Ván {next_setup.game_number} (hiện còn {available_count}).",
+                    error_key="error.match.notEnoughCharactersNextGame",
+                    params={
+                        "required": required,
+                        "available": available_count,
+                        "gameNumber": next_setup.game_number,
+                    },
                 )
             if user_id not in next_setup.ready_user_ids:
                 next_setup.ready_user_ids.append(user_id)
@@ -541,7 +576,11 @@ def set_ready(state: MatchState, *, user_id: str, ready: bool) -> MatchState:
 
         return next_state
 
-    raise bad_request("INVALID_PHASE", "Trận đấu đã bắt đầu.")
+    raise bad_request(
+        "INVALID_PHASE",
+        "Trận đấu đã bắt đầu.",
+        error_key="error.match.alreadyStarted",
+    )
 
 
 def get_current_step(state: MatchState) -> DraftStep | None:
@@ -593,6 +632,7 @@ def _validate_traveler_selection_slug(character_slug: str) -> None:
         raise bad_request(
             "TRAVELER_ELEMENT_REQUIRED",
             "Vui lòng chọn hệ cụ thể cho Nhà Lữ Hành.",
+            error_key="error.match.travelerElementRequired",
         )
 
 
@@ -754,15 +794,23 @@ def apply_draft_action(
     now: datetime | None = None,
 ) -> MatchState:
     if state.status != "drafting":
-        raise bad_request("INVALID_PHASE", "Không phải giai đoạn Ban/Pick.")
+        raise bad_request(
+            "INVALID_PHASE",
+            "Không phải giai đoạn Ban/Pick.",
+            error_key="error.match.notDraftingPhase",
+        )
 
     step = get_current_step(state)
     if not step:
-        raise bad_request("DRAFT_COMPLETE", "Đã hoàn thành tất cả lượt Ban/Pick.")
+        raise bad_request(
+            "DRAFT_COMPLETE",
+            "Đã hoàn thành tất cả lượt Ban/Pick.",
+            error_key="error.match.draftComplete",
+        )
 
     actor_side = _find_user_side(state, user_id)
     if actor_side != step.side:
-        raise forbidden("Chưa tới lượt của bạn.")
+        raise forbidden("Chưa tới lượt của bạn.", error_key="error.match.notYourTurn")
 
     if is_draft_forfeit_expired(state, now):
         forfeited = forfeit_draft_timeout(state)
@@ -784,35 +832,65 @@ def apply_draft_action(
         if character_slug is not None:
             _validate_traveler_selection_slug(character_slug)
             if not get_character(character_slug):
-                raise bad_request("UNKNOWN_CHARACTER", "Nhân vật không tồn tại.")
+                raise bad_request(
+                    "UNKNOWN_CHARACTER",
+                    "Nhân vật không tồn tại.",
+                    error_key="error.match.unknownCharacter",
+                )
             if character_slug in banned or character_slug in all_picked:
-                raise bad_request("ALREADY_USED", "Nhân vật này đã bị Ban hoặc đã được Pick.")
+                raise bad_request(
+                    "ALREADY_USED",
+                    "Nhân vật này đã bị Ban hoặc đã được Pick.",
+                    error_key="error.match.alreadyUsed",
+                )
         side_state.bans.append(character_slug)
     else:
         if not character_slug:
-            raise bad_request("PICK_REQUIRED", "Lượt Pick bắt buộc phải chọn một nhân vật.")
+            raise bad_request(
+                "PICK_REQUIRED",
+                "Lượt Pick bắt buộc phải chọn một nhân vật.",
+                error_key="error.match.pickRequired",
+            )
         _validate_traveler_selection_slug(character_slug)
         char_info = get_character(character_slug)
         if not char_info:
-            raise bad_request("UNKNOWN_CHARACTER", "Nhân vật không tồn tại.")
+            raise bad_request(
+                "UNKNOWN_CHARACTER",
+                "Nhân vật không tồn tại.",
+                error_key="error.match.unknownCharacter",
+            )
         if character_slug in banned:
-            raise bad_request("CHARACTER_BANNED", "Nhân vật này đã bị Ban.")
+            raise bad_request(
+                "CHARACTER_BANNED",
+                "Nhân vật này đã bị Ban.",
+                error_key="error.match.characterBanned",
+            )
         if is_traveler_element_slug(character_slug):
             if _side_has_picked_traveler(side_state):
                 raise bad_request(
                     "TRAVELER_ALREADY_PICKED_BY_SIDE",
                     "Mỗi bên chỉ được Pick tối đa 1 Nhà Lữ Hành trong 1 ván.",
+                    error_key="error.match.travelerAlreadyPicked",
                 )
         elif character_slug in own_picked:
-            raise bad_request("ALREADY_PICKED", "Bạn đã Pick nhân vật này rồi.")
+            raise bad_request(
+                "ALREADY_PICKED",
+                "Bạn đã Pick nhân vật này rồi.",
+                error_key="error.match.alreadyPickedSelf",
+            )
         if not next_state.ruleset.allow_duplicate_pick and character_slug in all_picked:
-            raise bad_request("ALREADY_PICKED", "Nhân vật này đã được đối phương Pick.")
+            raise bad_request(
+                "ALREADY_PICKED",
+                "Nhân vật này đã được đối phương Pick.",
+                error_key="error.match.alreadyPickedOpponent",
+            )
 
         acting_user_id = side_state.player.user_id if side_state.player else user_id
         if character_slug in _previously_picked_slugs_for_user(next_state, acting_user_id):
             raise bad_request(
                 "PREVIOUSLY_PICKED",
                 "Bạn đã Pick nhân vật này ở ván trước và không thể chọn lại trong chế độ BO3.",
+                error_key="error.match.previouslyPicked",
             )
 
         owned = (
@@ -821,7 +899,11 @@ def apply_draft_action(
             else side_state.owned_characters.get(character_slug)
         )
         if not owned:
-            raise bad_request("NOT_OWNED", "Bạn không sở hữu nhân vật này trong kho tài khoản.")
+            raise bad_request(
+                "NOT_OWNED",
+                "Bạn không sở hữu nhân vật này trong kho tài khoản.",
+                error_key="error.match.notOwned",
+            )
 
         char_cost = calc_character_cost(
             character_slug,
@@ -862,19 +944,28 @@ def apply_draft_action(
 def _revert_last_completed_step(state: MatchState) -> None:
     if state.status == "weapon_phase":
         if not state.ruleset.draft_steps:
-            raise bad_request("CANNOT_UNDO", "Chưa có lượt Ban/Pick nào để lùi lại.")
+            raise bad_request(
+                "CANNOT_UNDO",
+                "Chưa có lượt Ban/Pick nào để lùi lại.",
+                error_key="error.match.cannotUndoEmpty",
+            )
         state.status = "drafting"
         state.sides["blue"].weapons_locked = False
         state.sides["red"].weapons_locked = False
         target_idx = len(state.ruleset.draft_steps) - 1
     elif state.status == "drafting":
         if state.current_step_index <= 0:
-            raise bad_request("CANNOT_UNDO", "Chưa có lượt Ban/Pick nào để lùi lại.")
+            raise bad_request(
+                "CANNOT_UNDO",
+                "Chưa có lượt Ban/Pick nào để lùi lại.",
+                error_key="error.match.cannotUndoEmpty",
+            )
         target_idx = state.current_step_index - 1
     else:
         raise bad_request(
             "INVALID_PHASE",
             "Chỉ có thể lùi lượt trong giai đoạn Ban/Pick hoặc chọn vũ khí.",
+            error_key="error.match.undoPhaseOnly",
         )
 
     step = state.ruleset.draft_steps[target_idx]
@@ -920,23 +1011,34 @@ def undo_draft_step(
             raise bad_request(
                 "INVALID_PHASE",
                 "Chỉ có thể lùi lượt trong giai đoạn Ban/Pick hoặc chọn vũ khí.",
+                error_key="error.match.undoPhaseOnly",
             )
         if state.status == "drafting" and state.current_step_index <= 0:
-            raise bad_request("CANNOT_UNDO", "Chưa có lượt Ban/Pick nào để lùi lại.")
+            raise bad_request(
+                "CANNOT_UNDO",
+                "Chưa có lượt Ban/Pick nào để lùi lại.",
+                error_key="error.match.cannotUndoEmpty",
+            )
         next_state = state.model_copy(deep=True)
     else:
         if state.status != "drafting":
             raise bad_request(
                 "INVALID_PHASE",
                 "Chỉ Admin mới có thể lùi trực tiếp ngoài giai đoạn Ban/Pick.",
+                error_key="error.match.undoDirectAdminOnlyOutsideDraft",
             )
         if state.current_step_index <= 0:
-            raise bad_request("CANNOT_UNDO", "Chưa có lượt Ban/Pick nào để lùi lại.")
+            raise bad_request(
+                "CANNOT_UNDO",
+                "Chưa có lượt Ban/Pick nào để lùi lại.",
+                error_key="error.match.cannotUndoEmpty",
+            )
         current_step = get_current_step(state)
         actor_side = _find_user_side(state, user_id)
         if not current_step or actor_side != current_step.side:
             raise forbidden(
-                "Chỉ người đang tới lượt hoặc Admin mới có thể lùi trực tiếp. Hãy dùng nút Xin lùi 1 hành động."
+                "Chỉ người đang tới lượt hoặc Admin mới có thể lùi trực tiếp. Hãy dùng nút Xin lùi 1 hành động.",
+                error_key="error.match.undoDirectNotTurn",
             )
         next_state = state.model_copy(deep=True)
         _consume_draft_turn_overtime(
@@ -960,45 +1062,75 @@ def set_draft_hover(
     character_slug: str | None,
 ) -> MatchState:
     if state.status != "drafting":
-        raise bad_request("INVALID_PHASE", "Không phải giai đoạn Ban/Pick.")
+        raise bad_request(
+            "INVALID_PHASE",
+            "Không phải giai đoạn Ban/Pick.",
+            error_key="error.match.notDraftingPhase",
+        )
 
     step = get_current_step(state)
     if not step:
-        raise bad_request("DRAFT_COMPLETE", "Đã hoàn thành tất cả lượt Ban/Pick.")
+        raise bad_request(
+            "DRAFT_COMPLETE",
+            "Đã hoàn thành tất cả lượt Ban/Pick.",
+            error_key="error.match.draftComplete",
+        )
 
     actor_side = _find_user_side(state, user_id)
     if actor_side != step.side:
-        raise forbidden("Chưa tới lượt của bạn.")
+        raise forbidden("Chưa tới lượt của bạn.", error_key="error.match.notYourTurn")
 
     if character_slug is not None:
         _validate_traveler_selection_slug(character_slug)
         if not get_character(character_slug):
-            raise bad_request("UNKNOWN_CHARACTER", "Nhân vật không tồn tại.")
+            raise bad_request(
+                "UNKNOWN_CHARACTER",
+                "Nhân vật không tồn tại.",
+                error_key="error.match.unknownCharacter",
+            )
         banned = _all_banned_slugs(state)
         all_picked = _all_picked_slugs(state)
         own_picked = _all_picked_slugs(state, step.side)
         if step.action == "ban":
             if character_slug in banned or character_slug in all_picked:
-                raise bad_request("ALREADY_USED", "Nhân vật này đã bị Ban hoặc đã được Pick.")
+                raise bad_request(
+                    "ALREADY_USED",
+                    "Nhân vật này đã bị Ban hoặc đã được Pick.",
+                    error_key="error.match.alreadyUsed",
+                )
         else:
             side_state = state.sides[step.side]
             if character_slug in banned:
-                raise bad_request("CHARACTER_BANNED", "Nhân vật này đã bị Ban.")
+                raise bad_request(
+                    "CHARACTER_BANNED",
+                    "Nhân vật này đã bị Ban.",
+                    error_key="error.match.characterBanned",
+                )
             if is_traveler_element_slug(character_slug):
                 if _side_has_picked_traveler(side_state):
                     raise bad_request(
                         "TRAVELER_ALREADY_PICKED_BY_SIDE",
                         "Mỗi bên chỉ được Pick tối đa 1 Nhà Lữ Hành trong 1 ván.",
+                        error_key="error.match.travelerAlreadyPicked",
                     )
             elif character_slug in own_picked:
-                raise bad_request("ALREADY_PICKED", "Bạn đã Pick nhân vật này rồi.")
+                raise bad_request(
+                    "ALREADY_PICKED",
+                    "Bạn đã Pick nhân vật này rồi.",
+                    error_key="error.match.alreadyPickedSelf",
+                )
             if not state.ruleset.allow_duplicate_pick and character_slug in all_picked:
-                raise bad_request("ALREADY_PICKED", "Nhân vật này đã được đối phương Pick.")
+                raise bad_request(
+                    "ALREADY_PICKED",
+                    "Nhân vật này đã được đối phương Pick.",
+                    error_key="error.match.alreadyPickedOpponent",
+                )
             acting_user_id = side_state.player.user_id if side_state.player else user_id
             if character_slug in _previously_picked_slugs_for_user(state, acting_user_id):
                 raise bad_request(
                     "PREVIOUSLY_PICKED",
                     "Bạn đã Pick nhân vật này ở ván trước và không thể chọn lại trong chế độ BO3.",
+                    error_key="error.match.previouslyPicked",
                 )
             has_owned = (
                 _get_owned_traveler(side_state) is not None
@@ -1006,7 +1138,11 @@ def set_draft_hover(
                 else character_slug in side_state.owned_characters
             )
             if not has_owned:
-                raise bad_request("NOT_OWNED", "Bạn không sở hữu nhân vật này trong kho tài khoản.")
+                raise bad_request(
+                    "NOT_OWNED",
+                    "Bạn không sở hữu nhân vật này trong kho tài khoản.",
+                    error_key="error.match.notOwned",
+                )
 
     next_state = state.model_copy(deep=True)
     next_state.hover_character_slug = character_slug
@@ -1018,14 +1154,22 @@ def request_undo(state: MatchState, *, user_id: str) -> MatchState:
         raise bad_request(
             "INVALID_PHASE",
             "Chỉ có thể xin lùi trong giai đoạn Ban/Pick hoặc chọn vũ khí.",
+            error_key="error.match.undoRequestPhaseOnly",
         )
 
     actor_side = _find_user_side(state, user_id)
     if not actor_side:
-        raise forbidden("Bạn không phải người chơi trong trận này.")
+        raise forbidden(
+            "Bạn không phải người chơi trong trận này.",
+            error_key="error.match.notPlayerInMatch",
+        )
 
     if state.undo_request is not None:
-        raise bad_request("UNDO_REQUEST_PENDING", "Đang có một yêu cầu xin lùi đang chờ phản hồi.")
+        raise bad_request(
+            "UNDO_REQUEST_PENDING",
+            "Đang có một yêu cầu xin lùi đang chờ phản hồi.",
+            error_key="error.match.undoRequestPending",
+        )
 
     completed_count = (
         state.current_step_index
@@ -1039,7 +1183,11 @@ def request_undo(state: MatchState, *, user_id: str) -> MatchState:
             break
 
     if target_idx is None:
-        raise bad_request("NO_ACTION_TO_UNDO", "Bạn chưa có hành động Ban/Pick nào để xin lùi.")
+        raise bad_request(
+            "NO_ACTION_TO_UNDO",
+            "Bạn chưa có hành động Ban/Pick nào để xin lùi.",
+            error_key="error.match.noActionToUndo",
+        )
 
     target_step = state.ruleset.draft_steps[target_idx]
     req = UndoRequest(
@@ -1064,11 +1212,16 @@ def respond_undo_request(
     accept: bool,
 ) -> MatchState:
     if state.undo_request is None:
-        raise bad_request("NO_UNDO_REQUEST", "Không có yêu cầu xin lùi nào đang chờ.")
+        raise bad_request(
+            "NO_UNDO_REQUEST",
+            "Không có yêu cầu xin lùi nào đang chờ.",
+            error_key="error.match.noUndoRequest",
+        )
     if state.status not in ("drafting", "weapon_phase"):
         raise bad_request(
             "INVALID_PHASE",
             "Chỉ có thể phản hồi xin lùi trong giai đoạn Ban/Pick hoặc chọn vũ khí.",
+            error_key="error.match.undoRespondPhaseOnly",
         )
 
     req = state.undo_request
@@ -1076,7 +1229,10 @@ def respond_undo_request(
     actor_side = _find_user_side(state, user_id)
     is_admin = user_role == "admin"
     if not is_admin and actor_side != opponent_side:
-        raise forbidden("Chỉ đối phương hoặc Admin mới có thể phản hồi yêu cầu xin lùi.")
+        raise forbidden(
+            "Chỉ đối phương hoặc Admin mới có thể phản hồi yêu cầu xin lùi.",
+            error_key="error.match.undoRespondForbidden",
+        )
 
     next_state = state.model_copy(deep=True)
     next_state.undo_request = None
@@ -1089,7 +1245,11 @@ def respond_undo_request(
         else len(next_state.ruleset.draft_steps)
     )
     if not (0 <= req.target_step_index < completed_count):
-        raise bad_request("CANNOT_UNDO", "Không thể lùi về bước đã yêu cầu.")
+        raise bad_request(
+            "CANNOT_UNDO",
+            "Không thể lùi về bước đã yêu cầu.",
+            error_key="error.match.cannotUndoTarget",
+        )
 
     for _ in range(completed_count - req.target_step_index):
         _revert_last_completed_step(next_state)
@@ -1106,11 +1266,18 @@ def cancel_undo_request(
     user_role: str = "player",
 ) -> MatchState:
     if state.undo_request is None:
-        raise bad_request("NO_UNDO_REQUEST", "Không có yêu cầu xin lùi nào đang chờ.")
+        raise bad_request(
+            "NO_UNDO_REQUEST",
+            "Không có yêu cầu xin lùi nào đang chờ.",
+            error_key="error.match.noUndoRequest",
+        )
 
     actor_side = _find_user_side(state, user_id)
     if user_role != "admin" and actor_side != state.undo_request.requester_side:
-        raise forbidden("Chỉ người gửi yêu cầu hoặc Admin mới có thể hủy yêu cầu xin lùi.")
+        raise forbidden(
+            "Chỉ người gửi yêu cầu hoặc Admin mới có thể hủy yêu cầu xin lùi.",
+            error_key="error.match.undoCancelForbidden",
+        )
 
     next_state = state.model_copy(deep=True)
     next_state.undo_request = None
@@ -1130,6 +1297,7 @@ def _resolve_slot_actor(
             raise bad_request(
                 "INVALID_PHASE",
                 "Không thể chỉnh vũ khí hoặc Custom Cost khi trận đấu chưa bắt đầu hoặc đã kết thúc.",
+                error_key="error.match.editSlotNotActive",
             )
         return target_side
 
@@ -1137,10 +1305,14 @@ def _resolve_slot_actor(
         raise bad_request(
             "INVALID_PHASE",
             "Chỉ có thể chỉnh vũ khí hoặc Custom Cost trong lúc Ban/Pick hoặc pha điền vũ khí.",
+            error_key="error.match.editSlotPhaseOnly",
         )
     found_side = _find_user_side(state, user_id)
     if not found_side:
-        raise forbidden("Bạn không phải người chơi trong trận này.")
+        raise forbidden(
+            "Bạn không phải người chơi trong trận này.",
+            error_key="error.match.notPlayerInMatch",
+        )
     return found_side
 
 
@@ -1165,9 +1337,17 @@ def set_pick_weapon(
 
     side_state = state.sides[side]
     if side_state.weapons_locked and not is_admin:
-        raise bad_request("WEAPONS_LOCKED", "Bạn đã khóa đội hình vũ khí.")
+        raise bad_request(
+            "WEAPONS_LOCKED",
+            "Bạn đã khóa đội hình vũ khí.",
+            error_key="error.match.weaponsLocked",
+        )
     if slot < 0 or slot >= len(side_state.picks):
-        raise bad_request("INVALID_SLOT", "Vị trí nhân vật không hợp lệ.")
+        raise bad_request(
+            "INVALID_SLOT",
+            "Vị trí nhân vật không hợp lệ.",
+            error_key="error.match.invalidSlot",
+        )
 
     cleaned_slug = weapon_slug.strip() if isinstance(weapon_slug, str) and weapon_slug.strip() else None
     if cleaned_slug is None:
@@ -1186,17 +1366,27 @@ def set_pick_weapon(
         return next_state
 
     if refinement < 1 or refinement > 5:
-        raise bad_request("INVALID_REFINEMENT", "Tinh luyện phải từ R1 đến R5.")
+        raise bad_request(
+            "INVALID_REFINEMENT",
+            "Tinh luyện phải từ R1 đến R5.",
+            error_key="error.match.invalidRefinement",
+        )
 
     pick = side_state.picks[slot]
     char_info = get_character(pick.character_slug)
     weapon_info = get_weapon(cleaned_slug)
     if not weapon_info:
-        raise bad_request("UNKNOWN_WEAPON", "Vũ khí không tồn tại.")
+        raise bad_request(
+            "UNKNOWN_WEAPON",
+            "Vũ khí không tồn tại.",
+            error_key="error.match.unknownWeapon",
+        )
     if char_info and weapon_info["weaponType"] != char_info["weapon"]:
         raise bad_request(
             "WEAPON_TYPE_MISMATCH",
             f"{char_info['name']} không thể trang bị loại vũ khí này.",
+            error_key="error.match.weaponTypeMismatch",
+            params={"characterSlug": pick.character_slug},
         )
 
     w_cid = (
@@ -1214,6 +1404,8 @@ def set_pick_weapon(
             raise bad_request(
                 "SIGNATURE_CUSTOM_COST_LOCKED",
                 f"{weapon_info['name']} là vũ khí trấn của {char_label} và tự động áp dụng mức Cost trấn.",
+                error_key="error.match.signatureCustomCostLocked",
+                params={"weaponSlug": cleaned_slug, "characterSlug": pick.character_slug},
             )
         w_cid = sig_wcc.id
         w_note = sig_wcc.note
@@ -1227,11 +1419,16 @@ def set_pick_weapon(
             None,
         )
         if not matched_wcc:
-            raise bad_request("INVALID_CUSTOM_COST", "Mức Custom Cost vũ khí không tồn tại.")
+            raise bad_request(
+                "INVALID_CUSTOM_COST",
+                "Mức Custom Cost vũ khí không tồn tại.",
+                error_key="error.match.invalidWeaponCustomCost",
+            )
         if matched_wcc.mode == "signature":
             raise bad_request(
                 "INVALID_CUSTOM_COST",
                 "Mức Custom Cost vũ khí trấn không áp dụng cho nhân vật này.",
+                error_key="error.match.signatureCustomCostWrongCharacter",
             )
         w_note = matched_wcc.note
 
@@ -1279,9 +1476,17 @@ def set_pick_character_custom_cost(
 
     side_state = state.sides[side]
     if side_state.weapons_locked and not is_admin:
-        raise bad_request("WEAPONS_LOCKED", "Bạn đã khóa đội hình vũ khí.")
+        raise bad_request(
+            "WEAPONS_LOCKED",
+            "Bạn đã khóa đội hình vũ khí.",
+            error_key="error.match.weaponsLocked",
+        )
     if slot < 0 or slot >= len(side_state.picks):
-        raise bad_request("INVALID_SLOT", "Vị trí nhân vật không hợp lệ.")
+        raise bad_request(
+            "INVALID_SLOT",
+            "Vị trí nhân vật không hợp lệ.",
+            error_key="error.match.invalidSlot",
+        )
 
     cid = (
         custom_cost_id.strip()
@@ -1302,7 +1507,11 @@ def set_pick_character_custom_cost(
             None,
         )
         if not matched_ccc:
-            raise bad_request("INVALID_CUSTOM_COST", "Mức Custom Cost nhân vật không tồn tại.")
+            raise bad_request(
+                "INVALID_CUSTOM_COST",
+                "Mức Custom Cost nhân vật không tồn tại.",
+                error_key="error.match.invalidCharCustomCost",
+            )
         c_note = matched_ccc.note
 
     next_state = state.model_copy(deep=True)
@@ -1338,12 +1547,16 @@ def reorder_lineup(
         raise bad_request(
             "INVALID_PHASE",
             "Chỉ có thể sắp xếp đội hình sau khi hoàn tất Ban/Pick.",
+            error_key="error.match.reorderPhaseOnly",
         )
 
     if not is_admin:
         actor_side = _find_user_side(state, user_id)
         if actor_side != side:
-            raise forbidden("Bạn chỉ có thể điều chỉnh vị trí đội hình bên đội của mình.")
+            raise forbidden(
+                "Bạn chỉ có thể điều chỉnh vị trí đội hình bên đội của mình.",
+                error_key="error.match.reorderOwnSideOnly",
+            )
 
     side_state = state.sides[side]
     n = len(side_state.picks)
@@ -1352,7 +1565,11 @@ def reorder_lineup(
         or any(not isinstance(idx, int) or isinstance(idx, bool) for idx in order)
         or set(order) != set(range(n))
     ):
-        raise bad_request("INVALID_LINEUP", "Thứ tự vị trí đội hình không hợp lệ.")
+        raise bad_request(
+            "INVALID_LINEUP",
+            "Thứ tự vị trí đội hình không hợp lệ.",
+            error_key="error.match.invalidLineup",
+        )
 
     next_state = state.model_copy(deep=True)
     next_state.sides[side].lineup = list(order)
@@ -1366,11 +1583,18 @@ def lock_weapons(
     now: datetime | None = None,
 ) -> MatchState:
     if state.status != "weapon_phase":
-        raise bad_request("INVALID_PHASE", "Chưa tới giai đoạn khóa vũ khí.")
+        raise bad_request(
+            "INVALID_PHASE",
+            "Chưa tới giai đoạn khóa vũ khí.",
+            error_key="error.match.lockWeaponsPhaseOnly",
+        )
 
     side = _find_user_side(state, user_id)
     if not side:
-        raise forbidden("Bạn không phải người chơi trong trận này.")
+        raise forbidden(
+            "Bạn không phải người chơi trong trận này.",
+            error_key="error.match.notPlayerInMatch",
+        )
 
     if is_deadline_expired(state.turn_deadline_at, now):
         timed_out = auto_handle_timeout(state)
@@ -1406,21 +1630,36 @@ def submit_chamber_times(
     chambers: list[dict[str, int]],
 ) -> MatchState:
     if state.status != "scoring":
-        raise bad_request("INVALID_PHASE", "Trận đấu chưa chuyển sang giai đoạn nhập thời gian 3 ải.")
+        raise bad_request(
+            "INVALID_PHASE",
+            "Trận đấu chưa chuyển sang giai đoạn nhập thời gian 3 ải.",
+            error_key="error.match.scoringPhaseOnly",
+        )
 
     is_admin = user_role == "admin"
     actor_side = _find_user_side(state, user_id)
     if not is_admin and not actor_side:
-        raise forbidden("Chỉ người chơi trong trận hoặc Admin mới có thể nhập thời gian hoàn thành.")
+        raise forbidden(
+            "Chỉ người chơi trong trận hoặc Admin mới có thể nhập thời gian hoàn thành.",
+            error_key="error.match.submitScoresForbidden",
+        )
 
     if target_side is not None:
         if target_side not in ("blue", "red"):
-            raise bad_request("INVALID_SIDE", "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).")
+            raise bad_request(
+                "INVALID_SIDE",
+                "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                error_key="error.match.invalidSide",
+            )
         side: SideName = target_side
     elif actor_side is not None:
         side = actor_side
     else:
-        raise bad_request("INVALID_SIDE", "Cần chỉ định bên Xanh (blue) hoặc Đỏ (red) khi nhập thời gian.")
+        raise bad_request(
+            "INVALID_SIDE",
+            "Cần chỉ định bên Xanh (blue) hoặc Đỏ (red) khi nhập thời gian.",
+            error_key="error.match.sideRequiredForScores",
+        )
 
     try:
         validated_inputs = [ChamberTimeInput.model_validate(c) for c in chambers]
@@ -1428,7 +1667,11 @@ def submit_chamber_times(
             [{"minutes": c.minutes, "seconds": c.seconds} for c in validated_inputs]
         )
     except Exception as exc:
-        raise bad_request("INVALID_CHAMBER_TIMES", str(exc)) from exc
+        raise bad_request(
+            "INVALID_CHAMBER_TIMES",
+            str(exc),
+            error_key="error.match.invalidChamberTimes",
+        ) from exc
 
     next_state = state.model_copy(deep=True)
     side_state = next_state.sides[side]

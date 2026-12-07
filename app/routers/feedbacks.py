@@ -69,6 +69,8 @@ async def create_feedback(
                 raise too_many_requests(
                     "FEEDBACK_COOLDOWN",
                     f"Bạn vừa gửi góp ý gần đây. Vui lòng đợi {remaining} giây trước khi gửi tiếp.",
+                    error_key="error.feedback.cooldown",
+                    params={"seconds": remaining},
                 )
 
     item = Feedback(
@@ -130,7 +132,11 @@ async def update_feedback_status(
     )
     row = res.one_or_none()
     if not row:
-        raise not_found("FEEDBACK_NOT_FOUND", "Không tìm thấy mục góp ý.")
+        raise not_found(
+            "FEEDBACK_NOT_FOUND",
+            "Không tìm thấy mục góp ý.",
+            error_key="error.feedback.notFound",
+        )
 
     fb, user = row
     fb.status = body.status
@@ -149,7 +155,11 @@ async def delete_feedback(
     res = await db.execute(select(Feedback).where(Feedback.id == feedback_id))
     fb = res.scalar_one_or_none()
     if not fb:
-        raise not_found("FEEDBACK_NOT_FOUND", "Không tìm thấy mục góp ý.")
+        raise not_found(
+            "FEEDBACK_NOT_FOUND",
+            "Không tìm thấy mục góp ý.",
+            error_key="error.feedback.notFound",
+        )
 
     await db.delete(fb)
     await db.commit()

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { t, translateError } from '@/i18n'
 import { authService, ServiceError, type LoginInput, type RegisterInput, type User } from '@/services'
 
 type Status = 'idle' | 'loading' | 'ready'
@@ -46,6 +47,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 }))
 
 export function errorMessage(err: unknown): string {
-  if (err instanceof ServiceError) return err.message
-  return 'Đã có lỗi xảy ra, vui lòng thử lại.'
+  if (err instanceof ServiceError) {
+    return translateError(err.errorKey ?? err.code, err.params, err.message)
+  }
+  return t('error.generic')
 }

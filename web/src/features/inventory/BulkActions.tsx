@@ -18,6 +18,7 @@ import {
   type TravelerImportInfo,
 } from '@/domain/inventory'
 import { isTravelerGenderSlug, type TravelerGenderSlug } from '@/domain/traveler'
+import { useT } from '@/i18n'
 import { ImportGuideDialog } from './ImportGuideDialog'
 import { useInventoryStore } from './inventoryStore'
 
@@ -29,19 +30,11 @@ interface Props {
   username: string
 }
 
-const MODE_OPTIONS = [
-  { value: 'edit' as const, label: 'Chỉnh sửa', title: 'Bấm thẻ để chỉnh cung mệnh & level' },
-  { value: 'quick' as const, label: 'Chọn nhanh', title: 'Bấm thẻ để bật/tắt sở hữu' },
-]
-
 const KNOWN_SLUGS = new Set(CHARACTERS.map((c) => c.slug))
 const FOUR_STAR_SLUGS = CHARACTERS.filter((c) => c.rarity === 4).map((c) => c.slug)
-const TRAVELER_GENDER_OPTIONS: ReadonlyArray<{ value: TravelerGenderSlug; label: string }> = [
-  { value: 'traveler-boy', label: 'Nam (Aether)' },
-  { value: 'traveler-girl', label: 'Nữ (Lumine)' },
-]
 
 export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Props) {
+  const { t } = useT()
   const inventory = useInventoryStore((s) => s.inventory)
   const update = useInventoryStore((s) => s.update)
   const replace = useInventoryStore((s) => s.replace)
@@ -56,6 +49,15 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
     unknown: string[]
     normalizedLevels: number
   } | null>(null)
+
+  const modeOptions = [
+    { value: 'edit' as const, label: t('inventory.mode.edit'), title: t('inventory.mode.editTitle') },
+    { value: 'quick' as const, label: t('inventory.mode.quick'), title: t('inventory.mode.quickTitle') },
+  ]
+  const travelerGenderOptions: ReadonlyArray<{ value: TravelerGenderSlug; label: string }> = [
+    { value: 'traveler-boy', label: t('inventory.travelerMaleOption') },
+    { value: 'traveler-girl', label: t('inventory.travelerFemaleOption') },
+  ]
 
   const hasBothTravelersVisible =
     visibleSlugs.includes('traveler-boy') && visibleSlugs.includes('traveler-girl')
@@ -80,24 +82,24 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
 
   const ownAll = () => {
     update((inv) => bulkSetOwned(inv, visibleSlugs, true))
-    toast.success(`Đã đánh dấu sở hữu ${Math.max(0, count - ownedVisible)} nhân vật.`)
+    toast.success(t('inventory.toast.ownedAll', { count: Math.max(0, count - ownedVisible) }))
   }
 
   const ownAllFourStars = () => {
     update((inv) => bulkSetOwned(inv, FOUR_STAR_SLUGS, true))
-    toast.success(`Đã đánh dấu sở hữu ${missingFourStars} nhân vật 4★.`)
+    toast.success(t('inventory.toast.ownedFourStars', { count: missingFourStars }))
   }
 
   const unownAll = () => {
-    if (!window.confirm(`Bỏ sở hữu ${ownedVisible} nhân vật đang hiển thị? Cung mệnh & level của họ sẽ bị xóa.`)) return
+    if (!window.confirm(t('inventory.confirm.unownAll', { count: ownedVisible }))) return
     update((inv) => bulkSetOwned(inv, visibleSlugs, false))
-    toast.info(`Đã bỏ sở hữu ${ownedVisible} nhân vật.`)
+    toast.info(t('inventory.toast.unownedAll', { count: ownedVisible }))
   }
 
   const applyLevel = () => {
     update((inv) => bulkSetLevel(inv, visibleSlugs, level))
     setLevelOpen(false)
-    toast.success(`Đã đặt Lv ${level} cho ${ownedVisible} nhân vật.`)
+    toast.success(t('inventory.toast.setLevel', { level, count: ownedVisible }))
   }
 
   const onExport = () => {
@@ -135,24 +137,24 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
     if (!effectivePendingInv) return
     replace({ ...effectivePendingInv, updatedAt: new Date().toISOString() })
     setPending(null)
-    toast.success('Đã nhập dữ liệu kho.')
+    toast.success(t('inventory.toast.imported'))
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Segmented label="Chế độ bấm thẻ" size="sm" value={mode} options={MODE_OPTIONS} onChange={onModeChange} />
+      <Segmented label={t('inventory.modeAria')} size="sm" value={mode} options={modeOptions} onChange={onModeChange} />
       <span className="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
       <Button size="sm" onClick={ownAllFourStars} disabled={missingFourStars === 0}>
-        Đánh dấu tất cả 4★
+        {t('inventory.ownAllFourStars')}
       </Button>
       <Button size="sm" onClick={ownAll} disabled={ownedVisible === count}>
-        Có tất cả ({count})
+        {t('inventory.ownAll', { count })}
       </Button>
       <Button size="sm" onClick={unownAll} disabled={ownedVisible === 0}>
-        Bỏ tất cả
+        {t('inventory.unownAll')}
       </Button>
       <Button size="sm" onClick={() => setLevelOpen(true)} disabled={ownedVisible === 0}>
-        Đặt level…
+        {t('inventory.setLevelBtn')}
       </Button>
       <div className="ml-auto flex flex-wrap gap-2">
         <Button
@@ -161,20 +163,20 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
           className="border-gold/45 text-gold-strong hover:border-gold"
           onClick={() => setGuideOpen(true)}
         >
-          Hướng dẫn nhập nhanh
+          {t('inventory.importGuideBtn')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()}>
-          Nhập JSON
+          {t('inventory.importJsonBtn')}
         </Button>
         <Button size="sm" variant="ghost" onClick={onExport}>
-          Xuất JSON
+          {t('inventory.exportJsonBtn')}
         </Button>
         <input
           ref={fileRef}
           type="file"
           accept="application/json,.json"
           className="hidden"
-          aria-label="Chọn file JSON kho nhân vật"
+          aria-label={t('inventory.importFileAria')}
           onChange={(e) => onFile(e.target.files?.[0])}
         />
       </div>
@@ -182,21 +184,21 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
       <Dialog
         open={levelOpen}
         onOpenChange={setLevelOpen}
-        title="Đặt level hàng loạt"
-        description={`Áp dụng cho ${ownedVisible} nhân vật đã sở hữu đang hiển thị.`}
+        title={t('inventory.levelDialogTitle')}
+        description={t('inventory.levelDialogDesc', { count: ownedVisible })}
         footer={
           <>
             <Button variant="ghost" onClick={() => setLevelOpen(false)}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" onClick={applyLevel}>
-              Áp dụng
+              {t('inventory.applyBtn')}
             </Button>
           </>
         }
       >
         <Segmented
-          label="Level"
+          label={t('inventory.editorLevel')}
           value={level}
           options={LEVELS.map((n) => ({ value: n, label: `Lv ${n}` }))}
           onChange={setLevelValue}
@@ -207,15 +209,15 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
       <Dialog
         open={!!pending}
         onOpenChange={(o) => !o && setPending(null)}
-        title="Nhập dữ liệu kho"
-        description="Dữ liệu hiện tại sẽ bị ghi đè hoàn toàn."
+        title={t('inventory.importDialogTitle')}
+        description={t('inventory.importDialogDesc')}
         footer={
           <>
             <Button variant="ghost" onClick={() => setPending(null)}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" onClick={confirmImport}>
-              Ghi đè
+              {t('inventory.overwriteBtn')}
             </Button>
           </>
         }
@@ -224,18 +226,20 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
           <div className="space-y-3 text-sm">
             <ul className="space-y-1.5">
               <li>
-                Tổng nhân vật trong file:{' '}
+                {t('inventory.importTotalChars')}{' '}
                 <strong>{Object.keys(effectivePendingInv.characters).length}</strong>
               </li>
-              <li className="text-success">+ Thêm mới: {effectiveDiff.added}</li>
-              <li className="text-gold">~ Thay đổi C/Lv: {effectiveDiff.changed}</li>
-              <li className="text-danger">− Bị xóa: {effectiveDiff.removed}</li>
+              <li className="text-success">{t('inventory.importAdded', { count: effectiveDiff.added })}</li>
+              <li className="text-gold">{t('inventory.importChanged', { count: effectiveDiff.changed })}</li>
+              <li className="text-danger">{t('inventory.importRemoved', { count: effectiveDiff.removed })}</li>
               {pending.unknown.length > 0 && (
-                <li className="text-muted">Bỏ qua {pending.unknown.length} nhân vật không xác định.</li>
+                <li className="text-muted">
+                  {t('inventory.importUnknown', { count: pending.unknown.length })}
+                </li>
               )}
               {pending.normalizedLevels > 0 && (
                 <li className="text-muted">
-                  Quy đổi level về mốc 90/95/100 cho {pending.normalizedLevels} nhân vật.
+                  {t('inventory.importNormalizedLevels', { count: pending.normalizedLevels })}
                 </li>
               )}
             </ul>
@@ -244,15 +248,15 @@ export function BulkActions({ mode, onModeChange, visibleSlugs, username }: Prop
               <div className="rounded-lg border border-gold/35 bg-gold/5 p-3">
                 <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-gold-strong">
-                    Nhà Lữ Hành (C{pending.travelerImport.constellation} · Lv{pending.travelerImport.level})
+                    {t('traveler.name')} (C{pending.travelerImport.constellation} · Lv{pending.travelerImport.level})
                   </span>
-                  <span className="text-muted">Kho chỉ sở hữu 1 trong 2</span>
+                  <span className="text-muted">{t('inventory.importTravelerLimit')}</span>
                 </div>
                 <Segmented
-                  label="Chọn Nhà Lữ Hành trong kho"
+                  label={t('inventory.importTravelerAria')}
                   size="sm"
                   value={pending.travelerGender}
-                  options={TRAVELER_GENDER_OPTIONS}
+                  options={travelerGenderOptions}
                   onChange={(gender) =>
                     setPending((cur) => (cur ? { ...cur, travelerGender: gender } : null))
                   }

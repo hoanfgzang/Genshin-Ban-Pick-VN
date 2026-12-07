@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Chip } from '@/components/ui/Chip'
 import { Dialog } from '@/components/ui/Dialog'
 import { Segmented } from '@/components/ui/Segmented'
-import { WEAPON_LABEL, type Character } from '@/domain/character'
+import type { Character } from '@/domain/character'
 import {
   calcCharacterCost,
   calcWeaponCost,
@@ -17,6 +17,13 @@ import {
 import type { CostRules } from '@/domain/ruleset'
 import { REFINEMENTS, type Refinement, type WeaponRarity } from '@/domain/weapon'
 import { getWeaponsForType } from '@/domain/weapons'
+import {
+  getCharacterName,
+  getWeaponName,
+  getWeaponTypeLabel,
+  matchesWeaponQuery,
+  useT,
+} from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPickSlot } from '@/services'
 
@@ -43,6 +50,7 @@ export function WeaponPickerModal({
   onSelect,
   onClose,
 }: Props) {
+  const { t, locale } = useT()
   const [query, setQuery] = useState('')
   const [rarity, setRarity] = useState<WeaponRarity | null>(null)
   const [refinement, setRefinement] = useState<Refinement>(
@@ -51,9 +59,9 @@ export function WeaponPickerModal({
 
   const candidates = useMemo(() => {
     if (!character) return []
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     return getWeaponsForType(character.weapon).filter((w) => {
-      if (q && !w.name.toLowerCase().includes(q) && !w.slug.includes(q)) return false
+      if (q && !matchesWeaponQuery(w, q)) return false
       if (rarity && w.rarity !== rarity) return false
       return true
     })
@@ -61,6 +69,7 @@ export function WeaponPickerModal({
 
   if (!character) return null
 
+  const charName = getCharacterName(character, locale)
   const effectiveCharSlug = pick?.characterSlug ?? character.slug
   const charConstellation = pick?.constellation ?? 0
   const charCustomList = getCharacterCustomCosts(effectiveCharSlug, costRules)
@@ -72,8 +81,10 @@ export function WeaponPickerModal({
     <Dialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title={`Chọn vũ khí & Điều kiện Cost cho ${character.name}`}
-      description={`Loại vũ khí: ${WEAPON_LABEL[character.weapon]} · Chọn tinh luyện R1–R5 rồi bấm vào vũ khí (hoặc điều kiện đặc biệt nếu có).`}
+      title={t('match.weaponModal.title', { name: charName })}
+      description={t('match.weaponModal.desc', {
+        weaponType: getWeaponTypeLabel(character.weapon, locale),
+      })}
       className="max-w-2xl"
     >
       <div className="flex flex-col gap-3">
@@ -81,10 +92,14 @@ export function WeaponPickerModal({
           <div className="rounded-xl border border-hydro/40 bg-hydro/5 p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-hydro">
-                Điều kiện Cost Nhân vật ({character.name} · C{pick.constellation})
+                {t('match.weaponModal.charCustomHeader', {
+                  name: charName,
+                  c: pick.constellation,
+                })}
               </span>
               <span className="text-[11px] text-muted">
-                Đang tính: <strong className="text-gold-strong">{formatCost(pick.characterCost)} cost</strong>
+                {t('match.weaponModal.currentCalc')}{' '}
+                <strong className="text-gold-strong">{formatCost(pick.characterCost)} cost</strong>
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -98,7 +113,7 @@ export function WeaponPickerModal({
                     : 'border-line bg-bg/60 text-muted hover:border-gold/50 hover:text-text',
                 )}
               >
-                Mặc định ({formatCost(baseCharCost)} cost)
+                {t('match.weaponModal.defaultCost', { cost: formatCost(baseCharCost) })}
               </button>
               {charCustomList.map((cc) => {
                 const ccVal = calcCharacterCost(character.slug, pick.constellation, costRules, cc.id)
@@ -115,7 +130,9 @@ export function WeaponPickerModal({
                         : 'border-line bg-bg/60 text-text hover:border-hydro/60',
                     )}
                   >
-                    <span className="font-mono font-bold text-gold-strong">{formatCost(ccVal)} cost</span>
+                    <span className="font-mono font-bold text-gold-strong">
+                      {formatCost(ccVal)} cost
+                    </span>
                     <span className="mx-1 text-muted">·</span>
                     <span>{cc.note}</span>
                   </button>
@@ -127,9 +144,11 @@ export function WeaponPickerModal({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-muted">Tinh luyện:</span>
+            <span className="text-xs font-medium text-muted">
+              {t('match.weaponModal.refinementLabel')}
+            </span>
             <Segmented
-              label="Tinh luyện vũ khí"
+              label={t('match.weaponModal.refinementAria')}
               size="sm"
               value={refinement}
               options={REFINEMENTS.map((r) => ({ value: r, label: `R${r}` }))}
@@ -153,7 +172,7 @@ export function WeaponPickerModal({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm tên vũ khí…"
+          placeholder={t('match.weaponModal.searchPlaceholder')}
           className="h-10 w-full rounded-lg border border-line bg-bg/60 px-3 text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-9"
         />
 
@@ -170,12 +189,13 @@ export function WeaponPickerModal({
               : 'border-dashed border-line bg-bg/40 text-muted hover:border-gold/60 hover:text-text',
           )}
         >
-          <span>Dùng vũ khí 4★ mặc định (Không tính cost)</span>
+          <span>{t('match.weaponModal.useDefault4')}</span>
           <span className="font-mono text-[11px] font-bold">0 cost · 0s</span>
         </button>
 
         <div className="grid max-h-[52dvh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:max-h-96 sm:grid-cols-2 lg:grid-cols-3">
           {candidates.map((w) => {
+            const wpName = getWeaponName(w, locale)
             const baseCost = calcWeaponCost(w.slug, costRules)
             const sigRule = findSignatureWeaponCustomCost(w.slug, effectiveCharSlug, costRules)
             const cost = sigRule
@@ -224,7 +244,7 @@ export function WeaponPickerModal({
                       <img src={w.icon} alt="" className="size-full object-contain" loading="lazy" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-semibold text-text">{w.name}</div>
+                      <div className="truncate text-xs font-semibold text-text">{wpName}</div>
                       <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px]">
                         <span className="text-muted">
                           {w.rarity}★ · R{refinement}
@@ -250,7 +270,7 @@ export function WeaponPickerModal({
                   {sigRule && (
                     <div className="flex w-full items-center gap-1.5 rounded border border-gold/40 bg-gold/10 px-1.5 py-0.5 text-[10px]">
                       <span className="shrink-0 rounded bg-gold px-1 font-black text-bg">
-                        Trấn · C{charConstellation}
+                        {t('match.weaponModal.signatureBadge', { c: charConstellation })}
                       </span>
                       <span className="truncate text-text">{sigRule.note}</span>
                     </div>
@@ -284,7 +304,9 @@ export function WeaponPickerModal({
                           )}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-bold text-hydro">ĐK đặc biệt</span>
+                            <span className="font-bold text-hydro">
+                              {t('match.weaponModal.specialCond')}
+                            </span>
                             <span className="font-mono font-bold text-gold-strong">
                               +{formatCost(wc.cost)} cost
                               {wcRefSec > 0 ? ` · +${formatSeconds(wcRefSec)}` : ''}
@@ -301,7 +323,7 @@ export function WeaponPickerModal({
           })}
           {candidates.length === 0 && (
             <p className="col-span-full py-8 text-center text-sm text-muted">
-              Không tìm thấy vũ khí phù hợp.
+              {t('match.weaponModal.empty')}
             </p>
           )}
         </div>

@@ -38,6 +38,10 @@ CARD_DIR = os.path.join(ROOT, "web", "public", "character_cards")
 JSON_PATH = os.path.join(ROOT, "web", "src", "data", "characters.json")
 
 API_URL = "https://gi.yatta.moe/api/v2/en/avatar"
+LOCALE_API_URLS = {
+    "vi": "https://gi.yatta.moe/api/v2/vi/avatar",
+    "ko": "https://gi.yatta.moe/api/v2/kr/avatar",
+}
 ICON_URL = "https://gi.yatta.moe/assets/UI/{icon}.png"
 GACHA_URL = "https://gi.yatta.moe/assets/UI/{gacha}.png"
 FANDOM_API_URL = "https://genshin-impact.fandom.com/api.php"
@@ -67,6 +71,50 @@ TRAVELERS = {
     "10000005-anemo": ("traveler-boy", "Nhà Lữ Hành (Nam)"),
     "10000007-anemo": ("traveler-girl", "Nhà Lữ Hành (Nữ)"),
 }
+
+TRAVELER_LOCALIZED_NAMES = {
+    "10000005-anemo": {
+        "vi": "Nhà Lữ Hành (Nam)",
+        "en": "Traveler (Male)",
+        "ko": "여행자 (남)",
+    },
+    "10000007-anemo": {
+        "vi": "Nhà Lữ Hành (Nữ)",
+        "en": "Traveler (Female)",
+        "ko": "여행자 (여)",
+    },
+}
+
+
+def fetch_localized_avatar_names() -> dict[str, dict[str, str]]:
+    """Tải bảng tên nhân vật theo ID từ gi.yatta.moe cho vi & ko."""
+    by_locale: dict[str, dict[str, str]] = {}
+    for locale, url in LOCALE_API_URLS.items():
+        res = get_with_retry(url, timeout=30)
+        if not res or res.status_code != 200:
+            by_locale[locale] = {}
+            continue
+        items = res.json().get("data", {}).get("items", {})
+        by_locale[locale] = {
+            str(k): (v.get("name") or "").strip()
+            for k, v in items.items()
+            if isinstance(v, dict) and (v.get("name") or "").strip()
+        }
+    return by_locale
+
+
+def build_localized_names(
+    char_id: str,
+    en_name: str,
+    localized_maps: dict[str, dict[str, str]],
+) -> dict[str, str]:
+    if char_id in TRAVELER_LOCALIZED_NAMES:
+        return dict(TRAVELER_LOCALIZED_NAMES[char_id])
+    return {
+        "vi": localized_maps.get("vi", {}).get(char_id) or en_name,
+        "en": en_name,
+        "ko": localized_maps.get("ko", {}).get(char_id) or en_name,
+    }
 
 
 def slugify(name: str) -> str:
@@ -169,14 +217,20 @@ def crop_gacha_card(img: Image.Image, target_w: int = 240, target_h: int = 504) 
     return cropped.resize((target_w, target_h), Image.Resampling.LANCZOS)
 
 
-def normalize(char_id: str, info: dict) -> dict | None:
+def normalize(
+    char_id: str,
+    info: dict,
+    localized_maps: dict[str, dict[str, str]] | None = None,
+) -> dict | None:
     if char_id.startswith(("10000005", "10000007")):
         if char_id not in TRAVELERS:
             return None
         slug, name = TRAVELERS[char_id]
+        en_name = TRAVELER_LOCALIZED_NAMES[char_id]["en"]
         element = None
     else:
         name = info["name"]
+        en_name = name
         slug = slugify(info.get("route") or name)
         element = ELEMENTS.get(info.get("element"))
 
@@ -188,6 +242,7 @@ def normalize(char_id: str, info: dict) -> dict | None:
         "id": str(char_id),
         "slug": slug,
         "name": name,
+        "names": build_localized_names(str(char_id), en_name, localized_maps or {}),
         "rarity": rarity,
         "element": element,
         "weapon": WEAPONS.get(info.get("weaponType"), "sword"),
@@ -255,12 +310,35 @@ def main() -> None:
     group.add_argument("--json-only", action="store_true")
     group.add_argument("--icons-only", action="store_true")
     group.add_argument("--cards-only", action="store_true")
+    group.add_argument(
+        "--localize-only",
+        action="store_true",
+        help="chỉ bổ sung trường names (vi/en/ko) vào characters.json hiện có",
+    )
     parser.add_argument("--skip-cards", action="store_true", help="bỏ qua ảnh thẻ dọc")
     parser.add_argument("--force", action="store_true", help="tải lại ảnh đã có")
     args = parser.parse_args()
 
+    localized_maps = fetch_localized_avatar_names()
+    if args.localize_only:
+        with open(JSON_PATH, "r", encoding="utf-8") as f:
+            existing = json.load(f)
+        for item in existing:
+            cid = str(item["id"])
+            en_name = (
+                TRAVELER_LOCALIZED_NAMES[cid]["en"]
+                if cid in TRAVELER_LOCALIZED_NAMES
+                else item["name"]
+            )
+            item["names"] = build_localized_names(cid, en_name, localized_maps)
+        with open(JSON_PATH, "w", encoding="utf-8") as f:
+            json.dump(existing, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        print(f"Đã cập nhật tên 3 ngôn ngữ (vi/en/ko) cho {len(existing)} nhân vật trong {JSON_PATH}")
+        return
+
     items = requests.get(API_URL, timeout=30).json()["data"]["items"]
-    chars = [c for c in (normalize(k, v) for k, v in items.items()) if c]
+    chars = [c for c in (normalize(k, v, localized_maps) for k, v in items.items()) if c]
     chars.sort(key=lambda c: (c["release"] or "9999", c["id"]))
     print(f"Tìm thấy {len(chars)} nhân vật (từ {len(items)} mục API).")
 

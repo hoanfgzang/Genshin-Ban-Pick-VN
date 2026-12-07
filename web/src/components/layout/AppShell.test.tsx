@@ -64,4 +64,27 @@ describe('components/layout/AppShell', () => {
 
     expect(screen.getByRole('navigation', { name: 'Tất cả tab điều hướng' })).toBeInTheDocument()
   })
+
+  it('chuyển ngôn ngữ VI -> EN -> KO qua LanguageSwitcher cập nhật điều hướng và html lang', async () => {
+    const user = userEvent.setup()
+    renderShell(['/'])
+
+    const langTrigger = screen.getByRole('button', { name: 'Chọn ngôn ngữ hiển thị' })
+    await user.click(langTrigger)
+    await user.click(screen.getByRole('menuitemradio', { name: /English/i }))
+
+    expect(document.documentElement.lang).toBe('en')
+    const mainNavEn = screen.getByRole('navigation', { name: 'Main navigation' })
+    expect(within(mainNavEn).getByRole('link', { name: 'Home' })).toBeInTheDocument()
+    expect(within(mainNavEn).getByRole('link', { name: 'Roster' })).toBeInTheDocument()
+
+    const langTriggerEn = screen.getByRole('button', { name: 'Select display language' })
+    await user.click(langTriggerEn)
+    await user.click(screen.getByRole('menuitemradio', { name: /한국어/i }))
+
+    expect(document.documentElement.lang).toBe('ko')
+    const mainNavKo = screen.getByRole('navigation', { name: '주 메뉴' })
+    expect(within(mainNavKo).getByRole('link', { name: '홈' })).toBeInTheDocument()
+    expect(within(mainNavKo).getByRole('link', { name: '캐릭터 보관함' })).toBeInTheDocument()
+  })
 })

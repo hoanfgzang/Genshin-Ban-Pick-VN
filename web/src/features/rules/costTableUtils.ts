@@ -1,6 +1,16 @@
 import type { Character, Element, Rarity, WeaponType } from '@/domain/character'
 import type { CostRules } from '@/domain/ruleset'
 import type { Weapon, WeaponRarity } from '@/domain/weapon'
+import {
+  getCharacterName,
+  getCurrentLocale,
+  getIntlLocale,
+  getWeaponName,
+  matchesCharacterQuery,
+  matchesWeaponQuery,
+  normalizeSearchText,
+  type Locale,
+} from '@/i18n'
 
 /** Thứ tự nguyên tố chuẩn khi sắp xếp bảng Cost: Hỏa → Thủy → Lôi → Băng → Thảo → Phong → Nham. */
 export const COST_ELEMENT_ORDER = [
@@ -18,12 +28,7 @@ export type CharCostSortKey = 'default' | 'name_asc' | 'name_desc' | 'element'
 export type WeaponCostSortKey = 'default' | 'name_asc' | 'name_desc' | 'rarity' | 'weaponType'
 
 export function normalizeVi(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'd')
-    .toLowerCase()
+  return normalizeSearchText(s)
 }
 
 export interface CharacterCostFilter {
@@ -39,12 +44,14 @@ export function filterAndSortCharacters(
   characters: readonly Character[],
   costRules: CostRules,
   filter: CharacterCostFilter,
+  localeOverride?: Locale,
 ): Character[] {
-  const q = normalizeVi(filter.query.trim())
+  const locale = localeOverride ?? getCurrentLocale()
+  const intlLocale = getIntlLocale(locale)
   const customMap = costRules.characterCustomCosts ?? {}
 
   const filtered = characters.filter((c) => {
-    if (q && !normalizeVi(c.name).includes(q) && !c.slug.toLowerCase().includes(q)) return false
+    if (filter.query.trim() && !matchesCharacterQuery(c, filter.query)) return false
     if (filter.rarity && c.rarity !== filter.rarity) return false
     if (filter.elements.length > 0) {
       const elKey: ElementFilterValue = c.element ?? 'none'
@@ -69,16 +76,18 @@ export function filterAndSortCharacters(
   }
 
   return [...filtered].sort((a, b) => {
+    const aName = getCharacterName(a, locale)
+    const bName = getCharacterName(b, locale)
     if (filter.sort === 'name_asc') {
-      return a.name.localeCompare(b.name, 'vi')
+      return aName.localeCompare(bName, intlLocale)
     }
     if (filter.sort === 'name_desc') {
-      return b.name.localeCompare(a.name, 'vi')
+      return bName.localeCompare(aName, intlLocale)
     }
     // sort === 'element'
     const diff = elementIndex(a.element) - elementIndex(b.element)
     if (diff !== 0) return diff
-    return a.name.localeCompare(b.name, 'vi')
+    return aName.localeCompare(bName, intlLocale)
   })
 }
 
@@ -95,12 +104,14 @@ export function filterAndSortWeapons(
   weapons: readonly Weapon[],
   costRules: CostRules,
   filter: WeaponCostFilter,
+  localeOverride?: Locale,
 ): Weapon[] {
-  const q = normalizeVi(filter.query.trim())
+  const locale = localeOverride ?? getCurrentLocale()
+  const intlLocale = getIntlLocale(locale)
   const customMap = costRules.weaponCustomCosts ?? {}
 
   const filtered = weapons.filter((w) => {
-    if (q && !normalizeVi(w.name).includes(q) && !w.slug.toLowerCase().includes(q)) return false
+    if (filter.query.trim() && !matchesWeaponQuery(w, filter.query)) return false
     if (filter.weaponType && w.weaponType !== filter.weaponType) return false
     if (filter.rarity && w.rarity !== filter.rarity) return false
     const hasCustom = (customMap[w.slug]?.length ?? 0) > 0
@@ -118,16 +129,18 @@ export function filterAndSortWeapons(
   }
 
   return [...filtered].sort((a, b) => {
+    const aName = getWeaponName(a, locale)
+    const bName = getWeaponName(b, locale)
     if (filter.sort === 'name_asc') {
-      return a.name.localeCompare(b.name, 'vi')
+      return aName.localeCompare(bName, intlLocale)
     }
     if (filter.sort === 'name_desc') {
-      return b.name.localeCompare(a.name, 'vi')
+      return bName.localeCompare(aName, intlLocale)
     }
     if (filter.sort === 'rarity') {
-      return b.rarity - a.rarity || a.name.localeCompare(b.name, 'vi')
+      return b.rarity - a.rarity || aName.localeCompare(bName, intlLocale)
     }
     // weaponType
-    return a.weaponType.localeCompare(b.weaponType) || b.rarity - a.rarity || a.name.localeCompare(b.name, 'vi')
+    return a.weaponType.localeCompare(b.weaponType) || b.rarity - a.rarity || aName.localeCompare(bName, intlLocale)
   })
 }

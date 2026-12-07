@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import type { MatchSide } from '@/domain/ruleset'
 import { isTravelerGenderSlug, TRAVELER_ELEMENT_SLUGS } from '@/domain/traveler'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPlayerInfo, MatchState, SideState, User } from '@/services'
 import {
@@ -27,6 +28,7 @@ export function BetweenGamesPanel({
   onSetReady,
   onRefreshInventory,
 }: Props) {
+  const { t, locale } = useT()
   const setup = state.nextGameSetup
   if (!setup) return null
 
@@ -56,7 +58,7 @@ export function BetweenGamesPanel({
   )
 
   const sidesSelected = Boolean(setup.blueUserId && setup.redUserId)
-  const winReasonText = formatWinReason(lastGame?.winReason)
+  const winReasonText = formatWinReason(lastGame?.winReason, locale)
 
   const renderNextSideCard = (nextSide: MatchSide) => {
     const assignedUserId = nextSide === 'blue' ? setup.blueUserId : setup.redUserId
@@ -114,11 +116,11 @@ export function BetweenGamesPanel({
               )}
             >
               {isBlue
-                ? `Bên Xanh · Ván ${setup.gameNumber}`
-                : `Bên Đỏ · Ván ${setup.gameNumber}`}
+                ? t('match.between.nextBlueHeader', { game: setup.gameNumber })
+                : t('match.between.nextRedHeader', { game: setup.gameNumber })}
             </span>
             <span className="rounded-full bg-panel-2 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
-              {isBlue ? 'Ban trước · Pick trước' : 'Ban sau · Pick sau'}
+              {isBlue ? t('match.lobby.blueOrder') : t('match.lobby.redOrder')}
             </span>
           </div>
 
@@ -128,8 +130,14 @@ export function BetweenGamesPanel({
                 {player?.displayName ?? '—'}
               </div>
               <div className="text-xs text-muted">
-                Còn <strong className={enoughChars ? 'text-text' : 'text-danger'}>{availableCount}</strong>{' '}
-                NV khả dụng (cần tối thiểu {requiredPicks} · đã khóa {lockedMap.size})
+                {t('match.between.availableBefore')}{' '}
+                <strong className={enoughChars ? 'text-text' : 'text-danger'}>
+                  {availableCount}
+                </strong>{' '}
+                {t('match.between.availableAfter', {
+                  required: requiredPicks,
+                  locked: lockedMap.size,
+                })}
               </div>
             </div>
             <span
@@ -138,18 +146,20 @@ export function BetweenGamesPanel({
                 isReady ? 'bg-success/15 text-success' : 'bg-panel-2 text-muted',
               )}
             >
-              {isReady ? 'Đã sẵn sàng' : 'Chưa sẵn sàng'}
+              {isReady ? t('match.lobby.ready') : t('match.lobby.notReady')}
             </span>
           </div>
 
           {isMe && !enoughChars && (
             <div className="mt-2.5 rounded-lg border border-danger/50 bg-danger/10 p-2.5 text-xs text-danger">
-              Bạn chỉ còn {availableCount} nhân vật chưa pick ở các ván trước (cần tối thiểu{' '}
-              {requiredPicks}).{' '}
+              {t('match.between.notEnoughBefore', {
+                available: availableCount,
+                required: requiredPicks,
+              })}{' '}
               <Link to="/profile" className="font-bold underline">
-                Cập nhật Kho nhân vật
+                {t('match.lobby.updateInventory')}
               </Link>{' '}
-              rồi bấm Đồng bộ kho.
+              {t('match.between.notEnoughAfter')}
             </div>
           )}
         </div>
@@ -162,10 +172,12 @@ export function BetweenGamesPanel({
               disabled={!enoughChars && !isReady}
               onClick={() => onSetReady(!isReady)}
             >
-              {isReady ? 'Hủy sẵn sàng' : `Sẵn sàng Ván ${setup.gameNumber}`}
+              {isReady
+                ? t('match.lobby.cancelReady')
+                : t('match.between.readyGame', { game: setup.gameNumber })}
             </Button>
             <Button variant="ghost" size="sm" onClick={onRefreshInventory}>
-              Đồng bộ kho
+              {t('match.lobby.syncInventory')}
             </Button>
           </div>
         )}
@@ -175,31 +187,33 @@ export function BetweenGamesPanel({
 
   return (
     <section
-      aria-label="Chuẩn bị ván tiếp theo"
+      aria-label={t('match.between.aria')}
       className="panel flex flex-col gap-4 border-gold/50 bg-gradient-to-b from-gold/10 via-panel to-panel p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-gold">
-            BO3 · Nghỉ giữa ván
+            {t('match.between.eyebrow')}
           </div>
           <h2 className="mt-0.5 text-lg font-extrabold text-gold-strong sm:text-xl">
             {lastGame
               ? lastGame.winnerSide === 'draw'
-                ? `Ván ${lastGame.gameNumber} kết thúc Hòa!`
-                : `Ván ${lastGame.gameNumber}: ${
-                    lastGame.winnerSide === 'blue'
-                      ? lastGame.blue.player?.displayName ?? 'Đội Xanh'
-                      : lastGame.red.player?.displayName ?? 'Đội Đỏ'
-                  } thắng!`
-              : `Chuẩn bị Ván ${setup.gameNumber}`}
+                ? t('match.between.gameDraw', { game: lastGame.gameNumber })
+                : t('match.between.gameWon', {
+                    game: lastGame.gameNumber,
+                    winner:
+                      lastGame.winnerSide === 'blue'
+                        ? (lastGame.blue.player?.displayName ?? t('common.blueTeam'))
+                        : (lastGame.red.player?.displayName ?? t('common.redTeam')),
+                  })
+              : t('match.between.prepareGame', { game: setup.gameNumber })}
           </h2>
           {winReasonText && <p className="mt-0.5 text-xs text-gold-strong">{winReasonText}</p>}
         </div>
 
         <div className="rounded-xl border border-gold/40 bg-bg/70 px-4 py-2 text-center">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted">
-            Tỷ số BO3 hiện tại
+            {t('match.between.seriesScoreLabel')}
           </div>
           <div className="mt-0.5 font-mono text-lg font-black">
             <span className="text-hydro">{blueWins}</span>
@@ -212,19 +226,24 @@ export function BetweenGamesPanel({
       {/* Bước 1: Chọn bên cho ván tiếp theo */}
       {setup.autoSwapped ? (
         <div className="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-xs text-text sm:text-sm">
-          <strong className="text-gold-strong">Tự động đảo bên (Ván hòa):</strong> Vì Ván{' '}
-          {lastGame?.gameNumber ?? setup.gameNumber - 1} kết thúc Hòa, hai bên được tự động đảo
-          Xanh ↔ Đỏ cho Ván {setup.gameNumber}. Cả hai hãy bấm <strong>Sẵn sàng</strong> để bắt đầu.
+          <strong className="text-gold-strong">{t('match.between.autoSwapLead')}</strong>{' '}
+          {t('match.between.autoSwapBody', {
+            prevGame: lastGame?.gameNumber ?? setup.gameNumber - 1,
+            nextGame: setup.gameNumber,
+          })}{' '}
+          <strong>{t('match.between.autoSwapReadyWord')}</strong> {t('match.between.autoSwapEnd')}
         </div>
       ) : (
         <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-bg/45 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs sm:text-sm">
-              <strong className="text-gold-strong">Bước 1 · Chọn bên cho Ván {setup.gameNumber}:</strong>{' '}
+              <strong className="text-gold-strong">
+                {t('match.between.step1Lead', { game: setup.gameNumber })}
+              </strong>{' '}
               <span className="text-muted">
-                Người thua ván trước (
-                <strong className="text-text">{pickerPlayer?.displayName ?? '—'}</strong>) được chọn
-                Bên Xanh hoặc Bên Đỏ.
+                {t('match.between.step1BeforeName')}
+                <strong className="text-text">{pickerPlayer?.displayName ?? '—'}</strong>
+                {t('match.between.step1AfterName')}
               </span>
             </div>
           </div>
@@ -235,24 +254,28 @@ export function BetweenGamesPanel({
                 variant={setup.blueUserId === setup.sidePickerUserId ? 'primary' : 'secondary'}
                 onClick={() => onChooseNextSide('blue')}
               >
-                Chọn Bên Xanh (Đi trước)
+                {t('match.between.pickBlue')}
               </Button>
               <Button
                 variant={setup.redUserId === setup.sidePickerUserId ? 'danger' : 'secondary'}
                 onClick={() => onChooseNextSide('red')}
               >
-                Chọn Bên Đỏ (Đi sau)
+                {t('match.between.pickRed')}
               </Button>
             </div>
           ) : (
             <div className="text-xs text-muted">
               {sidesSelected
-                ? `${pickerPlayer?.displayName ?? 'Người thua'} đã chọn ${
-                    setup.blueUserId === setup.sidePickerUserId
-                      ? 'Bên Xanh (Đi trước)'
-                      : 'Bên Đỏ (Đi sau)'
-                  }.`
-                : `Đang chờ ${pickerPlayer?.displayName ?? 'người thua ván trước'} chọn bên…`}
+                ? t('match.between.pickedSide', {
+                    name: pickerPlayer?.displayName ?? t('match.between.loserFallback'),
+                    side:
+                      setup.blueUserId === setup.sidePickerUserId
+                        ? t('common.blueSideFirst')
+                        : t('common.redSideSecond'),
+                  })
+                : t('match.between.waitingSidePick', {
+                    name: pickerPlayer?.displayName ?? t('match.between.prevLoserFallback'),
+                  })}
             </div>
           )}
         </div>

@@ -52,11 +52,13 @@ async def _change_role(
         raise bad_request(
             "CANNOT_DEMOTE_SELF",
             "Bạn không thể tự gỡ quyền Admin của chính mình.",
+            error_key="error.admin.cannotDemoteSelf",
         )
     if target.uid == settings.SEED_ADMIN_UID and new_role != "admin":
         raise bad_request(
             "CANNOT_DEMOTE_SEED_ADMIN",
             "Không thể hạ quyền tài khoản Chủ hệ thống (Admin gốc).",
+            error_key="error.admin.cannotDemoteSeedAdmin",
         )
 
     if target.role != new_role:
@@ -117,7 +119,11 @@ async def update_user_role(
     res = await db.execute(select(User).where(User.id == user_id))
     target = res.scalar_one_or_none()
     if not target:
-        raise not_found("USER_NOT_FOUND", "Không tìm thấy tài khoản.")
+        raise not_found(
+            "USER_NOT_FOUND",
+            "Không tìm thấy tài khoản.",
+            error_key="error.admin.userNotFound",
+        )
     return await _change_role(db, target=target, new_role=body.role, actor=actor)
 
 
@@ -130,5 +136,10 @@ async def update_user_role_by_uid(
     res = await db.execute(select(User).where(User.uid == body.uid))
     target = res.scalar_one_or_none()
     if not target:
-        raise not_found("USER_NOT_FOUND", f"Không tìm thấy tài khoản có UID {body.uid}.")
+        raise not_found(
+            "USER_NOT_FOUND",
+            f"Không tìm thấy tài khoản có UID {body.uid}.",
+            error_key="error.admin.userNotFoundByUid",
+            params={"uid": body.uid},
+        )
     return await _change_role(db, target=target, new_role=body.role, actor=actor)

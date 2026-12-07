@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { recordRttClockSample } from '@/lib/serverClock'
 import { readJSON, removeKey, writeJSON } from '@/lib/storage'
 import { ServiceError } from '../types'
@@ -57,10 +58,7 @@ export async function apiRequest<T>(
       credentials: 'include',
     })
   } catch {
-    throw new ServiceError(
-      'NETWORK_ERROR',
-      'Không thể kết nối tới máy chủ Backend. Vui lòng kiểm tra server Python đã chạy chưa.',
-    )
+    throw new ServiceError('NETWORK_ERROR', t('error.network'), 'error.network')
   }
 
   const receivedAt = Date.now()
@@ -74,24 +72,39 @@ export async function apiRequest<T>(
 
   if (!res.ok) {
     let code = 'HTTP_ERROR'
-    let message = `Lỗi máy chủ (${res.status}).`
+    let message = t('error.httpStatus', { status: res.status })
+    let errorKey: string | undefined
+    let params: Record<string, unknown> | undefined
     try {
       const body = (await res.json()) as {
         code?: string
         message?: string
-        detail?: string | { code?: string; message?: string }
+        errorKey?: string
+        params?: Record<string, unknown>
+        detail?:
+          | string
+          | {
+              code?: string
+              message?: string
+              errorKey?: string
+              params?: Record<string, unknown>
+            }
       }
       if (body.code) code = body.code
+      if (body.errorKey) errorKey = body.errorKey
+      if (body.params) params = body.params
       if (body.message) message = body.message
       else if (typeof body.detail === 'string') message = body.detail
       else if (body.detail && typeof body.detail === 'object') {
         if (body.detail.code) code = body.detail.code
+        if (body.detail.errorKey) errorKey = body.detail.errorKey
+        if (body.detail.params) params = body.detail.params
         if (body.detail.message) message = body.detail.message
       }
     } catch {
       // ignore non-json error response
     }
-    throw new ServiceError(code, message)
+    throw new ServiceError(code, message, errorKey, params)
   }
 
   if (res.status === 204) return undefined as T

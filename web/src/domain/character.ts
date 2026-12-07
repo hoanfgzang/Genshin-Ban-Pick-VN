@@ -6,10 +6,13 @@ export type WeaponType = (typeof WEAPONS)[number]
 
 export type Rarity = 4 | 5
 
+export type LocalizedNames = Partial<Record<'vi' | 'en' | 'ko', string>>
+
 export interface Character {
   id: string
   slug: string
   name: string
+  names?: LocalizedNames
   rarity: Rarity
   /** null với Nhà Lữ Hành / Manekin (đổi nguyên tố được) */
   element: Element | null

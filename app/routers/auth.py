@@ -62,16 +62,28 @@ async def register(
 ) -> AuthResponse:
     settings = get_settings()
     if settings.REQUIRE_EMAIL and not body.email:
-        raise bad_request("EMAIL_REQUIRED", "Vui lòng nhập email để đăng ký tài khoản.")
+        raise bad_request(
+            "EMAIL_REQUIRED",
+            "Vui lòng nhập email để đăng ký tài khoản.",
+            error_key="error.auth.emailRequired",
+        )
 
     existing_uid = await db.execute(select(User).where(User.uid == body.uid))
     if existing_uid.scalar_one_or_none():
-        raise conflict("UID_TAKEN", "UID này đã được đăng ký.")
+        raise conflict(
+            "UID_TAKEN",
+            "UID này đã được đăng ký.",
+            error_key="error.auth.uidTaken",
+        )
 
     if body.email:
         existing_email = await db.execute(select(User).where(User.email == body.email))
         if existing_email.scalar_one_or_none():
-            raise conflict("EMAIL_TAKEN", "Email này đã được sử dụng.")
+            raise conflict(
+                "EMAIL_TAKEN",
+                "Email này đã được sử dụng.",
+                error_key="error.auth.emailTaken",
+            )
 
     user = User(
         uid=body.uid,
@@ -98,7 +110,7 @@ async def login(
     res = await db.execute(select(User).where(User.uid == body.uid))
     user = res.scalar_one_or_none()
     if not user or not verify_password(body.password, user.password_hash):
-        raise unauthorized("Sai UID hoặc mật khẩu.")
+        raise unauthorized("Sai UID hoặc mật khẩu.", error_key="error.auth.invalidCredentials")
 
     token = create_access_token(user.id, user.role, remember=body.remember)
     _set_auth_cookie(response, token, remember=body.remember)

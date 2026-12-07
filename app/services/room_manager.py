@@ -19,8 +19,9 @@ from .traveler import normalize_traveler_inventory_dict
 
 
 class RoomManager:
-    AUTO_LOCK_NOTICE: dict[str, str] = {
+    AUTO_LOCK_NOTICE: dict[str, Any] = {
         "tone": "info",
+        "key": "match.notice.autoLockWeapons",
         "message": "Hết thời gian chọn vũ khí — hệ thống đã tự động khóa vũ khí cả 2 bên.",
     }
 
@@ -44,7 +45,7 @@ class RoomManager:
         self,
         code: str,
         state: MatchState,
-        notice: dict[str, str] | None = None,
+        notice: dict[str, Any] | None = None,
         *,
         state_version: int | None = None,
     ) -> dict[str, Any]:
@@ -80,12 +81,15 @@ class RoomManager:
         m, s = divmod(max(0, seconds), 60)
         return f"-{m}:{s:02d}"
 
-    def _forfeit_notice(self, pre_forfeit_state: MatchState) -> dict[str, str]:
+    def _forfeit_notice(self, pre_forfeit_state: MatchState) -> dict[str, Any]:
         step = draft_engine.get_current_step(pre_forfeit_state)
-        loser_label = self._side_label(pre_forfeit_state, step.side if step else None)
+        loser_side = step.side if step else None
+        loser_label = self._side_label(pre_forfeit_state, loser_side)
         limit_label = self._format_limit_label(pre_forfeit_state.ruleset.max_overtime_seconds)
         return {
             "tone": "error",
+            "key": "match.notice.forfeitTimeout",
+            "params": {**self._side_params(pre_forfeit_state, loser_side), "limit": limit_label},
             "message": f"{loser_label} đã âm thời gian vượt giới hạn ({limit_label}) — bị xử thua!",
         }
 
@@ -234,7 +238,7 @@ class RoomManager:
         lock = self._get_lock(code)
         next_state: MatchState | None = None
         next_version: int | None = None
-        notice: dict[str, str] | None = None
+        notice: dict[str, Any] | None = None
 
         async with lock:
             async with self._session_factory() as db:
@@ -290,7 +294,7 @@ class RoomManager:
         db: AsyncSession,
         match: Match,
         state: MatchState,
-    ) -> tuple[MatchState, dict[str, str] | None]:
+    ) -> tuple[MatchState, dict[str, Any] | None]:
         code = match.code.upper()
         if (
             state.status == "weapon_phase"
@@ -316,7 +320,7 @@ class RoomManager:
         self,
         code: str,
         ws: WebSocket,
-    ) -> tuple[MatchState, int, dict[str, str] | None] | None:
+    ) -> tuple[MatchState, int, dict[str, Any] | None] | None:
         if not self._session_factory:
             raise RuntimeError("RoomManager session factory not bound.")
         code = code.upper()
@@ -344,7 +348,7 @@ class RoomManager:
         self,
         code: str,
         state: MatchState,
-        notice: dict[str, str] | None = None,
+        notice: dict[str, Any] | None = None,
         *,
         state_version: int | None = None,
         exclude: WebSocket | None = None,
@@ -374,6 +378,13 @@ class RoomManager:
         player = state.sides[side].player
         base = "Đội Xanh" if side == "blue" else "Đội Đỏ"
         return f"{base} ({player.display_name})" if player else base
+
+    @staticmethod
+    def _side_params(state: MatchState, side: SideName | None) -> dict[str, str]:
+        if side is None:
+            return {"side": "", "playerName": ""}
+        player = state.sides[side].player
+        return {"side": side, "playerName": player.display_name if player else ""}
 
     async def _load_match_model(self, db: AsyncSession, code: str) -> Match | None:
         res = await db.execute(select(Match).where(Match.code == code.upper()))
@@ -441,10 +452,10 @@ class RoomManager:
         code = code.upper()
         lock = self._get_lock(code)
         action = payload.get("action")
-        notice: dict[str, str] | None = None
+        notice: dict[str, Any] | None = None
         expired_state: MatchState | None = None
         expired_version: int | None = None
-        expired_notice: dict[str, str] | None = None
+        expired_notice: dict[str, Any] | None = None
         broadcast_version: int | None = None
         auto_lock_notice = self.AUTO_LOCK_NOTICE
 
@@ -453,7 +464,12 @@ class RoomManager:
                 async with self._session_factory() as db:
                     match = await self._load_match_model(db, code)
                     if not match:
-                        raise AppError(404, "MATCH_NOT_FOUND", "Không tìm thấy phòng đấu.")
+                        raise AppError(
+                            404,
+                            "MATCH_NOT_FOUND",
+                            "Không tìm thấy phòng đấu.",
+                            error_key="error.match.notFound",
+                        )
 
                     state = MatchState.model_validate(match.state_json)
 
@@ -502,7 +518,12 @@ class RoomManager:
                             raw_side = payload.get("side")
                             side: SideName | None = raw_side if raw_side in ("blue", "red") else None
                             if raw_side is not None and raw_side not in ("blue", "red"):
-                                raise AppError(400, "INVALID_SIDE", "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).")
+                                raise AppError(
+                                    400,
+                                    "INVALID_SIDE",
+                                    "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                                    error_key="error.match.invalidSide",
+                                )
                             inv = await self._load_user_inventory(db, user.id)
                             next_state = draft_engine.select_side(
                                 state,
@@ -531,12 +552,22 @@ class RoomManager:
                             if state.status == "between_games" and next_state.status == "drafting":
                                 notice = {
                                     "tone": "success",
+                                    "key": "match.notice.gameStarted",
+                                    "params": {
+                                        "currentGame": next_state.current_game,
+                                        "maxGames": next_state.max_games,
+                                    },
                                     "message": f"Bắt đầu Ván {next_state.current_game}/{next_state.max_games}!",
                                 }
                         elif action == "choose_next_side":
                             raw_side = payload.get("side")
                             if raw_side not in ("blue", "red"):
-                                raise AppError(400, "INVALID_SIDE", "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).")
+                                raise AppError(
+                                    400,
+                                    "INVALID_SIDE",
+                                    "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                                    error_key="error.match.invalidSide",
+                                )
                             next_state = draft_engine.choose_next_side(
                                 state,
                                 user_id=user.id,
@@ -546,6 +577,12 @@ class RoomManager:
                             side_text = "Bên Xanh (Đi trước)" if raw_side == "blue" else "Bên Đỏ (Đi sau)"
                             notice = {
                                 "tone": "info",
+                                "key": "match.notice.sideChosen",
+                                "params": {
+                                    "actorName": user.display_name,
+                                    "side": raw_side,
+                                    "nextGame": state.current_game + 1,
+                                },
                                 "message": f"{user.display_name} đã chọn {side_text} cho Ván {state.current_game + 1}.",
                             }
                         elif action == "draft_hover":
@@ -568,22 +605,33 @@ class RoomManager:
                                 user_id=user.id,
                                 user_role=user.role,
                             )
+                            actor_side_for_undo = draft_engine._find_user_side(state, user.id)
                             actor_label = (
                                 "Admin"
                                 if user.role == "admin"
-                                else self._side_label(state, draft_engine._find_user_side(state, user.id))
+                                else self._side_label(state, actor_side_for_undo)
                             )
-                            notice = {
-                                "tone": "info",
-                                "message": "Admin đã lùi lại 1 lượt."
+                            notice = (
+                                {
+                                    "tone": "info",
+                                    "key": "match.notice.undoAdmin",
+                                    "message": "Admin đã lùi lại 1 lượt.",
+                                }
                                 if user.role == "admin"
-                                else f"{actor_label} đã lùi lại lượt trước.",
-                            }
+                                else {
+                                    "tone": "info",
+                                    "key": "match.notice.undoPlayer",
+                                    "params": self._side_params(state, actor_side_for_undo),
+                                    "message": f"{actor_label} đã lùi lại lượt trước.",
+                                }
+                            )
                         elif action == "request_undo":
                             next_state = draft_engine.request_undo(state, user_id=user.id)
                             req_side = next_state.undo_request.requester_side if next_state.undo_request else None
                             notice = {
                                 "tone": "info",
+                                "key": "match.notice.undoRequested",
+                                "params": self._side_params(next_state, req_side),
                                 "message": f"{self._side_label(next_state, req_side)} xin lùi lại hành động vừa rồi.",
                             }
                         elif action == "respond_undo":
@@ -596,6 +644,7 @@ class RoomManager:
                             )
                             notice = {
                                 "tone": "success" if accept else "info",
+                                "key": "match.notice.undoAccepted" if accept else "match.notice.undoRejected",
                                 "message": "Yêu cầu xin lùi đã được đồng ý."
                                 if accept
                                 else "Yêu cầu xin lùi đã bị từ chối.",
@@ -606,7 +655,11 @@ class RoomManager:
                                 user_id=user.id,
                                 user_role=user.role,
                             )
-                            notice = {"tone": "info", "message": "Yêu cầu xin lùi đã được hủy."}
+                            notice = {
+                                "tone": "info",
+                                "key": "match.notice.undoCancelled",
+                                "message": "Yêu cầu xin lùi đã được hủy.",
+                            }
                         elif action == "set_weapon":
                             slot = int(payload.get("slot", -1))
                             raw_weapon_slug = payload.get("weaponSlug")
@@ -651,12 +704,22 @@ class RoomManager:
                         elif action == "reorder_lineup":
                             raw_side = payload.get("side")
                             if raw_side not in ("blue", "red"):
-                                raise AppError(400, "INVALID_SIDE", "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).")
+                                raise AppError(
+                                    400,
+                                    "INVALID_SIDE",
+                                    "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                                    error_key="error.match.invalidSide",
+                                )
                             raw_order = payload.get("order")
                             if not isinstance(raw_order, list) or any(
                                 not isinstance(x, int) or isinstance(x, bool) for x in raw_order
                             ):
-                                raise AppError(400, "INVALID_LINEUP", "Thứ tự vị trí đội hình không hợp lệ.")
+                                raise AppError(
+                                    400,
+                                    "INVALID_LINEUP",
+                                    "Thứ tự vị trí đội hình không hợp lệ.",
+                                    error_key="error.match.invalidLineup",
+                                )
                             next_state = draft_engine.reorder_lineup(
                                 state,
                                 user_id=user.id,
@@ -669,10 +732,20 @@ class RoomManager:
                         elif action == "submit_scores":
                             chambers = payload.get("chambers")
                             if not isinstance(chambers, list):
-                                raise AppError(400, "INVALID_CHAMBER_TIMES", "Dữ liệu thời gian 3 ải không hợp lệ.")
+                                raise AppError(
+                                    400,
+                                    "INVALID_CHAMBER_TIMES",
+                                    "Dữ liệu thời gian 3 ải không hợp lệ.",
+                                    error_key="error.match.invalidChamberTimes",
+                                )
                             raw_side = payload.get("side")
                             if raw_side is not None and raw_side not in ("blue", "red"):
-                                raise AppError(400, "INVALID_SIDE", "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).")
+                                raise AppError(
+                                    400,
+                                    "INVALID_SIDE",
+                                    "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                                    error_key="error.match.invalidSide",
+                                )
                             target_side: SideName | None = raw_side
                             actor_side = draft_engine._find_user_side(state, user.id)
                             next_state = draft_engine.submit_chamber_times(
@@ -691,6 +764,11 @@ class RoomManager:
                             ):
                                 notice = {
                                     "tone": "info",
+                                    "key": "match.notice.scoresSubmittedForSide",
+                                    "params": {
+                                        "actorName": user.display_name,
+                                        **self._side_params(next_state, submitted_side),
+                                    },
                                     "message": f"{user.display_name} đã nhập thời gian 3 phòng cho {self._side_label(next_state, submitted_side)}.",
                                 }
                             if (
@@ -701,15 +779,31 @@ class RoomManager:
                                 if next_state.next_game_setup.auto_swapped:
                                     notice = {
                                         "tone": "info",
+                                        "key": "match.notice.gameDrawAutoSwap",
+                                        "params": {
+                                            "gameNumber": state.current_game,
+                                            "nextGame": state.current_game + 1,
+                                        },
                                         "message": f"Ván {state.current_game} hòa! Hệ thống tự động đảo bên Xanh ↔ Đỏ cho Ván {state.current_game + 1}.",
                                     }
                                 else:
                                     notice = {
                                         "tone": "info",
+                                        "key": "match.notice.gameFinishedLoserPicks",
+                                        "params": {
+                                            "gameNumber": state.current_game,
+                                            "nextGame": state.current_game + 1,
+                                        },
                                         "message": f"Kết thúc Ván {state.current_game}. Người thua được chọn bên cho Ván {state.current_game + 1}.",
                                     }
                         else:
-                            raise AppError(400, "UNKNOWN_ACTION", f"Hành động không hợp lệ: {action}")
+                            raise AppError(
+                                400,
+                                "UNKNOWN_ACTION",
+                                f"Hành động không hợp lệ: {action}",
+                                error_key="error.match.unknownAction",
+                                params={"action": str(action)},
+                            )
 
                         broadcast_version = await self._save_match_state(db, match, next_state)
                         self._sync_phase_timer(code, next_state)

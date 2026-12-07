@@ -1,5 +1,7 @@
 import { getCharacter } from '@/domain/characters'
-import type { MatchSide } from '@/domain/ruleset'
+import { findActiveCostMilestone, formatCost, formatSeconds } from '@/domain/cost'
+import type { CostRules, MatchSide } from '@/domain/ruleset'
+import { t as translate, type Locale } from '@/i18n'
 import type {
   CompletedGameRecord,
   MatchPickSlot,
@@ -90,17 +92,51 @@ export function countFourStarPicks(picks: readonly MatchPickSlot[]): number {
   return count
 }
 
-export function formatWinReason(reason: WinReason | null | undefined): string | null {
+export function formatWinReason(
+  reason: WinReason | null | undefined,
+  locale?: Locale,
+): string | null {
   switch (reason) {
     case 'lower_cost':
-      return 'Thắng tie-break nhờ tổng Cost thấp hơn'
+      return translate('match.winReason.lower_cost', undefined, locale)
     case 'fewer_4star':
-      return 'Thắng tie-break nhờ số nhân vật 4★ ít hơn'
+      return translate('match.winReason.fewer_4star', undefined, locale)
     case 'forfeit_timeout':
-      return 'Thắng do đối thủ quá giới hạn thời gian (xử thua)'
+      return translate('match.winReason.forfeit_timeout', undefined, locale)
     case 'draw':
-      return 'Hòa điểm (sau khi đã xét điều kiện phụ)'
+      return translate('match.winReason.draw', undefined, locale)
     default:
       return null
+  }
+}
+
+export function formatLocalizedMilestoneSummary(
+  totalCost: number,
+  costRules: CostRules,
+  locale?: Locale,
+): { rangeLabel: string; rateLabel: string } {
+  const cost = Math.max(0, totalCost)
+  const active = findActiveCostMilestone(cost, costRules)
+
+  if (cost <= 0 && (!active || active.bonusSeconds <= 0)) {
+    return {
+      rangeLabel: '0 cost',
+      rateLabel: translate('match.milestone.noPenalty', undefined, locale),
+    }
+  }
+
+  if (active) {
+    const maxLabel = active.maxCost === null ? '∞' : formatCost(active.maxCost)
+    return {
+      rangeLabel: `${formatCost(active.minCost)} → ${maxLabel}`,
+      rateLabel: `${formatSeconds(active.secondsPerCost)}/cost${
+        active.bonusSeconds > 0 ? ` + ${formatSeconds(active.bonusSeconds)}` : ''
+      }`,
+    }
+  }
+
+  return {
+    rangeLabel: translate('match.milestone.baseRate', undefined, locale),
+    rateLabel: `${formatSeconds(costRules.baseSecondsPerCost)}/cost`,
   }
 }

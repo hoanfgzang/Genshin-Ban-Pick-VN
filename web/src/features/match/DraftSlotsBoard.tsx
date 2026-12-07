@@ -3,7 +3,6 @@ import { ElementIcon } from '@/components/ui/ElementIcon'
 import {
   calcCharacterCost,
   formatCost,
-  formatCostMilestoneSummary,
   formatSeconds,
   round2,
 } from '@/domain/cost'
@@ -14,6 +13,7 @@ import {
   resolveCharacterForOwned,
 } from '@/domain/traveler'
 import { getWeapon } from '@/domain/weapons'
+import { getCharacterName, getWeaponName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPickSlot, MatchState } from '@/services'
 import {
@@ -22,6 +22,7 @@ import {
   getDraftHighlightSets,
   type DraftBoardCell,
 } from './lineup'
+import { formatLocalizedMilestoneSummary } from './series'
 
 function chunkMaxFour(row: DraftBoardCell[]): DraftBoardCell[][] {
   if (row.length <= 4) return [row]
@@ -47,6 +48,7 @@ export function DraftSlotsBoard({
   canEditWeaponsForSide,
   onSelectPickSlot,
 }: Props) {
+  const { t, locale } = useT()
   const [showFullBoardMobile, setShowFullBoardMobile] = useState(false)
   const [showMobileStats, setShowMobileStats] = useState(false)
   const isPostDraft = state.status !== 'drafting'
@@ -81,16 +83,21 @@ export function DraftSlotsBoard({
     const isBlue = side === 'blue'
     const sideState = state.sides[side]
     const breakdown = computeCostBreakdown(sideState.picks)
-    const milestone = formatCostMilestoneSummary(sideState.totalCost, state.ruleset.costRules)
+    const milestone = formatLocalizedMilestoneSummary(
+      sideState.totalCost,
+      state.ruleset.costRules,
+      locale,
+    )
     const refSec = sideState.weaponRefinementSeconds ?? breakdown.weaponRefinementSeconds
     const addedSeconds = round2(sideState.costPenaltySeconds + refSec)
     const overtimeSeconds = calcSideOvertime(side)
     const totalAdded = round2(addedSeconds + overtimeSeconds)
+    const sideShort = isBlue ? t('match.board.blueShort') : t('match.board.redShort')
 
     return (
       <div
         data-side-stats={side}
-        aria-label={`Thông tin Cost và Thời gian đội ${isBlue ? 'Xanh' : 'Đỏ'}`}
+        aria-label={t('match.board.sideStatsAria', { side: sideShort })}
         className={cn(
           !showMobileStats && 'hidden md:block',
           'order-2 w-full rounded-lg border bg-bg/60 p-2.5 text-xs md:mt-auto md:max-xl:rounded-none md:max-xl:border-x-0 md:max-xl:border-b-0 md:max-xl:border-t md:max-xl:border-line/50 md:max-xl:bg-transparent md:max-xl:p-0 md:max-xl:pt-2 xl:mt-0 xl:flex-1 xl:min-w-[176px] xl:max-w-[224px] xl:rounded-xl xl:border xl:bg-bg/80 xl:p-3 2xl:max-w-[252px] 2xl:p-3.5 2xl:text-[13px]',
@@ -107,10 +114,10 @@ export function DraftSlotsBoard({
                 isBlue ? 'bg-hydro/15 text-hydro' : 'bg-danger/15 text-danger',
               )}
             >
-              {isBlue ? 'Xanh' : 'Đỏ'}
+              {sideShort}
             </span>
             <span className="truncate text-xs font-bold text-text 2xl:text-sm">
-              {sideState.player?.displayName ?? 'Trống'}
+              {sideState.player?.displayName ?? t('match.scoreboard.empty')}
             </span>
           </div>
           <span className="shrink-0 font-mono text-xs font-extrabold text-gold-strong 2xl:text-sm">
@@ -127,15 +134,16 @@ export function DraftSlotsBoard({
               </dd>
             </div>
             <div className="truncate text-[11px] text-muted">
-              NV {formatCost(breakdown.characterCost)} · VK {formatCost(breakdown.weaponCost)}
+              {t('match.scoreboard.charShort')} {formatCost(breakdown.characterCost)} ·{' '}
+              {t('match.scoreboard.weaponShort')} {formatCost(breakdown.weaponCost)}
             </div>
           </div>
 
           <div className="min-w-0">
             <div className="flex items-baseline justify-between gap-2">
               <dt className="truncate text-muted">
-                <span className="xl:hidden">Mốc</span>
-                <span className="hidden xl:inline">Mốc cost</span>
+                <span className="xl:hidden">{t('match.board.milestoneShort')}</span>
+                <span className="hidden xl:inline">{t('match.board.milestoneLong')}</span>
               </dt>
               <dd className="truncate font-mono text-xs font-bold text-text sm:text-sm 2xl:text-[15px]">
                 {milestone.rangeLabel}
@@ -147,8 +155,8 @@ export function DraftSlotsBoard({
           <div className="min-w-0">
             <div className="flex items-baseline justify-between gap-2">
               <dt className="truncate text-muted">
-                <span className="xl:hidden">Cộng</span>
-                <span className="hidden xl:inline">Thời gian cộng thêm</span>
+                <span className="xl:hidden">{t('match.board.addedShort')}</span>
+                <span className="hidden xl:inline">{t('match.board.addedLong')}</span>
               </dt>
               <dd className="font-mono text-xs font-extrabold text-gold-strong sm:text-sm 2xl:text-[15px]">
                 +{formatSeconds(addedSeconds)}
@@ -156,15 +164,18 @@ export function DraftSlotsBoard({
             </div>
             {refSec > 0 && (
               <div className="truncate text-[11px] text-muted">
-                Cost +{formatSeconds(sideState.costPenaltySeconds)} · TL +{formatSeconds(refSec)}
+                {t('match.board.costPlusRef', {
+                  costSec: formatSeconds(sideState.costPenaltySeconds),
+                  refSec: formatSeconds(refSec),
+                })}
               </div>
             )}
           </div>
 
           <div className="flex items-baseline justify-between gap-2">
             <dt className="truncate text-muted">
-              <span className="xl:hidden">Phạt</span>
-              <span className="hidden xl:inline">Thời gian bị phạt</span>
+              <span className="xl:hidden">{t('match.board.overtimeShort')}</span>
+              <span className="hidden xl:inline">{t('match.board.overtimeLong')}</span>
             </dt>
             <dd
               className={cn(
@@ -273,6 +284,7 @@ export function DraftSlotsBoard({
           ) ?? null
         : resolveCharacterForOwned(displaySlug, state.sides[cell.side].ownedCharacters) ?? null
       : null
+    const charName = char ? getCharacterName(char, locale) : null
     const canClickPick =
       cell.status === 'done' &&
       cell.action === 'pick' &&
@@ -354,20 +366,26 @@ export function DraftSlotsBoard({
           canClickPick && 'cursor-pointer hover:z-10 hover:-translate-y-0.5 hover:border-gold-strong',
         )}
         title={
-          char
-            ? `${isBan ? 'BAN' : 'PICK'}${isActive ? ' (Đang chọn)' : ''}: ${char.name}${constellation !== null ? ` (C${constellation})` : ''}${
+          char && charName
+            ? `${isBan ? 'BAN' : 'PICK'}${isActive ? t('match.board.pickingTag') : ''}: ${charName}${constellation !== null ? ` (C${constellation})` : ''}${
                 pickInfo
-                  ? ` · Lv${pickInfo.level} · Cost ${formatCost(pickInfo.totalCost)} (NV ${formatCost(pickInfo.characterCost)} + VK ${formatCost(pickInfo.weaponCost)})${
-                      pickInfo.extraSeconds > 0 ? ` · +${formatSeconds(pickInfo.extraSeconds)}` : ''
-                    }`
+                  ? `${t('match.board.pickCostDetail', {
+                      level: pickInfo.level,
+                      total: formatCost(pickInfo.totalCost),
+                      char: formatCost(pickInfo.characterCost),
+                      weapon: formatCost(pickInfo.weaponCost),
+                    })}${pickInfo.extraSeconds > 0 ? ` · +${formatSeconds(pickInfo.extraSeconds)}` : ''}`
                   : ''
               }`
             : cell.status === 'done' && isBan
-              ? 'Bỏ qua lượt Ban'
-              : `Bước ${cell.step} (${cell.action.toUpperCase()})${isNextUp ? ' (Chuẩn bị lượt kế tiếp)' : ''}`
+              ? t('match.board.skipBan')
+              : `${t('match.board.stepTitle', {
+                  step: cell.step,
+                  action: cell.action.toUpperCase(),
+                })}${isNextUp ? t('match.board.nextUpHint') : ''}`
         }
       >
-        {char ? (
+        {char && charName ? (
           <>
             <div
               className={cn(
@@ -377,7 +395,7 @@ export function DraftSlotsBoard({
             >
               <img
                 src={char.icon}
-                alt={char.name}
+                alt={charName}
                 className={cn(
                   'size-full object-cover',
                   isBan && 'opacity-75 grayscale contrast-125',
@@ -400,7 +418,7 @@ export function DraftSlotsBoard({
               )}
               {isActive && (
                 <span className="absolute top-0.5 right-0.5 rounded bg-gold-strong px-1 py-0.5 text-[8px] font-black uppercase leading-none text-black lg:text-[9px] 2xl:text-[10px]">
-                  Chọn
+                  {t('match.board.selectingBadge')}
                 </span>
               )}
               {pickInfo && (
@@ -427,19 +445,19 @@ export function DraftSlotsBoard({
                 (pickInfo?.weapon ? (
                   <img
                     src={pickInfo.weapon.icon}
-                    alt={pickInfo.weapon.name}
-                    title={`${pickInfo.weapon.name} R${pickInfo.refinement} · +${formatCost(pickInfo.weaponCost)} cost`}
+                    alt={getWeaponName(pickInfo.weapon, locale)}
+                    title={`${getWeaponName(pickInfo.weapon, locale)} R${pickInfo.refinement} · +${formatCost(pickInfo.weaponCost)} cost`}
                     className="absolute top-0.5 right-0.5 size-4.5 rounded bg-black/60 object-contain ring-1 ring-black/60 lg:size-5 2xl:size-6"
                   />
                 ) : (
                   <span
-                    title="Mặc định vũ khí 4★ (0 cost)"
+                    title={t('match.board.defaultWeapon4Title')}
                     className="absolute top-1 right-1 size-2 rounded-full bg-gold ring-1 ring-black/60 lg:size-2.5"
                   />
                 ))}
             </div>
             <div className="truncate bg-white px-1 py-0.5 text-center text-[9px] font-bold leading-tight text-black lg:text-[10px] 2xl:py-1 2xl:text-xs">
-              {char.name}
+              {charName}
             </div>
             {pickInfo && (
               <div className="flex flex-wrap items-center justify-center gap-x-1 bg-black/85 px-1 py-0.5 font-mono text-[9px] font-bold leading-tight lg:text-[10px] 2xl:py-1 2xl:text-xs">
@@ -490,7 +508,9 @@ export function DraftSlotsBoard({
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center bg-bg/70 px-1 text-center">
-            <span className="text-[9px] font-bold uppercase text-muted">Bỏ qua</span>
+            <span className="text-[9px] font-bold uppercase text-muted">
+              {t('match.board.skip')}
+            </span>
           </div>
         )}
       </div>
@@ -568,12 +588,13 @@ export function DraftSlotsBoard({
                 state.sides[side].ownedCharacters,
               ) ?? null
             : null
-          return ch ? (
+          const chName = ch ? getCharacterName(ch, locale) : null
+          return ch && chName ? (
             <span key={`${side}-ban-${idx}`} className="relative inline-block size-7">
               <img
                 src={ch.icon}
-                alt={ch.name}
-                title={`Ban: ${ch.name}`}
+                alt={chName}
+                title={`Ban: ${chName}`}
                 className="size-7 rounded border border-danger/60 object-cover grayscale"
               />
               {slug && isTravelerElementSlug(slug) && ch.element && (
@@ -586,7 +607,7 @@ export function DraftSlotsBoard({
           ) : (
             <span
               key={`${side}-ban-${idx}`}
-              title="Bỏ qua Ban"
+              title={t('match.board.skipBanShort')}
               className="flex size-7 items-center justify-center rounded border border-line/60 bg-bg/60 text-xs text-muted"
             >
               —
@@ -598,18 +619,18 @@ export function DraftSlotsBoard({
   }
 
   return (
-    <section aria-label="Bảng thứ tự Ban và Pick" className="flex flex-col gap-2">
+    <section aria-label={t('match.board.aria')} className="flex flex-col gap-2">
       {/* Thanh tóm tắt gọn sau khi Draft xong trên Mobile & iPad (< xl) */}
       {isPostDraft && (
         <div className="panel grid grid-cols-2 items-center gap-2 px-3 py-2 sm:flex sm:items-center sm:justify-between xl:hidden">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-hydro">Xanh</span>
+            <span className="text-xs font-bold text-hydro">{t('match.board.blueShort')}</span>
             {renderCompactBanStrip('blue')}
           </div>
 
           <div className="flex items-center justify-end gap-1.5 sm:order-3">
             {renderCompactBanStrip('red')}
-            <span className="text-xs font-bold text-danger">Đỏ</span>
+            <span className="text-xs font-bold text-danger">{t('match.board.redShort')}</span>
           </div>
 
           <button
@@ -618,7 +639,9 @@ export function DraftSlotsBoard({
             aria-expanded={showFullBoardMobile}
             className="col-span-2 h-9 w-full cursor-pointer rounded-lg border border-line bg-panel-2 px-3 text-xs font-semibold text-gold-strong transition hover:border-gold/60 sm:order-2 sm:w-auto"
           >
-            {showFullBoardMobile ? 'Ẩn bảng Draft ▴' : 'Bảng thứ tự Draft ▾'}
+            {showFullBoardMobile
+              ? t('match.board.hideDraftBoard')
+              : t('match.board.showDraftBoard')}
           </button>
         </div>
       )}
@@ -728,7 +751,7 @@ export function DraftSlotsBoard({
           aria-expanded={showMobileStats}
           className="mt-2.5 flex h-9 w-full cursor-pointer items-center justify-center gap-1 border-t border-line/40 pt-1 text-xs font-medium text-muted hover:text-text md:hidden"
         >
-          {showMobileStats ? 'Thu gọn chi tiết Cost ▴' : 'Chi tiết Cost & Mốc quy đổi ▾'}
+          {showMobileStats ? t('match.board.hideCostMobile') : t('match.board.showCostMobile')}
         </button>
       </div>
     </section>

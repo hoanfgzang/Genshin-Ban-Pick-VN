@@ -209,9 +209,18 @@ export interface MatchSummary {
 /** Lỗi nghiệp vụ hiển thị được cho người dùng. */
 export class ServiceError extends Error {
   readonly code: string
-  constructor(code: string, message: string) {
+  readonly errorKey?: string
+  readonly params?: Record<string, unknown>
+  constructor(
+    code: string,
+    message: string,
+    errorKey?: string,
+    params?: Record<string, unknown>,
+  ) {
     super(message)
     this.code = code
+    this.errorKey = errorKey
+    this.params = params
     this.name = 'ServiceError'
   }
 }

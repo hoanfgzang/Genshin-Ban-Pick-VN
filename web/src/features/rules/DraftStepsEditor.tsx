@@ -1,12 +1,13 @@
 import { Button } from '@/components/ui/Button'
 import {
   createDefaultDraftSteps,
+  findInvalidDraftPhases,
   splitDraftIntoPhases,
-  validateDraftPhases,
   type DraftActionType,
   type DraftStep,
   type MatchSide,
 } from '@/domain/ruleset'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 interface Props {
@@ -21,12 +22,13 @@ function renumber(steps: DraftStep[]): DraftStep[] {
 }
 
 export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: Props) {
+  const { t } = useT()
   const blueBans = steps.filter((s) => s.side === 'blue' && s.action === 'ban').length
   const bluePicks = steps.filter((s) => s.side === 'blue' && s.action === 'pick').length
   const redBans = steps.filter((s) => s.side === 'red' && s.action === 'ban').length
   const redPicks = steps.filter((s) => s.side === 'red' && s.action === 'pick').length
   const phases = splitDraftIntoPhases(steps)
-  const phaseErrors = validateDraftPhases(steps)
+  const invalidPhases = findInvalidDraftPhases(steps)
   const stepToPhase = new Map<number, number>()
   for (const phase of phases) {
     for (const s of phase.steps) {
@@ -72,30 +74,32 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs text-muted">
-          Đội Xanh (Trái): <strong className="text-hydro">{blueBans} Ban · {bluePicks} Pick</strong> | Đội Đỏ (Phải):{' '}
+          {t('rules.stat.blueLeft')}:{' '}
+          <strong className="text-hydro">{blueBans} Ban · {bluePicks} Pick</strong> |{' '}
+          {t('rules.stat.redRight')}:{' '}
           <strong className="text-danger">{redBans} Ban · {redPicks} Pick</strong>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" variant="secondary" onClick={() => addStep('blue', 'ban')}>
-            + Xanh Ban
+            {t('rules.steps.addBlueBan')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => addStep('red', 'ban')}>
-            + Đỏ Ban
+            {t('rules.steps.addRedBan')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => addStep('blue', 'pick')}>
-            + Xanh Pick
+            {t('rules.steps.addBluePick')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => addStep('red', 'pick')}>
-            + Đỏ Pick
+            {t('rules.steps.addRedPick')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => onChange(createDefaultDraftSteps())}>
-            Nạp mẫu chuẩn (3 Ban · 8 Pick)
+            {t('rules.steps.loadDefault')}
           </Button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="font-semibold text-muted">Phân chia Phase:</span>
+        <span className="font-semibold text-muted">{t('rules.steps.phaseSplit')}</span>
         {phases.map((p) => {
           const balanced = p.blueBans === p.redBans
           return (
@@ -119,15 +123,21 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
         })}
       </div>
 
-      {phaseErrors.length > 0 && (
+      {invalidPhases.length > 0 && (
         <div
           role="alert"
           className="rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-xs text-danger"
         >
-          <div className="font-bold">Quy tắc Phase chưa hợp lệ (số lượt Ban 2 bên trong cùng 1 Phase phải bằng nhau):</div>
+          <div className="font-bold">{t('rules.steps.phaseInvalidTitle')}</div>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {phaseErrors.map((err, i) => (
-              <li key={i}>{err}</li>
+            {invalidPhases.map((phase) => (
+              <li key={phase.phaseNumber}>
+                {t('rules.steps.phaseInvalidItem', {
+                  phase: phase.phaseNumber,
+                  blueBans: phase.blueBans,
+                  redBans: phase.redBans,
+                })}
+              </li>
             ))}
           </ul>
         </div>
@@ -154,9 +164,9 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
                   'cursor-pointer rounded px-2 py-0.5 font-semibold',
                   s.side === 'blue' ? 'bg-hydro/20 text-hydro' : 'bg-danger/20 text-danger',
                 )}
-                title="Bấm để đổi bên Xanh / Đỏ"
+                title={t('rules.steps.toggleSideTitle')}
               >
-                {s.side === 'blue' ? 'Xanh' : 'Đỏ'}
+                {s.side === 'blue' ? t('rules.sideShort.blue') : t('rules.sideShort.red')}
               </button>
               <button
                 type="button"
@@ -165,7 +175,7 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
                   'cursor-pointer rounded px-2 py-0.5 font-bold uppercase',
                   s.action === 'ban' ? 'bg-black/40 text-muted' : 'bg-gold/20 text-gold-strong',
                 )}
-                title="Bấm để đổi BAN / PICK"
+                title={t('rules.steps.toggleActionTitle')}
               >
                 {s.action}
               </button>
@@ -178,8 +188,8 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
                 value={s.seconds ?? ''}
                 placeholder={`${s.action === 'ban' ? banSeconds : pickSeconds}s`}
                 onChange={(e) => updateSeconds(idx, e.target.value)}
-                title="Thời gian riêng cho lượt này (để trống = dùng mặc định Ban/Pick)"
-                aria-label={`Thời gian lượt ${s.step} (giây)`}
+                title={t('rules.steps.stepSecondsTitle')}
+                aria-label={t('rules.steps.stepSecondsAria', { step: s.step })}
                 className="h-6 w-14 rounded border border-line bg-bg/70 px-1 text-center font-mono text-[11px] text-text placeholder:text-muted/60 focus:border-gold focus:outline-none"
               />
               <button
@@ -187,7 +197,7 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
                 onClick={() => move(idx, -1)}
                 disabled={idx === 0}
                 className="cursor-pointer rounded px-1.5 py-0.5 text-muted hover:bg-panel-2 hover:text-text disabled:opacity-30"
-                aria-label="Lên"
+                aria-label={t('rules.steps.moveUpAria')}
               >
                 ↑
               </button>
@@ -196,7 +206,7 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
                 onClick={() => move(idx, 1)}
                 disabled={idx === steps.length - 1}
                 className="cursor-pointer rounded px-1.5 py-0.5 text-muted hover:bg-panel-2 hover:text-text disabled:opacity-30"
-                aria-label="Xuống"
+                aria-label={t('rules.steps.moveDownAria')}
               >
                 ↓
               </button>
@@ -205,7 +215,7 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
                 onClick={() => remove(idx)}
                 disabled={steps.length <= 2}
                 className="cursor-pointer rounded px-1.5 py-0.5 text-danger hover:bg-danger/15 disabled:opacity-30"
-                aria-label="Xóa lượt"
+                aria-label={t('rules.steps.removeAria')}
               >
                 ✕
               </button>

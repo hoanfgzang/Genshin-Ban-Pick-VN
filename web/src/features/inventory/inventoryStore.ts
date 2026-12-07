@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { toast } from '@/components/ui/toast'
 import type { Inventory } from '@/domain/inventory'
 import { emptyInventory } from '@/domain/inventory'
+import { t } from '@/i18n'
 import { inventoryService } from '@/services'
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
@@ -33,7 +34,7 @@ export const useInventoryStore = create<InventoryState>()((set, get) => {
         if (get().inventory === inventory) set({ saveState: 'saved' })
       } catch {
         set({ saveState: 'error' })
-        toast.error('Không thể lưu dữ liệu kho. Vui lòng thử lại.')
+        toast.error(t('inventory.saveError'))
       }
     }, SAVE_DELAY)
   }

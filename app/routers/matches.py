@@ -41,9 +41,17 @@ async def create_match(
     res = await db.execute(select(RuleSet).where(RuleSet.id == body.ruleset_id))
     ruleset_row = res.scalar_one_or_none()
     if not ruleset_row:
-        raise not_found("RULESET_NOT_FOUND", "Không tìm thấy bộ luật đã chọn.")
+        raise not_found(
+            "RULESET_NOT_FOUND",
+            "Không tìm thấy bộ luật đã chọn.",
+            error_key="error.ruleset.notFound",
+        )
     if not ruleset_row.is_active:
-        raise bad_request("RULESET_INACTIVE", "Bộ luật này hiện đang tạm khóa.")
+        raise bad_request(
+            "RULESET_INACTIVE",
+            "Bộ luật này hiện đang tạm khóa.",
+            error_key="error.ruleset.inactive",
+        )
 
     config = RuleSetConfig.model_validate(ruleset_row.config_json)
     code = await _generate_unique_code(db)
@@ -78,7 +86,11 @@ async def get_match(
 ) -> MatchState:
     state = await room_manager.get_state(db, code)
     if not state:
-        raise not_found("MATCH_NOT_FOUND", "Không tìm thấy phòng đấu.")
+        raise not_found(
+            "MATCH_NOT_FOUND",
+            "Không tìm thấy phòng đấu.",
+            error_key="error.match.notFound",
+        )
     epoch, version = room_manager.get_room_meta(code)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Server-Time"] = str(int(utc_now().timestamp() * 1000))

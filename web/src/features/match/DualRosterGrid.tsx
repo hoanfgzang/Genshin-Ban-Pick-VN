@@ -2,9 +2,7 @@ import { useMemo, useState } from 'react'
 import { Chip } from '@/components/ui/Chip'
 import { ElementIcon } from '@/components/ui/ElementIcon'
 import {
-  ELEMENT_LABEL,
   ELEMENTS,
-  WEAPON_LABEL,
   WEAPONS,
   type Character,
   type Element,
@@ -18,12 +16,19 @@ import {
   getOwnedTraveler,
   getTravelerElement,
   getTravelerElementSlug,
-  isAnyTravelerSlug,
   isTravelerElementSlug,
   isTravelerGenderSlug,
   resolveCharacterForOwned,
   TRAVELER_ELEMENT_SLUGS,
 } from '@/domain/traveler'
+import {
+  getCharacterName,
+  getElementLabel,
+  getIntlLocale,
+  getWeaponTypeLabel,
+  matchesCharacterQuery,
+  useT,
+} from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchState, SideOwnedChar } from '@/services'
 import { getLockedCharactersByUser } from './series'
@@ -37,14 +42,6 @@ interface Props {
   onSelectCharacter?: (slug: string) => void
   onDoubleClickCharacter?: (slug: string) => void
   onRequestTravelerElement?: (side: MatchSide, autoSubmit: boolean) => void
-}
-
-function normalizeText(s: string) {
-  return s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .toLowerCase()
 }
 
 interface SideRosterPanelProps {
@@ -78,6 +75,8 @@ function SideRosterPanel({
   onDoubleClickCharacter,
   onRequestTravelerElement,
 }: SideRosterPanelProps) {
+  const { t, locale } = useT()
+  const intlLocale = getIntlLocale(locale)
   const [query, setQuery] = useState('')
   const [element, setElement] = useState<Element | null>(null)
   const [weapon, setWeapon] = useState<WeaponType | null>(null)
@@ -90,7 +89,7 @@ function SideRosterPanel({
 
   const sideState = state.sides[side]
   const isBlue = side === 'blue'
-  const sideLabel = isBlue ? 'Xanh' : 'Đỏ'
+  const sideLabel = isBlue ? t('match.board.blueShort') : t('match.board.redShort')
   const ownedMap = sideState.ownedCharacters
   const ownPickedSet = new Set(sideState.picks.map((p) => p.characterSlug))
   const lockedByPriorGame = getLockedCharactersByUser(
@@ -107,8 +106,8 @@ function SideRosterPanel({
     mode === 'interactive' && (isPickTurnForThisSide || isBanTargetForCurrentTurn)
   const isInactivePool = mode === 'interactive' && Boolean(currentStep) && !panelHighlighted
 
-  const qNorm = normalizeText(query.trim())
-  const hasActiveFilter = Boolean(qNorm || element || weapon || rarity)
+  const trimmedQuery = query.trim()
+  const hasActiveFilter = Boolean(trimmedQuery || element || weapon || rarity)
   const extraFilterCount =
     (sortBy !== 'cost' ? 1 : 0) +
     (rarity ? 1 : 0) +
@@ -116,17 +115,7 @@ function SideRosterPanel({
     (showUnownedForBan ? 1 : 0)
 
   const matchesFilter = (c: Character): boolean => {
-    if (qNorm) {
-      const nameMatch = normalizeText(c.name).includes(qNorm) || c.slug.includes(qNorm)
-      const travelerAliasMatch =
-        isAnyTravelerSlug(c.slug) &&
-        ('nha lu hanh'.includes(qNorm) ||
-          'traveler'.includes(qNorm) ||
-          'main'.includes(qNorm) ||
-          'aether'.includes(qNorm) ||
-          'lumine'.includes(qNorm))
-      if (!nameMatch && !travelerAliasMatch) return false
-    }
+    if (trimmedQuery && !matchesCharacterQuery(c, trimmedQuery)) return false
     if (element && c.element !== element) return false
     if (weapon && c.weapon !== weapon) return false
     if (rarity && c.rarity !== rarity) return false
@@ -141,6 +130,12 @@ function SideRosterPanel({
       setSortDir(key === 'cost' ? 'desc' : 'asc')
     }
   }
+
+  const ownedTraveler = getOwnedTraveler(ownedMap)
+  const getDisplayName = (c: Character): string =>
+    isTravelerGenderSlug(c.slug) && !ownedTraveler
+      ? t('traveler.name')
+      : getCharacterName(c, locale)
 
   const sortRoster = (
     chars: readonly Character[],
@@ -159,14 +154,17 @@ function SideRosterPanel({
       const ownedDiff = Number(Boolean(ownedB)) - Number(Boolean(ownedA))
       if (ownedDiff !== 0) return ownedDiff
 
+      const nameA = getDisplayName(a)
+      const nameB = getDisplayName(b)
+
       if (sortBy === 'name') {
-        return dir * a.name.localeCompare(b.name, 'vi')
+        return dir * nameA.localeCompare(nameB, intlLocale)
       }
 
       if (sortBy === 'element') {
         const elDiff = elementIndex(a.element) - elementIndex(b.element)
         if (elDiff !== 0) return dir * elDiff
-        return a.name.localeCompare(b.name, 'vi')
+        return nameA.localeCompare(nameB, intlLocale)
       }
 
       const costA = ownedA
@@ -177,11 +175,10 @@ function SideRosterPanel({
         : calcCharacterCost(b.slug, 0, state.ruleset.costRules)
       if (costA !== costB) return dir * (costA - costB)
       if (b.rarity !== a.rarity) return b.rarity - a.rarity
-      return a.name.localeCompare(b.name, 'vi')
+      return nameA.localeCompare(nameB, intlLocale)
     })
   }
 
-  const ownedTraveler = getOwnedTraveler(ownedMap)
   const pickedTravelerSlot = sideState.picks.find((p) => isTravelerElementSlug(p.characterSlug))
   const sideHasPickedTraveler = Boolean(pickedTravelerSlot)
 
@@ -202,7 +199,7 @@ function SideRosterPanel({
       const baseSlug = ownedTraveler?.slug ?? 'traveler-boy'
       const baseChar = CHARACTER_BY_SLUG.get(baseSlug)
       if (baseChar && matchesFilter(baseChar)) {
-        rawCandidates.push(ownedTraveler ? baseChar : { ...baseChar, name: 'Nhà Lữ Hành' })
+        rawCandidates.push(baseChar)
       }
     }
   }
@@ -240,27 +237,31 @@ function SideRosterPanel({
               isBlue ? 'bg-hydro/20 text-hydro' : 'bg-danger/20 text-danger',
             )}
           >
-            {isBlue ? 'Trái · Blue' : 'Phải · Red'}
+            {isBlue ? t('match.roster.blueBadge') : t('match.roster.redBadge')}
           </span>
           <h3 className="text-sm font-bold text-text">
-            Kho {sideState.player?.displayName ?? 'Trống'}
+            {t('match.roster.title', {
+              name: sideState.player?.displayName ?? t('match.scoreboard.empty'),
+            })}
           </h3>
-          <span className="text-xs text-muted">({Object.keys(ownedMap).length} NV)</span>
+          <span className="text-xs text-muted">
+            {t('match.roster.count', { count: Object.keys(ownedMap).length })}
+          </span>
         </div>
 
         {mode === 'interactive' && isPickTurnForThisSide && (
           <span className="rounded bg-gold/20 px-2 py-0.5 text-[11px] font-bold text-gold-strong">
-            Chọn Pick từ kho này
+            {t('match.roster.pickHere')}
           </span>
         )}
         {mode === 'interactive' && isBanTargetForCurrentTurn && (
           <span className="rounded bg-danger/20 px-2 py-0.5 text-[11px] font-bold text-danger">
-            Kho đối thủ — nhắm Ban
+            {t('match.roster.banTarget')}
           </span>
         )}
         {isInactivePool && (
           <span className="rounded bg-panel-2/90 px-2 py-0.5 text-[11px] font-semibold text-muted">
-            {isBanTurn ? 'Đang Ban kho đối thủ' : 'Chưa đến lượt'}
+            {isBanTurn ? t('match.roster.banningOpponent') : t('match.roster.notYourTurn')}
           </span>
         )}
       </div>
@@ -289,8 +290,8 @@ function SideRosterPanel({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Tìm nhân vật kho ${sideLabel}…`}
-              aria-label={`Tìm nhân vật kho ${sideLabel}`}
+              placeholder={t('match.roster.searchPlaceholder', { side: sideLabel })}
+              aria-label={t('match.roster.searchAria', { side: sideLabel })}
               className="h-8 w-full rounded-lg border border-line bg-bg/75 pr-2.5 pl-8 text-sm text-text focus:border-gold focus:outline-none sm:text-xs"
             />
           </div>
@@ -300,8 +301,8 @@ function SideRosterPanel({
             onClick={() => setMobileFiltersOpen((v) => !v)}
             className={cn(COMPACT_CHIP_CLS, 'md:hidden')}
           >
-            Lọc & Xếp{extraFilterCount > 0 ? ` (${extraFilterCount})` : ''}{' '}
-            {mobileFiltersOpen ? '▴' : '▾'}
+            {t('match.roster.filterSort')}
+            {extraFilterCount > 0 ? ` (${extraFilterCount})` : ''} {mobileFiltersOpen ? '▴' : '▾'}
           </Chip>
 
           <div
@@ -310,13 +311,13 @@ function SideRosterPanel({
               mobileFiltersOpen ? 'flex w-full md:w-auto' : 'hidden md:flex',
             )}
             role="group"
-            aria-label={`Sắp xếp kho ${sideLabel}`}
+            aria-label={t('match.roster.sortAria', { side: sideLabel })}
           >
             {(
               [
-                ['cost', 'Cost'],
-                ['name', 'Tên'],
-                ['element', 'Hệ'],
+                ['cost', t('match.roster.sortCost')],
+                ['name', t('match.roster.sortName')],
+                ['element', t('match.roster.sortElement')],
               ] as const
             ).map(([key, label]) => {
               const active = sortBy === key
@@ -357,7 +358,7 @@ function SideRosterPanel({
             onClick={() => setShowWeaponFilters((v) => !v)}
             className={COMPACT_CHIP_CLS}
           >
-            Vũ khí
+            {t('match.roster.weaponFilter')}
           </Chip>
           {mode === 'interactive' && isBanTargetForCurrentTurn && (
             <Chip
@@ -365,7 +366,7 @@ function SideRosterPanel({
               onClick={() => setShowUnownedForBan((v) => !v)}
               className={COMPACT_CHIP_CLS}
             >
-              NV ngoài kho
+              {t('match.roster.unownedForBan')}
             </Chip>
           )}
           {hasActiveFilter && (
@@ -379,7 +380,7 @@ function SideRosterPanel({
               }}
               className="cursor-pointer px-1.5 text-[11px] font-semibold text-gold hover:underline"
             >
-              Xóa lọc
+              {t('match.roster.clearFilter')}
             </button>
           )}
         </div>
@@ -387,14 +388,14 @@ function SideRosterPanel({
         <div
           className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:flex-wrap md:px-0"
           role="group"
-          aria-label={`Lọc theo hệ kho ${sideLabel}`}
+          aria-label={t('match.roster.elementAria', { side: sideLabel })}
         >
           <Chip
             active={element === null}
             onClick={() => setElement(null)}
             className={COMPACT_CHIP_CLS}
           >
-            Tất cả
+            {t('match.roster.allElements')}
           </Chip>
           {ELEMENTS.map((el) => (
             <Chip
@@ -404,7 +405,7 @@ function SideRosterPanel({
               className={COMPACT_CHIP_CLS}
             >
               <ElementIcon element={el} className="size-3" />
-              {ELEMENT_LABEL[el]}
+              {getElementLabel(el, locale)}
             </Chip>
           ))}
           {showWeaponFilters && (
@@ -417,7 +418,7 @@ function SideRosterPanel({
                   onClick={() => setWeapon((cur) => (cur === wt ? null : wt))}
                   className={COMPACT_CHIP_CLS}
                 >
-                  {WEAPON_LABEL[wt]}
+                  {getWeaponTypeLabel(wt, locale)}
                 </Chip>
               ))}
             </>
@@ -521,8 +522,12 @@ function SideRosterPanel({
               ? []
               : getCharacterCustomCosts(c.slug, state.ruleset.costRules)
             const customNoteSummary = customCosts.length
-              ? ` · Có ${customCosts.length} ĐK Custom Cost (${customCosts.map((cc) => cc.note).join('; ')})`
+              ? t('match.roster.customCostSummary', {
+                  count: customCosts.length,
+                  notes: customCosts.map((cc) => cc.note).join('; '),
+                })
               : ''
+            const charDisplayName = getDisplayName(c)
             const pickedTravelerEl =
               isGenericTravelerCard && pickedTravelerSlot
                 ? getTravelerElement(pickedTravelerSlot.characterSlug)
@@ -553,13 +558,19 @@ function SideRosterPanel({
                 disabled={!selectable}
                 onClick={handleCardClick}
                 onDoubleClick={handleCardDoubleClick}
-                title={`${c.name}${c.element ? ` · ${ELEMENT_LABEL[c.element]}` : ' · 7 hệ (bấm để chọn hệ)'}${
+                title={`${charDisplayName}${
+                  c.element
+                    ? ` · ${getElementLabel(c.element, locale)}`
+                    : t('match.roster.sevenElementsHint')
+                }${
                   owned
                     ? ` · Lv${owned.level} · C${owned.constellation}${
                         costPreview !== null ? ` (+${formatCost(costPreview)} cost)` : ''
                       }`
-                    : ' · Chưa sở hữu'
-                }${customNoteSummary}${lockedInGame ? ` · Đã pick ở Ván ${lockedInGame} (không thể pick lại)` : ''}`}
+                    : t('match.roster.unowned')
+                }${customNoteSummary}${
+                  lockedInGame ? t('match.roster.lockedInGame', { game: lockedInGame }) : ''
+                }`}
                 className={cn(
                   'group relative flex flex-col overflow-hidden rounded border text-left transition',
                   selectable
@@ -585,7 +596,7 @@ function SideRosterPanel({
                 >
                   <img
                     src={c.icon}
-                    alt={c.name}
+                    alt={charDisplayName}
                     width={96}
                     height={96}
                     loading="lazy"
@@ -599,7 +610,7 @@ function SideRosterPanel({
                   )}
                   {isGenericTravelerCard && !selectedTravelerEl && (
                     <span className="absolute top-0.5 left-0.5 rounded bg-black/75 px-1 py-0.2 text-[8px] font-bold text-gold-strong">
-                      7 hệ
+                      {t('match.roster.sevenElementsBadge')}
                     </span>
                   )}
                   {costPreview !== null && costPreview > 0 && (
@@ -614,7 +625,7 @@ function SideRosterPanel({
                         costPreview !== null && costPreview > 0 ? 'top-4' : 'top-0.5',
                       )}
                     >
-                      ĐK
+                      {t('match.roster.customBadge')}
                     </span>
                   )}
                   {owned && (
@@ -642,20 +653,20 @@ function SideRosterPanel({
                   )}
                   {isPreviouslyPicked && !isBanned && !isPicked && (
                     <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-[10px] font-black text-gold">
-                      VÁN {lockedInGame}
+                      {t('match.roster.gameBadge', { game: lockedInGame })}
                     </span>
                   )}
                 </div>
 
                 <span className="block w-full shrink-0 truncate bg-white px-1 py-0.5 text-center text-[10px] font-bold leading-tight text-black">
-                  {c.name}
+                  {charDisplayName}
                 </span>
               </button>
             )
           })}
           {list.length === 0 && (
             <div className="col-span-full py-10 text-center text-xs text-muted">
-              Không có nhân vật khớp bộ lọc.
+              {t('match.roster.empty')}
             </div>
           )}
         </div>
@@ -672,6 +683,7 @@ export function DualRosterGrid({
   onDoubleClickCharacter,
   onRequestTravelerElement,
 }: Props) {
+  const { t } = useT()
   const [tabOverride, setTabOverride] = useState<{
     key: string
     tab: 'blue' | 'red' | 'both'
@@ -721,14 +733,14 @@ export function DualRosterGrid({
       {/* Bộ chuyển nhanh giữa 2 kho trên Mobile (< md) */}
       <div
         role="tablist"
-        aria-label="Chọn kho hiển thị"
+        aria-label={t('match.roster.tabsAria')}
         className="grid min-h-11 grid-cols-3 gap-1 rounded-xl border border-line/65 bg-bg p-1 md:hidden"
       >
         {(
           [
-            ['blue', `Kho Xanh (${blueOwnedCount})`],
-            ['red', `Kho Đỏ (${redOwnedCount})`],
-            ['both', 'Cả 2 kho'],
+            ['blue', t('match.roster.tabBlue', { count: blueOwnedCount })],
+            ['red', t('match.roster.tabRed', { count: redOwnedCount })],
+            ['both', t('match.roster.tabBoth')],
           ] as const
         ).map(([tab, label]) => {
           const active = mobileTab === tab

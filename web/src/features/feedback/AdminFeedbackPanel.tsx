@@ -5,22 +5,14 @@ import { Dialog } from '@/components/ui/Dialog'
 import { Spinner } from '@/components/ui/Spinner'
 import { toast } from '@/components/ui/toast'
 import { errorMessage } from '@/features/auth/authStore'
+import { formatDateTime, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { feedbackService, type FeedbackAdminItem, type FeedbackStatus } from '@/services'
 
-const STATUS_META: Record<FeedbackStatus, { label: string; badgeClass: string }> = {
-  new: {
-    label: 'Mới',
-    badgeClass: 'bg-gold/20 text-gold-strong border border-gold/40',
-  },
-  read: {
-    label: 'Đã xem',
-    badgeClass: 'bg-hydro/20 text-hydro border border-hydro/35',
-  },
-  acknowledged: {
-    label: 'Đã ghi nhận',
-    badgeClass: 'bg-success/15 text-success border border-success/35',
-  },
+const STATUS_BADGE: Record<FeedbackStatus, string> = {
+  new: 'bg-gold/20 text-gold-strong border border-gold/40',
+  read: 'bg-hydro/20 text-hydro border border-hydro/35',
+  acknowledged: 'bg-success/15 text-success border border-success/35',
 }
 
 interface AdminFeedbackPanelProps {
@@ -28,6 +20,7 @@ interface AdminFeedbackPanelProps {
 }
 
 export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProps) {
+  const { locale, t } = useT()
   const [items, setItems] = useState<FeedbackAdminItem[]>([])
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
@@ -37,6 +30,8 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FeedbackAdminItem | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  const statusLabel = (s: FeedbackStatus) => t(`feedback.status.${s}`)
 
   useEffect(() => {
     let mounted = true
@@ -66,7 +61,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
     try {
       const updated = await feedbackService.updateStatus(item.id, nextStatus)
       setItems((prev) => prev.map((fb) => (fb.id === updated.id ? updated : fb)))
-      toast.success(`Đã chuyển trạng thái sang "${STATUS_META[nextStatus].label}".`)
+      toast.success(t('feedback.admin.updatedToast', { status: statusLabel(nextStatus) }))
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
@@ -80,7 +75,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
     try {
       await feedbackService.remove(deleteTarget.id)
       setItems((prev) => prev.filter((fb) => fb.id !== deleteTarget.id))
-      toast.success('Đã xóa mục góp ý.')
+      toast.success(t('feedback.admin.deletedToast'))
       setDeleteTarget(null)
     } catch (err) {
       toast.error(errorMessage(err))
@@ -104,34 +99,34 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm theo tiêu đề, nội dung, tên hiển thị hoặc UID người gửi…"
+            placeholder={t('feedback.admin.searchPlaceholder')}
             className="h-10 min-w-60 flex-1 rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
           />
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => setReloadTick((t) => t + 1)}
+            onClick={() => setReloadTick((tick) => tick + 1)}
             disabled={loading}
           >
-            Làm mới
+            {t('common.refresh')}
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <Chip active={statusFilter === 'all'} onClick={() => setStatusFilter('all')}>
-            Tất cả ({items.length})
+            {t('common.all')} ({items.length})
           </Chip>
           <Chip active={statusFilter === 'new'} onClick={() => setStatusFilter('new')}>
-            Mới ({newCount})
+            {statusLabel('new')} ({newCount})
           </Chip>
           <Chip active={statusFilter === 'read'} onClick={() => setStatusFilter('read')}>
-            Đã xem ({readCount})
+            {statusLabel('read')} ({readCount})
           </Chip>
           <Chip
             active={statusFilter === 'acknowledged'}
             onClick={() => setStatusFilter('acknowledged')}
           >
-            Đã ghi nhận ({ackCount})
+            {statusLabel('acknowledged')} ({ackCount})
           </Chip>
         </div>
       </section>
@@ -140,19 +135,18 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
         <section className="panel py-12 text-center text-sm text-muted">
           <div className="inline-flex items-center gap-2">
             <Spinner className="size-4" />
-            <span>Đang tải danh sách góp ý từ máy chủ…</span>
+            <span>{t('feedback.admin.loading')}</span>
           </div>
         </section>
       ) : visibleItems.length === 0 ? (
         <section className="panel py-12 text-center text-sm text-muted">
           {items.length === 0 && !query.trim()
-            ? 'Chưa có đóng góp nào từ người dùng.'
-            : 'Không tìm thấy mục góp ý nào khớp bộ lọc hiện tại.'}
+            ? t('feedback.admin.emptyNoData')
+            : t('feedback.admin.emptyFiltered')}
         </section>
       ) : (
         <div className="flex flex-col gap-3">
           {visibleItems.map((item) => {
-            const meta = STATUS_META[item.status]
             const busy = updatingId === item.id
             return (
               <article
@@ -168,10 +162,10 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
                       <span
                         className={cn(
                           'inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold',
-                          meta.badgeClass,
+                          STATUS_BADGE[item.status],
                         )}
                       >
-                        {meta.label}
+                        {statusLabel(item.status)}
                       </span>
                       <h3 className="text-base font-bold text-text">{item.title}</h3>
                     </div>
@@ -180,7 +174,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
                       <span>·</span>
                       <span className="font-mono font-bold text-gold-strong">UID {item.uid}</span>
                       <span>·</span>
-                      <span>{new Date(item.createdAt).toLocaleString('vi-VN')}</span>
+                      <span>{formatDateTime(item.createdAt, locale)}</span>
                     </div>
                   </div>
                 </div>
@@ -198,7 +192,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
                         disabled={busy}
                         onClick={() => handleStatusChange(item, 'read')}
                       >
-                        Đánh dấu Đã xem
+                        {t('feedback.admin.markRead')}
                       </Button>
                     )}
                     {item.status !== 'acknowledged' && (
@@ -208,7 +202,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
                         disabled={busy}
                         onClick={() => handleStatusChange(item, 'acknowledged')}
                       >
-                        Ghi nhận góp ý
+                        {t('feedback.admin.markAcknowledged')}
                       </Button>
                     )}
                     {item.status !== 'new' && (
@@ -218,7 +212,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
                         disabled={busy}
                         onClick={() => handleStatusChange(item, 'new')}
                       >
-                        Đặt lại Mới
+                        {t('feedback.admin.markNew')}
                       </Button>
                     )}
                   </div>
@@ -229,7 +223,7 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
                     disabled={busy}
                     onClick={() => setDeleteTarget(item)}
                   >
-                    Xóa
+                    {t('common.delete')}
                   </Button>
                 </div>
               </article>
@@ -241,26 +235,28 @@ export function AdminFeedbackPanel({ refreshSignal = 0 }: AdminFeedbackPanelProp
       <Dialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Xác nhận xóa góp ý"
+        title={t('feedback.admin.deleteDialogTitle')}
         description={
           deleteTarget
-            ? `Bạn sắp xóa vĩnh viễn góp ý "${deleteTarget.title}" của ${deleteTarget.displayName} (UID ${deleteTarget.uid}).`
+            ? t('feedback.admin.deleteDialogDesc', {
+                title: deleteTarget.title,
+                name: deleteTarget.displayName,
+                uid: deleteTarget.uid,
+              })
             : undefined
         }
         footer={
           <>
             <Button variant="ghost" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button variant="danger" loading={deleting} onClick={handleConfirmDelete}>
-              Xác nhận xóa
+              {t('feedback.admin.confirmDeleteBtn')}
             </Button>
           </>
         }
       >
-        <p className="text-xs text-muted">
-          Thao tác này sẽ xóa bản ghi khỏi cơ sở dữ liệu máy chủ và không thể hoàn tác.
-        </p>
+        <p className="text-xs text-muted">{t('feedback.admin.deleteWarning')}</p>
       </Dialog>
     </div>
   )

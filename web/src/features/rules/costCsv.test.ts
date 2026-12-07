@@ -226,4 +226,28 @@ describe('features/rules/costCsv', () => {
     expect(parsed.nextOverrides['traveler-dendro']).toEqual([0, 0, 0, 0, 0, 0.5, 1])
     expect(parsed.stats.matchedCharacters).toBe(7)
   })
+
+  it('nhập CSV khớp theo tên tiếng Hàn / tiếng Anh và xuất CSV tên theo locale', () => {
+    const { costRules } = createDefaultRuleSetConfig()
+    const koCharCsv = [
+      'slug,name,type,c0,c1,c2,c3,c4,c5,c6,note',
+      ',푸리나,base,1,2,3,3,4,5,6,',
+    ].join('\n')
+    const parsedChar = parseCharacterCostCsv(koCharCsv, costRules)
+    expect(parsedChar.ok).toBe(true)
+    if (parsedChar.ok) {
+      expect(parsedChar.nextOverrides.furina).toEqual([1, 2, 3, 3, 4, 5, 6])
+    }
+
+    const koWeaponCsv = [
+      'slug,name,type,cost,r1,r2,r3,r4,r5,note',
+      ',아모스의 활,base,1.5,0,10,20,30,40,',
+    ].join('\n')
+    const parsedWeapon = parseWeaponCostCsv(koWeaponCsv, costRules)
+    expect(parsedWeapon.ok).toBe(true)
+    if (parsedWeapon.ok) {
+      expect(parsedWeapon.nextCostOverrides['amos-bow']).toBe(1.5)
+      expect(parsedWeapon.nextRefOverrides['amos-bow']).toEqual([0, 10, 20, 30, 40])
+    }
+  })
 })

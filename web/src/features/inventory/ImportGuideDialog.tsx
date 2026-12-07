@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { toast } from '@/components/ui/toast'
+import { useT } from '@/i18n'
 
 const HOYOLAB_EXPORT_SCRIPT = [
   '(() => {',
@@ -81,6 +82,7 @@ interface ImportGuideDialogProps {
 }
 
 export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGuideDialogProps) {
+  const { t } = useT()
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<number | null>(null)
 
@@ -96,7 +98,7 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
     try {
       await navigator.clipboard.writeText(HOYOLAB_EXPORT_SCRIPT)
       setCopied(true)
-      toast.success('Đã sao chép đoạn code vào clipboard.')
+      toast.success(t('inventory.guide.copiedToast'))
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current)
       }
@@ -105,7 +107,7 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
         copyTimerRef.current = null
       }, 2000)
     } catch {
-      toast.error('Không thể tự động sao chép. Vui lòng bôi đen và copy thủ công.')
+      toast.error(t('inventory.guide.copyErrorToast'))
     }
   }
 
@@ -113,7 +115,7 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Hướng dẫn nhập nhanh kho nhân vật"
+      title={t('inventory.guide.title')}
       className="max-w-3xl"
       footer={
         <>
@@ -125,11 +127,11 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
                 onOpenImport()
               }}
             >
-              Nhập JSON
+              {t('inventory.importJsonBtn')}
             </Button>
           )}
           <Button variant="primary" onClick={() => onOpenChange(false)}>
-            Đóng
+            {t('common.close')}
           </Button>
         </>
       }
@@ -137,8 +139,8 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
       <ol className="space-y-4 text-sm leading-relaxed text-text/95">
         <li className="space-y-2">
           <p>
-            <strong className="text-gold-strong">Bước 1:</strong> Để nhập nhanh kho nhân vật của bạn, vui lòng truy
-            cập vào trang{' '}
+            <strong className="text-gold-strong">{t('inventory.guide.step1Label')}</strong>{' '}
+            {t('inventory.guide.step1BeforeLink')}{' '}
             <a
               href="https://www.hoyolab.com/"
               target="_blank"
@@ -147,7 +149,8 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
             >
               HoYoLAB
             </a>
-            , login tài khoản và sau đó vào <strong>Tất cả nhân vật</strong> như hình dưới
+            {t('inventory.guide.step1AfterLink')}{' '}
+            <strong>{t('inventory.guide.step1AllChars')}</strong> {t('inventory.guide.step1End')}
           </p>
           <a
             href="/demo/1.png"
@@ -157,7 +160,7 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
           >
             <img
               src="/demo/1.png"
-              alt="Hướng dẫn vào mục Tất cả nhân vật trên HoYoLAB"
+              alt={t('inventory.guide.step1ImgAlt')}
               loading="lazy"
               className="w-full object-contain"
             />
@@ -166,8 +169,12 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
 
         <li className="space-y-2">
           <p>
-            <strong className="text-gold-strong">Bước 2:</strong> Bấm <kbd className="rounded border border-line bg-bg px-1.5 py-0.5 text-xs font-semibold">F12</kbd>, hoặc chuột phải chọn{' '}
-            <strong>&quot;Kiểm tra&quot; (Inspector)</strong> rồi vào phần <strong>Console</strong>, như hình dưới
+            <strong className="text-gold-strong">{t('inventory.guide.step2Label')}</strong>{' '}
+            {t('inventory.guide.step2BeforeKey')}{' '}
+            <kbd className="rounded border border-line bg-bg px-1.5 py-0.5 text-xs font-semibold">F12</kbd>
+            {t('inventory.guide.step2AfterKey')}{' '}
+            <strong>{t('inventory.guide.step2Inspect')}</strong> {t('inventory.guide.step2Mid')}{' '}
+            <strong>Console</strong> {t('inventory.guide.step2End')}
           </p>
           <a
             href="/demo/2.png"
@@ -177,7 +184,7 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
           >
             <img
               src="/demo/2.png"
-              alt="Hướng dẫn mở tab Console trong Inspector"
+              alt={t('inventory.guide.step2ImgAlt')}
               loading="lazy"
               className="w-full object-contain"
             />
@@ -186,13 +193,14 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
 
         <li className="space-y-2">
           <p>
-            <strong className="text-gold-strong">Bước 3:</strong> Copy đoạn Code sau và paste vào trong Console
+            <strong className="text-gold-strong">{t('inventory.guide.step3Label')}</strong>{' '}
+            {t('inventory.guide.step3Text')}
           </p>
           <div className="overflow-hidden rounded-lg border border-line bg-bg/80">
             <div className="flex items-center justify-between border-b border-line/80 bg-panel-2/70 px-3 py-1.5">
               <span className="font-mono text-xs text-muted">Console JavaScript</span>
               <Button size="sm" variant="secondary" onClick={handleCopyCode}>
-                {copied ? 'Đã sao chép ✓' : 'Copy code'}
+                {copied ? t('inventory.guide.copiedBtn') : t('inventory.guide.copyBtn')}
               </Button>
             </div>
             <pre className="max-h-72 overflow-auto p-3 font-mono text-xs leading-relaxed text-text">
@@ -203,9 +211,11 @@ export function ImportGuideDialog({ open, onOpenChange, onOpenImport }: ImportGu
 
         <li>
           <p>
-            <strong className="text-gold-strong">Bước 4:</strong> Máy sẽ tự Download 1 file{' '}
-            <code className="rounded bg-bg px-1.5 py-0.5 text-xs text-gold-strong">&quot;*.json&quot;</code>, về lại kho nhân vật
-            và chọn <strong>Nhập JSON</strong> rồi chọn file vừa tải.
+            <strong className="text-gold-strong">{t('inventory.guide.step4Label')}</strong>{' '}
+            {t('inventory.guide.step4BeforeCode')}{' '}
+            <code className="rounded bg-bg px-1.5 py-0.5 text-xs text-gold-strong">&quot;*.json&quot;</code>
+            {t('inventory.guide.step4Mid')}{' '}
+            <strong>{t('inventory.importJsonBtn')}</strong> {t('inventory.guide.step4End')}
           </p>
         </li>
       </ol>

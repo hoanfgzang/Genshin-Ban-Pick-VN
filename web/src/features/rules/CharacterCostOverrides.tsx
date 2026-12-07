@@ -4,10 +4,11 @@ import { Chip } from '@/components/ui/Chip'
 import { Dialog } from '@/components/ui/Dialog'
 import { ElementIcon } from '@/components/ui/ElementIcon'
 import { toast } from '@/components/ui/toast'
-import { ELEMENT_LABEL, type Rarity } from '@/domain/character'
+import type { Rarity } from '@/domain/character'
 import { COST_CHARACTERS } from '@/domain/characters'
 import { isTravelerElementSlug } from '@/domain/traveler'
 import type { CharacterCustomCost, CostRules } from '@/domain/ruleset'
+import { getCharacterName, getElementLabel, useT } from '@/i18n'
 import {
   downloadCsvFile,
   exportCharacterCostCsv,
@@ -30,13 +31,6 @@ interface Props {
 
 const CONSTELLATIONS = [0, 1, 2, 3, 4, 5, 6] as const
 
-const SORT_OPTIONS: ReadonlyArray<{ value: CharCostSortKey; label: string }> = [
-  { value: 'default', label: 'Mặc định' },
-  { value: 'name_asc', label: 'Tên A → Z' },
-  { value: 'name_desc', label: 'Tên Z → A' },
-  { value: 'element', label: 'Theo hệ (Hỏa → Nham)' },
-]
-
 function nextCustomCostId(existing: readonly CharacterCustomCost[]): string {
   const used = new Set(existing.map((item) => item.id))
   let idx = existing.length + 1
@@ -45,12 +39,20 @@ function nextCustomCostId(existing: readonly CharacterCustomCost[]): string {
 }
 
 export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onChange }: Props) {
+  const { locale, t } = useT()
   const [query, setQuery] = useState('')
   const [elements, setElements] = useState<ElementFilterValue[]>([])
   const [rarity, setRarity] = useState<Rarity | null>(null)
   const [onlyOverridden, setOnlyOverridden] = useState(false)
   const [onlyCustom, setOnlyCustom] = useState(false)
   const [sort, setSort] = useState<CharCostSortKey>('default')
+
+  const sortOptions: ReadonlyArray<{ value: CharCostSortKey; label: string }> = [
+    { value: 'default', label: t('rules.sort.default') },
+    { value: 'name_asc', label: t('rules.sort.nameAsc') },
+    { value: 'name_desc', label: t('rules.sort.nameDesc') },
+    { value: 'element', label: t('rules.sort.element') },
+  ]
 
   const fileRef = useRef<HTMLInputElement>(null)
   const [pendingCsv, setPendingCsv] = useState<{
@@ -79,15 +81,20 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
 
   const filtered = useMemo(
     () =>
-      filterAndSortCharacters(COST_CHARACTERS, costRules, {
-        query,
-        elements,
-        rarity,
-        onlyOverridden,
-        onlyCustom,
-        sort,
-      }),
-    [query, elements, rarity, onlyOverridden, onlyCustom, sort, costRules],
+      filterAndSortCharacters(
+        COST_CHARACTERS,
+        costRules,
+        {
+          query,
+          elements,
+          rarity,
+          onlyOverridden,
+          onlyCustom,
+          sort,
+        },
+        locale,
+      ),
+    [query, elements, rarity, onlyOverridden, onlyCustom, sort, costRules, locale],
   )
 
   const toggleElement = (el: ElementFilterValue) => {
@@ -180,11 +187,10 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
   }
 
   const handleExportCsv = () => {
-    const csv = exportCharacterCostCsv(filtered.length > 0 ? filtered : COST_CHARACTERS, costRules)
+    const target = filtered.length > 0 ? filtered : COST_CHARACTERS
+    const csv = exportCharacterCostCsv(target, costRules, locale)
     downloadCsvFile(`cost-nhan-vat-${slugifyFilePart(rulesetName)}.csv`, csv)
-    toast.success(
-      `Đã xuất CSV (${filtered.length > 0 ? filtered.length : COST_CHARACTERS.length} nhân vật).`,
-    )
+    toast.success(t('rules.csv.exportedCharsToast', { count: target.length }))
   }
 
   const handleImportFile = async (file: File | undefined) => {
@@ -211,7 +217,7 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
       characterCustomCosts: pendingCsv.nextCustomCosts,
     })
     setPendingCsv(null)
-    toast.success('Đã nhập bảng Cost Nhân vật từ CSV.')
+    toast.success(t('rules.csv.importedCharsToast'))
   }
 
   return (
@@ -221,17 +227,17 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm nhân vật (4★ hoặc 5★)…"
+          placeholder={t('rules.searchCharHint')}
           className="h-9 w-full max-w-xs rounded-lg border border-line bg-bg/60 px-3 text-sm text-text focus:border-gold focus:outline-none"
         />
         <label className="flex items-center gap-1.5 text-xs text-muted">
-          <span>Sắp xếp</span>
+          <span>{t('rules.sortLabel')}</span>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as CharCostSortKey)}
             className="h-9 cursor-pointer rounded-lg border border-line bg-bg/60 px-2.5 text-xs text-text focus:border-gold focus:outline-none"
           >
-            {SORT_OPTIONS.map((opt) => (
+            {sortOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -245,40 +251,40 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
           4★
         </Chip>
         <Chip active={onlyOverridden} onClick={() => setOnlyOverridden((v) => !v)}>
-          Đã tùy chỉnh ({overriddenTotalCount})
+          {t('rules.filter.customized', { count: overriddenTotalCount })}
         </Chip>
         <Chip active={onlyCustom} onClick={() => setOnlyCustom((v) => !v)}>
-          Có Custom Cost ({customTotalCount})
+          {t('rules.filter.hasCustom', { count: customTotalCount })}
         </Chip>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-            Nhập CSV
+            {t('rules.csv.importBtn')}
           </Button>
           <Button size="sm" variant="secondary" onClick={handleExportCsv}>
-            Xuất CSV
+            {t('rules.csv.exportBtn')}
           </Button>
           <input
             ref={fileRef}
             type="file"
             accept=".csv,text/csv"
             className="hidden"
-            aria-label="Chọn file CSV Cost nhân vật"
+            aria-label={t('rules.csv.chooseCharAria')}
             onChange={(e) => void handleImportFile(e.target.files?.[0])}
           />
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo hệ">
-        <span className="mr-1 text-xs text-muted">Hệ:</span>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('rules.filter.elementAria')}>
+        <span className="mr-1 text-xs text-muted">{t('rules.filter.elementLabel')}</span>
         {COST_ELEMENT_ORDER.map((el) => (
           <Chip key={el} active={elements.includes(el)} onClick={() => toggleElement(el)}>
             <ElementIcon element={el} className="size-3.5" />
-            {ELEMENT_LABEL[el]}
+            {getElementLabel(el, locale)}
           </Chip>
         ))}
         <Chip active={elements.includes('none')} onClick={() => toggleElement('none')}>
-          Khác
+          {t('common.other')}
         </Chip>
         {hasFilter && (
           <button
@@ -286,27 +292,27 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
             onClick={clearFilters}
             className="ml-1 cursor-pointer text-xs font-medium text-gold underline-offset-2 hover:underline"
           >
-            Xóa bộ lọc
+            {t('rules.filter.clear')}
           </button>
         )}
       </div>
 
       <p className="text-xs text-muted">
-        Nhập Cost C0–C6 (hỗ trợ số lẻ 0.5). Bấm <strong className="text-text">+ Custom</strong> để thêm mức
-        Custom Cost kèm ghi chú điều kiện kích hoạt cho từng trường hợp đặc biệt.
+        {t('rules.charOv.helpBefore')} <strong className="text-text">+ Custom</strong>{' '}
+        {t('rules.charOv.helpAfter')}
       </p>
 
       <div className="max-h-[30rem] overflow-auto rounded-lg border border-line">
         <table className="w-full text-left text-xs">
           <thead className="sticky top-0 z-10 bg-panel-2 text-muted">
             <tr>
-              <th className="px-3 py-2">Nhân vật ({filtered.length})</th>
+              <th className="px-3 py-2">{t('rules.table.character', { count: filtered.length })}</th>
               {CONSTELLATIONS.map((c) => (
                 <th key={c} className="px-1.5 py-2 text-center">
                   C{c}
                 </th>
               ))}
-              <th className="px-2 py-2 text-right">Thao tác</th>
+              <th className="px-2 py-2 text-right">{t('rules.table.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/50">
@@ -315,6 +321,7 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
               const isOverridden = c.slug in costRules.characterOverrides
               const values = costRules.characterOverrides[c.slug] ?? defaults
               const customItems = customMap[c.slug] ?? []
+              const charName = getCharacterName(c, locale)
 
               return (
                 <Fragment key={c.slug}>
@@ -323,16 +330,16 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
                       <div className="flex items-center gap-2">
                         <img src={c.icon} alt="" className="size-7 rounded object-cover" loading="lazy" />
                         {c.element && <ElementIcon element={c.element} className="size-3.5 shrink-0" />}
-                        <span className="font-medium text-text">{c.name}</span>
+                        <span className="font-medium text-text">{charName}</span>
                         <span className="text-muted">{c.rarity}★</span>
                         {isTravelerElementSlug(c.slug) && (
                           <span className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold-strong">
-                            Nam / Nữ
+                            {t('rules.badge.maleFemale')}
                           </span>
                         )}
                         {customItems.length > 0 && (
                           <span className="rounded bg-hydro/20 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
-                            {customItems.length} ĐK
+                            {t('rules.badge.condCount', { count: customItems.length })}
                           </span>
                         )}
                       </div>
@@ -357,16 +364,18 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
                           size="sm"
                           variant="secondary"
                           onClick={() => addCustomCost(c.slug, values)}
-                          title="Thêm mức Custom Cost kèm ghi chú điều kiện"
+                          title={t('rules.charOv.addCustomTitle')}
                         >
                           + Custom
                         </Button>
                         {isOverridden ? (
                           <Button size="sm" variant="ghost" onClick={() => clearOverride(c.slug)}>
-                            Mặc định
+                            {t('rules.defaultBadge')}
                           </Button>
                         ) : (
-                          <span className="px-1 text-[11px] text-muted/60">Mặc định</span>
+                          <span className="px-1 text-[11px] text-muted/60">
+                            {t('rules.defaultBadge')}
+                          </span>
                         )}
                       </div>
                     </td>
@@ -377,14 +386,14 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
                       <td className="py-1.5 pr-2 pl-8">
                         <div className="flex flex-col gap-1">
                           <span className="text-[10px] font-bold uppercase tracking-wide text-hydro">
-                            ↳ Điều kiện đặc biệt ({c.name})
+                            {t('rules.charOv.specialCondRow', { name: charName })}
                           </span>
                           <input
                             type="text"
                             value={cc.note}
                             maxLength={300}
                             onChange={(e) => updateCustomCostNote(c.slug, cc.id, e.target.value)}
-                            placeholder="Nhập ghi chú điều kiện kích hoạt (bắt buộc)…"
+                            placeholder={t('rules.charOv.notePlaceholder')}
                             className="h-7 w-full min-w-52 rounded border border-hydro/40 bg-bg/80 px-2 text-xs text-text placeholder:text-muted/70 focus:border-gold focus:outline-none"
                           />
                         </div>
@@ -410,7 +419,7 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
                       ))}
                       <td className="px-2 py-1.5 text-right">
                         <Button size="sm" variant="danger" onClick={() => removeCustomCost(c.slug, cc.id)}>
-                          Xóa
+                          {t('common.delete')}
                         </Button>
                       </td>
                     </tr>
@@ -421,7 +430,7 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={9} className="py-8 text-center text-muted">
-                  Không có nhân vật nào khớp bộ lọc hiện tại.
+                  {t('rules.charOv.empty')}
                 </td>
               </tr>
             )}
@@ -432,15 +441,15 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
       <Dialog
         open={Boolean(pendingCsv)}
         onOpenChange={(o) => !o && setPendingCsv(null)}
-        title="Xác nhận nhập Cost Nhân vật từ CSV"
-        description="Các nhân vật có mặt trong file CSV sẽ cập nhật bảng Cost và danh sách Custom Cost tương ứng."
+        title={t('rules.csv.confirmCharsTitle')}
+        description={t('rules.csv.confirmCharsDesc')}
         footer={
           <>
             <Button variant="ghost" onClick={() => setPendingCsv(null)}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" onClick={applyPendingCsv}>
-              Áp dụng CSV
+              {t('rules.csv.applyBtn')}
             </Button>
           </>
         }
@@ -448,22 +457,23 @@ export function CharacterCostOverrides({ costRules, rulesetName = 'bo-luat', onC
         {pendingCsv && (
           <ul className="space-y-1.5 text-sm">
             <li>
-              Nhân vật khớp được: <strong>{pendingCsv.stats.matchedCharacters}</strong>
+              {t('rules.csv.matchedChars')} <strong>{pendingCsv.stats.matchedCharacters}</strong>
             </li>
             <li className="text-gold-strong">
-              ~ Thay đổi / Tùy chỉnh mới: {pendingCsv.stats.overriddenCount}
+              {t('rules.csv.overriddenCount', { count: pendingCsv.stats.overriddenCount })}
             </li>
             <li className="text-muted">
-              ↺ Trở về mặc định: {pendingCsv.stats.resetToDefaultCount}
+              {t('rules.csv.resetCount', { count: pendingCsv.stats.resetToDefaultCount })}
             </li>
             <li className="text-hydro">
-              ★ Tổng dòng Custom Cost (điều kiện đặc biệt): {pendingCsv.stats.customEntries}
+              {t('rules.csv.customEntries', { count: pendingCsv.stats.customEntries })}
             </li>
             {pendingCsv.stats.unknownRows.length > 0 && (
               <li className="text-danger">
-                Bỏ qua {pendingCsv.stats.unknownRows.length} dòng không nhận diện được (
-                {pendingCsv.stats.unknownRows.slice(0, 5).join(', ')}
-                {pendingCsv.stats.unknownRows.length > 5 ? '…' : ''}).
+                {t('rules.csv.unknownRows', {
+                  count: pendingCsv.stats.unknownRows.length,
+                  sample: `${pendingCsv.stats.unknownRows.slice(0, 5).join(', ')}${pendingCsv.stats.unknownRows.length > 5 ? '…' : ''}`,
+                })}
               </li>
             )}
           </ul>

@@ -2,21 +2,13 @@ import { computeCostBreakdown } from './lineup'
 import { getSeriesWinsForSide } from './series'
 import { formatCost, formatSeconds, round2 } from '@/domain/cost'
 import { getStepBaseSeconds, type MatchSide } from '@/domain/ruleset'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchState } from '@/services'
 
 interface Props {
   state: MatchState
   countdown: number | null
-}
-
-const PHASE_TITLE: Record<MatchState['status'], string> = {
-  lobby: 'PHÒNG CHỜ',
-  drafting: 'DRAFT',
-  weapon_phase: 'ĐỘI HÌNH & VŨ KHÍ',
-  scoring: 'TÍNH ĐIỂM 3 ẢI',
-  between_games: 'NGHỈ GIỮA VÁN',
-  finished: 'KẾT QUẢ',
 }
 
 function formatClock(seconds: number | null): string {
@@ -29,6 +21,25 @@ function formatClock(seconds: number | null): string {
 }
 
 export function MatchScoreboardHeader({ state, countdown }: Props) {
+  const { t } = useT()
+  const phaseTitle = (() => {
+    switch (state.status) {
+      case 'lobby':
+        return t('match.phaseTitle.lobby')
+      case 'drafting':
+        return t('match.phaseTitle.drafting')
+      case 'weapon_phase':
+        return t('match.phaseTitle.weapon_phase')
+      case 'scoring':
+        return t('match.phaseTitle.scoring')
+      case 'between_games':
+        return t('match.phaseTitle.between_games')
+      case 'finished':
+        return t('match.phaseTitle.finished')
+      default:
+        return state.status
+    }
+  })()
   const activeStep =
     state.status === 'drafting' ? state.ruleset.draftSteps[state.currentStepIndex] ?? null : null
   const blueCosts = computeCostBreakdown(state.sides.blue.picks)
@@ -51,7 +62,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
     if (done) {
       return (
         <span
-          title="Đã hoàn tất"
+          title={t('match.scoreboard.doneTitle')}
           className="flex size-9 shrink-0 items-center justify-center rounded-full border border-success/60 bg-success/15 text-success"
         >
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -62,7 +73,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
     }
     return (
       <span
-        title={active ? 'Đang tới lượt' : 'Đang chờ'}
+        title={active ? t('match.scoreboard.activeTitle') : t('match.scoreboard.waitingTitle')}
         className={cn(
           'flex size-9 shrink-0 items-center justify-center rounded-full border transition',
           active
@@ -168,14 +179,14 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           : '--:--'
       : state.status === 'weapon_phase'
         ? state.sides.blue.weaponsLocked
-          ? 'Đã khóa'
+          ? t('match.scoreboard.locked')
           : formatClock(blueTiming.turnDisplay)
         : state.sides.blue.finalScore !== null
           ? formatSeconds(state.sides.blue.finalScore)
           : state.status === 'finished' && state.lastGameWinReason === 'forfeit_timeout'
             ? state.winnerSide === 'blue'
-              ? 'Thắng'
-              : 'Xử thua'
+              ? t('match.scoreboard.win')
+              : t('match.scoreboard.forfeitLoss')
             : '—'
 
   const redClock =
@@ -187,14 +198,14 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           : '--:--'
       : state.status === 'weapon_phase'
         ? state.sides.red.weaponsLocked
-          ? 'Đã khóa'
+          ? t('match.scoreboard.locked')
           : formatClock(redTiming.turnDisplay)
         : state.sides.red.finalScore !== null
           ? formatSeconds(state.sides.red.finalScore)
           : state.status === 'finished' && state.lastGameWinReason === 'forfeit_timeout'
             ? state.winnerSide === 'red'
-              ? 'Thắng'
-              : 'Xử thua'
+              ? t('match.scoreboard.win')
+              : t('match.scoreboard.forfeitLoss')
             : '—'
 
   const clockColorClass = (
@@ -223,7 +234,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
 
   return (
     <section
-      aria-label="Bảng điểm trận đấu"
+      aria-label={t('match.scoreboard.aria')}
       className="panel px-3 py-2.5 sm:px-4 lg:px-5 lg:py-3"
     >
       {/* Mobile (< md): clean 2-row 1v1 scoreboard, no duplicate micro-labels */}
@@ -234,7 +245,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
             <div className="flex items-center gap-1.5">
               <span className="size-2 shrink-0 rounded-full bg-hydro" aria-hidden="true" />
               <h2 className="truncate text-sm font-bold text-text">
-                {state.sides.blue.player?.displayName ?? 'Trống'}
+                {state.sides.blue.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
               {isBo3 && (
                 <div className="flex shrink-0 items-center gap-0.5">
@@ -279,7 +290,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 </div>
               )}
               <h2 className="truncate text-sm font-bold text-text">
-                {state.sides.red.player?.displayName ?? 'Trống'}
+                {state.sides.red.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
               <span className="size-2 shrink-0 rounded-full bg-danger" aria-hidden="true" />
             </div>
@@ -314,7 +325,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                         : 'text-muted',
                   )}
                 >
-                  Gốc {formatClock(blueTiming.liveReserve)}
+                  {t('match.scoreboard.reserveShort', { time: formatClock(blueTiming.liveReserve) })}
                 </span>
               )}
           </div>
@@ -322,15 +333,21 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="px-1 text-center">
             {isBo3 && (
               <div className="text-[11px] font-bold tracking-wider text-gold uppercase">
-                BO3 · V{state.currentGame ?? 1}/{state.maxGames ?? 3}
+                {t('match.scoreboard.bo3Short', {
+                  current: state.currentGame ?? 1,
+                  max: state.maxGames ?? 3,
+                })}
               </div>
             )}
             <div className="text-xs font-extrabold tracking-wider text-gold-strong sm:text-sm">
-              {PHASE_TITLE[state.status]}
+              {phaseTitle}
             </div>
             {state.status === 'drafting' && activeStep && (
               <div className="text-xs text-muted">
-                Bước {state.currentStepIndex + 1}/{state.ruleset.draftSteps.length}
+                {t('match.scoreboard.step', {
+                  current: state.currentStepIndex + 1,
+                  total: state.ruleset.draftSteps.length,
+                })}
               </div>
             )}
           </div>
@@ -348,7 +365,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                         : 'text-muted',
                   )}
                 >
-                  Gốc {formatClock(redTiming.liveReserve)}
+                  {t('match.scoreboard.reserveShort', { time: formatClock(redTiming.liveReserve) })}
                 </span>
               )}
             <span
@@ -371,7 +388,10 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="min-w-0 text-right">
             <div className="flex items-center justify-end gap-1.5 lg:gap-2">
               {isBo3 && (
-                <div className="flex items-center gap-1" title={`Tỷ số BO3: ${blueSeriesWins} thắng`}>
+                <div
+                  className="flex items-center gap-1"
+                  title={t('match.scoreboard.bo3WinsTitle', { wins: blueSeriesWins })}
+                >
                   {Array.from({ length: winsToWin }, (_, idx) => (
                     <span
                       key={idx}
@@ -392,12 +412,14 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 Blue
               </span>
               <h2 className="truncate text-sm font-extrabold uppercase tracking-wide text-text lg:text-base">
-                {state.sides.blue.player?.displayName ?? 'Trống'}
+                {state.sides.blue.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs text-muted">
               <span>
-                NV <strong className="text-text">{formatCost(blueCosts.characterCost)}</strong> · VK{' '}
+                {t('match.scoreboard.charShort')}{' '}
+                <strong className="text-text">{formatCost(blueCosts.characterCost)}</strong> ·{' '}
+                {t('match.scoreboard.weaponShort')}{' '}
                 <strong className="text-text">{formatCost(blueCosts.weaponCost)}</strong>
               </span>
               <span>·</span>
@@ -408,7 +430,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-pyro">
-                    TL +{formatSeconds(blueRefSec)}
+                    {t('match.scoreboard.refShort', { time: formatSeconds(blueRefSec) })}
                   </span>
                 </>
               )}
@@ -416,7 +438,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-danger">
-                    Phạt +{formatSeconds(blueTotalOvertime)}
+                    {t('match.scoreboard.overtimeShort', {
+                      time: formatSeconds(blueTotalOvertime),
+                    })}
                   </span>
                 </>
               )}
@@ -445,9 +469,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                       ? 'text-danger'
                       : 'text-muted',
                 )}
-                title="Thời gian gốc còn lại"
+                title={t('match.scoreboard.reserveTitle')}
               >
-                Gốc {formatClock(blueTiming.liveReserve)}
+                {t('match.scoreboard.reserveShort', { time: formatClock(blueTiming.liveReserve) })}
               </div>
             )}
             <div className="text-xs font-semibold text-muted">
@@ -458,15 +482,21 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="text-center">
             {isBo3 && (
               <div className="mb-0.5 text-[11px] font-extrabold tracking-widest text-gold uppercase">
-                BO3 · VÁN {state.currentGame ?? 1}/{state.maxGames ?? 3}
+                {t('match.scoreboard.bo3Upper', {
+                  current: state.currentGame ?? 1,
+                  max: state.maxGames ?? 3,
+                })}
               </div>
             )}
             <div className="text-base font-black tracking-wider text-gold-strong lg:text-xl">
-              {PHASE_TITLE[state.status]}
+              {phaseTitle}
             </div>
             {state.status === 'drafting' && activeStep && (
               <div className="text-xs font-semibold text-muted">
-                Bước {state.currentStepIndex + 1}/{state.ruleset.draftSteps.length}
+                {t('match.scoreboard.step', {
+                  current: state.currentStepIndex + 1,
+                  total: state.ruleset.draftSteps.length,
+                })}
               </div>
             )}
           </div>
@@ -490,9 +520,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                       ? 'text-danger'
                       : 'text-muted',
                 )}
-                title="Thời gian gốc còn lại"
+                title={t('match.scoreboard.reserveTitle')}
               >
-                Gốc {formatClock(redTiming.liveReserve)}
+                {t('match.scoreboard.reserveShort', { time: formatClock(redTiming.liveReserve) })}
               </div>
             )}
             <div className="text-xs font-semibold text-muted">
@@ -506,13 +536,16 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="min-w-0 text-left">
             <div className="flex items-center gap-1.5 lg:gap-2">
               <h2 className="truncate text-sm font-extrabold uppercase tracking-wide text-text lg:text-base">
-                {state.sides.red.player?.displayName ?? 'Trống'}
+                {state.sides.red.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
               <span className="rounded bg-danger/15 px-1.5 py-0.5 text-[11px] font-bold uppercase text-danger">
                 Red
               </span>
               {isBo3 && (
-                <div className="flex items-center gap-1" title={`Tỷ số BO3: ${redSeriesWins} thắng`}>
+                <div
+                  className="flex items-center gap-1"
+                  title={t('match.scoreboard.bo3WinsTitle', { wins: redSeriesWins })}
+                >
                   <span className="mr-0.5 font-mono text-xs font-extrabold text-danger">
                     {redSeriesWins}
                   </span>
@@ -532,7 +565,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
               <span>
-                NV <strong className="text-text">{formatCost(redCosts.characterCost)}</strong> · VK{' '}
+                {t('match.scoreboard.charShort')}{' '}
+                <strong className="text-text">{formatCost(redCosts.characterCost)}</strong> ·{' '}
+                {t('match.scoreboard.weaponShort')}{' '}
                 <strong className="text-text">{formatCost(redCosts.weaponCost)}</strong>
               </span>
               <span>·</span>
@@ -543,7 +578,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-pyro">
-                    TL +{formatSeconds(redRefSec)}
+                    {t('match.scoreboard.refShort', { time: formatSeconds(redRefSec) })}
                   </span>
                 </>
               )}
@@ -551,7 +586,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-danger">
-                    Phạt +{formatSeconds(redTotalOvertime)}
+                    {t('match.scoreboard.overtimeShort', {
+                      time: formatSeconds(redTotalOvertime),
+                    })}
                   </span>
                 </>
               )}
@@ -569,7 +606,10 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="min-w-0 text-right">
             <div className="flex items-center justify-end gap-2">
               {isBo3 && (
-                <div className="flex items-center gap-1" title={`Tỷ số BO3: ${blueSeriesWins} thắng`}>
+                <div
+                  className="flex items-center gap-1"
+                  title={t('match.scoreboard.bo3WinsTitle', { wins: blueSeriesWins })}
+                >
                   {Array.from({ length: winsToWin }, (_, idx) => (
                     <span
                       key={idx}
@@ -590,16 +630,18 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 Blue
               </span>
               <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text">
-                {state.sides.blue.player?.displayName ?? 'Trống'}
+                {state.sides.blue.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2.5 gap-y-0.5 text-xs text-muted">
               <span>
-                Cost nhân vật: <strong className="text-text">{formatCost(blueCosts.characterCost)}</strong>
+                {t('match.scoreboard.charCostLabel')}{' '}
+                <strong className="text-text">{formatCost(blueCosts.characterCost)}</strong>
               </span>
               <span>·</span>
               <span>
-                Cost vũ khí: <strong className="text-text">{formatCost(blueCosts.weaponCost)}</strong>
+                {t('match.scoreboard.weaponCostLabel')}{' '}
+                <strong className="text-text">{formatCost(blueCosts.weaponCost)}</strong>
               </span>
               <span>·</span>
               <span className="font-semibold text-gold-strong">
@@ -609,7 +651,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-pyro">
-                    Tinh luyện +{formatSeconds(blueRefSec)}
+                    {t('match.scoreboard.refLong', { time: formatSeconds(blueRefSec) })}
                   </span>
                 </>
               )}
@@ -617,7 +659,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-danger">
-                    Phạt giờ +{formatSeconds(blueTotalOvertime)}
+                    {t('match.scoreboard.overtimeLong', {
+                      time: formatSeconds(blueTotalOvertime),
+                    })}
                   </span>
                 </>
               )}
@@ -654,9 +698,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                       ? 'text-danger'
                       : 'text-muted',
                 )}
-                title="Thời gian gốc còn lại"
+                title={t('match.scoreboard.reserveTitle')}
               >
-                Gốc {formatClock(blueTiming.liveReserve)}
+                {t('match.scoreboard.reserveShort', { time: formatClock(blueTiming.liveReserve) })}
               </div>
             )}
             <div className="text-[11px] font-semibold text-muted">
@@ -667,15 +711,19 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="text-center">
             {isBo3 && (
               <div className="mb-0.5 text-[10px] font-extrabold tracking-widest text-gold uppercase">
-                BO3 · VÁN {state.currentGame ?? 1}/{state.maxGames ?? 3}
+                {t('match.scoreboard.bo3Upper', {
+                  current: state.currentGame ?? 1,
+                  max: state.maxGames ?? 3,
+                })}
               </div>
             )}
-            <div className="text-2xl font-black tracking-wider text-gold-strong">
-              {PHASE_TITLE[state.status]}
-            </div>
+            <div className="text-2xl font-black tracking-wider text-gold-strong">{phaseTitle}</div>
             {state.status === 'drafting' && activeStep && (
               <div className="text-[11px] font-semibold text-muted">
-                Bước {state.currentStepIndex + 1}/{state.ruleset.draftSteps.length}
+                {t('match.scoreboard.step', {
+                  current: state.currentStepIndex + 1,
+                  total: state.ruleset.draftSteps.length,
+                })}
               </div>
             )}
           </div>
@@ -707,9 +755,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                       ? 'text-danger'
                       : 'text-muted',
                 )}
-                title="Thời gian gốc còn lại"
+                title={t('match.scoreboard.reserveTitle')}
               >
-                Gốc {formatClock(redTiming.liveReserve)}
+                {t('match.scoreboard.reserveShort', { time: formatClock(redTiming.liveReserve) })}
               </div>
             )}
             <div className="text-[11px] font-semibold text-muted">
@@ -723,13 +771,16 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div className="min-w-0 text-left">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text">
-                {state.sides.red.player?.displayName ?? 'Trống'}
+                {state.sides.red.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
               <span className="rounded bg-danger/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
                 Red
               </span>
               {isBo3 && (
-                <div className="flex items-center gap-1" title={`Tỷ số BO3: ${redSeriesWins} thắng`}>
+                <div
+                  className="flex items-center gap-1"
+                  title={t('match.scoreboard.bo3WinsTitle', { wins: redSeriesWins })}
+                >
                   <span className="mr-0.5 font-mono text-xs font-extrabold text-danger">
                     {redSeriesWins}
                   </span>
@@ -749,11 +800,13 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
               <span>
-                Cost nhân vật: <strong className="text-text">{formatCost(redCosts.characterCost)}</strong>
+                {t('match.scoreboard.charCostLabel')}{' '}
+                <strong className="text-text">{formatCost(redCosts.characterCost)}</strong>
               </span>
               <span>·</span>
               <span>
-                Cost vũ khí: <strong className="text-text">{formatCost(redCosts.weaponCost)}</strong>
+                {t('match.scoreboard.weaponCostLabel')}{' '}
+                <strong className="text-text">{formatCost(redCosts.weaponCost)}</strong>
               </span>
               <span>·</span>
               <span className="font-semibold text-gold-strong">
@@ -763,7 +816,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-pyro">
-                    Tinh luyện +{formatSeconds(redRefSec)}
+                    {t('match.scoreboard.refLong', { time: formatSeconds(redRefSec) })}
                   </span>
                 </>
               )}
@@ -771,7 +824,9 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 <>
                   <span>·</span>
                   <span className="font-semibold text-danger">
-                    Phạt giờ +{formatSeconds(redTotalOvertime)}
+                    {t('match.scoreboard.overtimeLong', {
+                      time: formatSeconds(redTotalOvertime),
+                    })}
                   </span>
                 </>
               )}

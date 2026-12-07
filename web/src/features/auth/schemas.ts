@@ -1,28 +1,39 @@
 import { z } from 'zod'
+import { t as defaultT, type TranslateFn } from '@/i18n'
 
-const uid = z
-  .string()
-  .trim()
-  .regex(/^\d{9,10}$/, 'UID Genshin phải gồm 9–10 chữ số.')
+export function createLoginSchema(translate: TranslateFn = defaultT) {
+  return z.object({
+    uid: z.string().trim().min(1, translate('auth.val.uidRequired')),
+    password: z.string().min(1, translate('auth.val.passwordRequired')),
+    remember: z.boolean(),
+  })
+}
 
-const displayName = z
-  .string()
-  .trim()
-  .min(2, 'Tên hiển thị tối thiểu 2 ký tự.')
-  .max(30, 'Tên hiển thị tối đa 30 ký tự.')
-
-const password = z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự.').max(72, 'Mật khẩu quá dài.')
-
-const emailField = z.email('Email không hợp lệ.')
-
-export const loginSchema = z.object({
-  uid: z.string().trim().min(1, 'Vui lòng nhập UID.'),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu.'),
-  remember: z.boolean(),
-})
+export const loginSchema = createLoginSchema()
 export type LoginValues = z.infer<typeof loginSchema>
 
-export function createRegisterSchema(requireEmail = false) {
+export function createRegisterSchema(
+  requireEmail = false,
+  translate: TranslateFn = defaultT,
+) {
+  const uid = z
+    .string()
+    .trim()
+    .regex(/^\d{9,10}$/, translate('auth.val.uidFormat'))
+
+  const displayName = z
+    .string()
+    .trim()
+    .min(2, translate('auth.val.displayNameMin'))
+    .max(30, translate('auth.val.displayNameMax'))
+
+  const password = z
+    .string()
+    .min(8, translate('auth.val.passwordMin'))
+    .max(72, translate('auth.val.passwordMax'))
+
+  const emailField = z.email(translate('auth.val.emailInvalid'))
+
   return z
     .object({
       uid,
@@ -30,14 +41,14 @@ export function createRegisterSchema(requireEmail = false) {
       email: z
         .string()
         .trim()
-        .refine((v) => !requireEmail || v.length > 0, 'Vui lòng nhập email.')
-        .refine((v) => !v || emailField.safeParse(v).success, 'Email không hợp lệ.'),
+        .refine((v) => !requireEmail || v.length > 0, translate('auth.val.emailRequired'))
+        .refine((v) => !v || emailField.safeParse(v).success, translate('auth.val.emailInvalid')),
       password,
       confirmPassword: z.string(),
     })
     .refine((v) => v.password === v.confirmPassword, {
       path: ['confirmPassword'],
-      message: 'Mật khẩu xác nhận không khớp.',
+      message: translate('auth.val.confirmMismatch'),
     })
 }
 
