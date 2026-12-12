@@ -46,10 +46,12 @@ Phân lớp: **router (mỏng) → service (nghiệp vụ) → model (ORM)**; `s
 | `core/deps.py` | `get_optional_user`, `get_current_user`, `require_admin`, `require_super_admin`, `require_super_admin_or_secret` | Role đọc từ DB |
 | `core/errors.py` | `AppError` (kèm `error_key`, `params` tùy chọn cho i18n) + helper `unauthorized/forbidden/bad_request/not_found/conflict` | Dùng helper này, không tự `HTTPException` |
 | `core/security.py` | PBKDF2 hash, JWT encode/decode | |
-| `models/` | `User`, `UserCharacter`, `RuleSet`, `Match`, `Feedback` | Match giữ `state_json` + `ruleset_snapshot` |
+| `models/` | `User`, `UserCharacter`, `RuleSet`, `Match`, `Feedback`, `Notification` | Match giữ `state_json` + `ruleset_snapshot` |
 | `schemas/` | `CamelModel` (alias camelCase, `populate_by_name`) | Thêm field = đổi hợp đồng với `web/src/services/types.ts` |
-| `services/draft_engine.py` | **Toàn bộ luật trận**, hàm thuần `MatchState → MatchState` | 1521 dòng — vùng nhạy cảm |
+| `services/draft_engine.py` | **Toàn bộ luật trận**, hàm thuần `MatchState → MatchState` | 1521+ dòng — vùng nhạy cảm |
 | `services/room_manager.py` | Singleton `room_manager`: kết nối WS, khóa theo phòng, timer, lưu DB, broadcast | Trạng thái in-memory, 1 process |
+| `services/notification_manager.py` | Singleton `notification_manager`: kết nối WS `/ws/notifications` theo `user_id`, trạng thái online & đẩy lời mời realtime | Trạng thái in-memory, 1 process |
+| `services/avatar.py` | Validate `char:<slug>` / Data URL ảnh (`PNG/JPEG/WebP` magic bytes), sinh `avatarUrl` & decode ảnh nhị phân | Phục vụ qua `GET /api/users/{uid}/avatar` |
 | `services/cost_engine.py` | Cost (nhân vật, vũ khí, vũ khí trấn theo C0–C6), giây tinh luyện, phạt theo milestone, điểm 3 ải | |
 | `services/traveler.py` | Chuẩn hóa slug/kho Traveler, migration cost cũ | |
 | `data_loader.py` | Đọc `web/src/data/*.json` | Coupling backend → thư mục web |
@@ -91,14 +93,14 @@ sequenceDiagram
 | Lớp | Thư mục | Quy tắc phụ thuộc |
 |---|---|---|
 | Trang | `pages/` | ghép feature; không chứa logic nghiệp vụ lớn |
-| Tính năng | `features/{auth,feedback,inventory,match,rules}` | UI + store + logic riêng của tính năng |
-| UI nền | `components/ui`, `components/layout` (`LanguageSwitcher`) | không import từ `features/` |
+| Tính năng | `features/{auth,feedback,inventory,match,notifications,profile,rules}` | UI + store + logic riêng của tính năng |
+| UI nền | `components/ui` (`UserAvatar`, `Dialog`, …), `components/layout` (`LanguageSwitcher`, `NotificationBell`, `UserMenu`) | `components/ui` không import từ `features/` |
 | Đa ngôn ngữ | `i18n/` (`store`, `useT`, `catalog`, `errors`, `locales/{vi,en,ko}`) | zero-dependency Zustand store; `locales/vi` là nguồn chuẩn kiểu cho `en` và `ko` |
 | Domain | `domain/` | **TS thuần**: không import React/DOM/`services`/`i18n` |
 | Services | `services/` | `types.ts` (interface + DTO) → `http/*` hoặc `mock/*`; chỉ `services/` gọi `fetch` |
 | Hạ tầng | `lib/` (`cn`, `storage`), `config/brand.ts` | |
 
-- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`.
+- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/players`, `/players/:uid`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`.
 - **Auth:** `authStore` (zustand) gọi `authService`. Token: `localStorage`/`sessionStorage` + cookie httpOnly; request gửi Bearer + `credentials: 'include'`.
 - **Match:** `useMatchSocket(code)` tải state qua REST (`cache: 'no-store'`, đọc header `X-Server-Time`) rồi mở WS (kết nối & lấy snapshot nguyên tử dưới room lock), tự reconnect (1,5s), gửi `ping` kèm `clientTime` ngay khi mở và mỗi 20s (có `pong` timeout 8s chống half-open, tự resync khi `pong.stateVersion` lệch hoặc khi quay lại tab `visibilitychange`/`online`), lọc bỏ `match:state` cũ theo `(serverEpoch, stateVersion)`. `useCountdownSeconds(deadlineIso)` đếm ngược dựa trên `getServerNowMs()` (`lib/serverClock.ts`, bù lệch đồng hồ server ↔ client kiểu NTP-lite).
 - **Mock:** `VITE_API_MODE=mock` → chỉ `auth` + `inventory` dùng localStorage. Các service còn lại luôn HTTP.
@@ -118,11 +120,12 @@ sequenceDiagram
 
 | Bảng | Khóa/Ràng buộc | Ghi chú |
 |---|---|---|
-| `users` | `id` UUID, `uid` unique, `email` unique nullable | `role` ∈ player/admin |
+| `users` | `id` UUID, `uid` unique, `email` unique nullable | `role` ∈ player/admin; `avatar` (`char:<slug>` hoặc Data URL), `is_inventory_public` (mặc định `1`, tự nâng cấp qua `ensure_legacy_schema_columns`) |
 | `user_characters` | PK `(user_id, character_slug)`; CHECK C 0..6, level ∈ 90/95/100 | `PUT inventory` xóa-rồi-chèn |
 | `rulesets` | `id` UUID | `config_json`; luôn còn ≥1 bộ; đúng 1 default (xử lý trong router) |
 | `matches` | `id` UUID, `code` unique | `state_json` (toàn bộ `MatchState`), `ruleset_snapshot`, `host/blue/red_user_id` (không FK) |
 | `feedbacks` | `id` UUID, `user_id` indexed | `title`, `content`, `status` ∈ `new/read/acknowledged`; cooldown 60s theo `created_at` |
+| `notifications` | `id` UUID, `recipient_user_id` & `sender_user_id` indexed | `kind` = `match_invite`, `match_code`, `status` ∈ `pending/accepted/declined`, `is_read`; cooldown 60s mỗi cặp `(match_code, target)` |
 
 - Bảng tạo bằng `create_all`; **không migration**. Đổi cột = DB cũ không tự cập nhật (ADR-004, Open-01).
 - Thay đổi shape của `state_json`/`config_json` phải **đọc được dữ liệu cũ** (Pydantic default / `model_validator(mode="before")`).
@@ -155,4 +158,4 @@ sequenceDiagram
 
 Một tiến trình; không migration; không CI; token WS ở query string; không rate-limit; JWT không thu hồi. Danh sách đầy đủ: `../docs/PROJECT_ANALYSIS.md` §13. Chỉ xử lý khi có task riêng được duyệt.
 
-_Cập nhật lần cuối: 2026-12-08 (bổ sung lớp `web/src/i18n/` và hợp đồng `errorKey`/`notice.key` cho đa ngôn ngữ vi/en/ko — ADR-019)._
+_Cập nhật lần cuối: 2026-12-12 (bổ sung hồ sơ người chơi `/api/users`, avatar nhị phân, bảng `notifications` và kênh WS `/ws/notifications` — ADR-020)._

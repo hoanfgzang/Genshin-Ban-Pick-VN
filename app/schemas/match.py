@@ -35,6 +35,7 @@ class MatchPlayerInfo(CamelModel):
     user_id: str
     uid: str
     display_name: str
+    avatar_url: str | None = None
     owned_count: int
 
 

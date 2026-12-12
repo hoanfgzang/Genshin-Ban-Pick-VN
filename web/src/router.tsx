@@ -8,7 +8,9 @@ import { LobbyPage } from '@/pages/LobbyPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MatchPage } from '@/pages/MatchPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { PlayersPage } from '@/pages/PlayersPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { PublicProfilePage } from '@/pages/PublicProfilePage'
 import { RulesPage } from '@/pages/RulesPage'
 
 export const routes = [
@@ -20,6 +22,8 @@ export const routes = [
       { index: true, element: <HomePage /> },
       { path: 'rules', element: <RulesPage /> },
       { path: 'lobby', element: <LobbyPage /> },
+      { path: 'players', element: <PlayersPage /> },
+      { path: 'players/:uid', element: <PublicProfilePage /> },
       { path: 'feedback', element: <FeedbackPage /> },
       { path: 'match/:code', element: <MatchPage /> },
       { path: 'admin/users', element: <AdminUsersPage /> },

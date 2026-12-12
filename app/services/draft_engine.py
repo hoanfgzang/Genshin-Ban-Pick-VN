@@ -300,6 +300,7 @@ def select_side(
     display_name: str,
     owned_characters: dict[str, dict[str, Any]],
     side: SideName | None,
+    avatar_url: str | None = None,
 ) -> MatchState:
     if state.status != "lobby":
         raise bad_request(
@@ -345,6 +346,7 @@ def select_side(
         user_id=user_id,
         uid=uid,
         display_name=display_name,
+        avatar_url=avatar_url,
         owned_count=len(owned_map),
     )
     next_state.sides[side].owned_characters = owned_map
@@ -358,6 +360,8 @@ def refresh_side_inventory(
     *,
     user_id: str,
     owned_characters: dict[str, dict[str, Any]],
+    avatar_url: str | None = None,
+    sync_avatar: bool = False,
 ) -> MatchState:
     if state.status not in ("lobby", "between_games"):
         return state
@@ -379,6 +383,8 @@ def refresh_side_inventory(
     next_state.sides[side].owned_characters = owned_map
     if next_state.sides[side].player:
         next_state.sides[side].player.owned_count = len(owned_map)
+        if sync_avatar:
+            next_state.sides[side].player.avatar_url = avatar_url
     return next_state
 
 

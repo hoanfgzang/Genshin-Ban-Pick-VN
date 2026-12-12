@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { computeCostBreakdown } from './lineup'
 import { getSeriesWinsForSide } from './series'
 import { formatCost, formatSeconds, round2 } from '@/domain/cost'
@@ -629,9 +631,27 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
               <span className="rounded bg-hydro/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-hydro">
                 Blue
               </span>
-              <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text">
-                {state.sides.blue.player?.displayName ?? t('match.scoreboard.empty')}
-              </h2>
+              {state.sides.blue.player ? (
+                <Link
+                  to={`/players/${state.sides.blue.player.uid}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-w-0 items-center gap-2 hover:text-gold-strong"
+                >
+                  <UserAvatar
+                    displayName={state.sides.blue.player.displayName}
+                    avatarUrl={state.sides.blue.player.avatarUrl}
+                    size="xs"
+                  />
+                  <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text hover:text-gold-strong">
+                    {state.sides.blue.player.displayName}
+                  </h2>
+                </Link>
+              ) : (
+                <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text">
+                  {t('match.scoreboard.empty')}
+                </h2>
+              )}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2.5 gap-y-0.5 text-xs text-muted">
               <span>
@@ -770,9 +790,27 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
         <div className="flex items-center justify-start gap-3">
           <div className="min-w-0 text-left">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text">
-                {state.sides.red.player?.displayName ?? t('match.scoreboard.empty')}
-              </h2>
+              {state.sides.red.player ? (
+                <Link
+                  to={`/players/${state.sides.red.player.uid}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-w-0 items-center gap-2 hover:text-gold-strong"
+                >
+                  <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text hover:text-gold-strong">
+                    {state.sides.red.player.displayName}
+                  </h2>
+                  <UserAvatar
+                    displayName={state.sides.red.player.displayName}
+                    avatarUrl={state.sides.red.player.avatarUrl}
+                    size="xs"
+                  />
+                </Link>
+              ) : (
+                <h2 className="truncate text-lg font-extrabold uppercase tracking-wide text-text">
+                  {t('match.scoreboard.empty')}
+                </h2>
+              )}
               <span className="rounded bg-danger/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
                 Red
               </span>

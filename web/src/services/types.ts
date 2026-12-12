@@ -10,9 +10,16 @@ export interface User {
   displayName: string
   email: string | null
   role: UserRole
+  avatarUrl?: string | null
+  isInventoryPublic?: boolean
   isSuperAdmin?: boolean
   isGuest: boolean
   createdAt: string
+}
+
+export interface UpdateProfileInput {
+  avatar?: string | null
+  isInventoryPublic?: boolean
 }
 
 export interface AdminUserItem {
@@ -71,6 +78,7 @@ export interface MatchPlayerInfo {
   userId: string
   uid: string
   displayName: string
+  avatarUrl?: string | null
   ownedCount: number
 }
 
@@ -232,6 +240,7 @@ export interface AuthService {
   loginAsGuest(): Promise<User>
   logout(): Promise<void>
   getCurrentUser(): Promise<User | null>
+  updateProfile(input: UpdateProfileInput): Promise<User>
 }
 
 export interface InventoryService {
@@ -292,4 +301,63 @@ export interface FeedbackService {
   list(params?: { q?: string; status?: FeedbackStatus | 'all' }): Promise<FeedbackAdminItem[]>
   updateStatus(id: string, status: FeedbackStatus): Promise<FeedbackAdminItem>
   remove(id: string): Promise<void>
+}
+
+export interface PublicUserCard {
+  id: string
+  uid: string
+  displayName: string
+  avatarUrl: string | null
+  role: ManagedRole
+  isInventoryPublic: boolean
+  ownedCount: number | null
+  isOnline: boolean
+  createdAt: string
+}
+
+export interface PublicUserProfile extends PublicUserCard {
+  inventory: Inventory | null
+  recentMatches: MatchSummary[]
+}
+
+export interface UserService {
+  search(q?: string, limit?: number): Promise<PublicUserCard[]>
+  getPublicProfile(uid: string): Promise<PublicUserProfile>
+}
+
+export type NotificationKind = 'match_invite'
+export type NotificationStatus = 'pending' | 'accepted' | 'declined'
+
+export interface NotificationSenderInfo {
+  userId: string
+  uid: string
+  displayName: string
+  avatarUrl?: string | null
+}
+
+export interface NotificationItem {
+  id: string
+  kind: NotificationKind
+  status: NotificationStatus
+  isRead: boolean
+  sender: NotificationSenderInfo
+  matchCode: string | null
+  matchStatus: MatchStatus | null
+  matchFormat: MatchFormat | null
+  rulesetName: string | null
+  createdAt: string
+  respondedAt: string | null
+}
+
+export interface NotificationList {
+  items: NotificationItem[]
+  unreadCount: number
+}
+
+export interface NotificationService {
+  listMyNotifications(): Promise<NotificationList>
+  sendMatchInvite(code: string, targetUid: string): Promise<NotificationItem>
+  respondInvite(notificationId: string, action: 'accept' | 'decline'): Promise<NotificationItem>
+  markAllRead(): Promise<void>
+  getWebSocketUrl(): string
 }

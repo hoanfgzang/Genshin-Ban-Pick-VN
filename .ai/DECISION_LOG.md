@@ -122,6 +122,16 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Hai người chơi khác ngôn ngữ trong cùng phòng nhận lỗi/notice đúng ngôn ngữ của mình; mọi chuỗi giao diện mới phải thêm đủ 3 khóa `vi`, `en`, `ko` (được kiểm tra bởi TypeScript + `web/src/i18n/i18n.test.ts`); dữ liệu do người dùng/Admin nhập tay vào DB (tên/mô tả bộ luật, ghi chú Custom Cost, tên hiển thị, góp ý) giữ nguyên theo ngôn ngữ người nhập.
 - **Bằng chứng / liên kết:** `assets/dataminer2.py`, `assets/dataminer_weapons.py`, `app/core/errors.py`, `app/services/draft_engine.py`, `app/services/room_manager.py`, `web/src/i18n/`, `web/src/components/layout/LanguageSwitcher.tsx`
 
+### ADR-020: Hồ sơ người chơi công khai, Ảnh đại diện (Icon Genshin + Crop Canvas Data URL), Mời trận & Kênh thông báo Realtime (`/ws/notifications`)
+- 2026-12-12 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2)
+- **Bối cảnh:** Người dùng cần menu tài khoản/đăng xuất đồng bộ trên mọi thiết bị, chỉnh ảnh đại diện (kết hợp bộ 126 icon nhân vật Genshin và tải ảnh riêng từ máy có cắt/nén vuông), xem hồ sơ công khai của người chơi khác (kèm công tắc ẩn/hiện kho nhân vật), cũng như mời người chơi khác vào trận và nhận thông báo realtime.
+- **Quyết định:** Giữ kiến trúc 1-process không thêm dependency ngoài:
+  - **Avatar & Quyền riêng tư Kho:** Thêm 2 cột `avatar` (`Text | None`) và `is_inventory_public` (`Boolean`, mặc định `True`) vào `users`, kèm bước nâng cấp idempotent `ensure_legacy_schema_columns` trong `lifespan` cho DB SQLite cũ. Ảnh tải lên được cắt vuông `256×256` bằng HTML5 `<canvas>` (WebP/JPEG), kiểm tra kích thước & magic bytes (`PNG/JPEG/WEBP`) ở backend (`app/services/avatar.py`). Mọi JSON/WS chỉ trả chuỗi URL ngắn `avatarUrl` (`/characters/<slug>.png` hoặc `/api/users/<uid>/avatar?v=<hash10>` phục vụ binary `immutable`), tránh làm phình `matches.state_json`.
+  - **Hồ sơ công khai (`/api/users`, `/players`, `/players/:uid`):** Tuyệt đối không trả `email`; khi `is_inventory_public == False`, ẩn `inventory` và `ownedCount` đối với người xem khác nhưng vẫn cho chủ tài khoản tự xem.
+  - **Mời vào trận & Thông báo Realtime:** Thêm bảng `notifications` và `NotificationManager` (`/ws/notifications`), hỗ trợ gửi lời mời từ phòng chờ (`MatchPage`) hoặc tạo phòng & mời trực tiếp từ hồ sơ người chơi (`PublicProfilePage`) với cooldown 60s, đẩy popup lời mời nổi (`IncomingInvitePopup`) + Chuông thông báo (`NotificationBell`) và báo lại kết quả chấp nhận/từ chối cho người mời.
+- **Hệ quả / đánh đổi:** Tương thích ngược 100% với `gbp.db` và `state_json` hiện có; không cần cài `Pillow`/`python-multipart` hay quản lý thư mục upload rời; `NotificationManager` giữ trạng thái online in-memory theo giả định 1 worker (ADR-005).
+- **Bằng chứng / liên kết:** `app/main.py`, `app/services/avatar.py`, `app/services/notification_manager.py`, `app/routers/users.py`, `app/routers/notifications.py`, `app/routers/ws_notifications.py`, `web/src/features/profile/AvatarEditorDialog.tsx`, `web/src/features/notifications/`, `web/src/pages/PlayersPage.tsx`, `web/src/pages/PublicProfilePage.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -137,4 +147,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-12-08 (thêm ADR-019 đa ngôn ngữ vi/en/ko, supersede ADR-013)._
+_Cập nhật lần cuối: 2026-12-12 (thêm ADR-020 hồ sơ công khai, avatar, mời trận & thông báo realtime)._

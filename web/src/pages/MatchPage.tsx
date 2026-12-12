@@ -19,6 +19,7 @@ import { getPriorGames } from '@/features/match/series'
 import { UndoRequestBanner } from '@/features/match/UndoRequestBanner'
 import { useCountdownSeconds, useMatchSocket } from '@/features/match/useMatchSocket'
 import { WeaponPickerModal } from '@/features/match/WeaponPickerModal'
+import { InvitePlayerDialog } from '@/features/notifications/InvitePlayerDialog'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import type { MatchPickSlot, MatchState } from '@/services'
@@ -35,6 +36,7 @@ export function MatchPage() {
   const [draftHover, setDraftHover] = useState<{ stepKey: string; slug: string | null } | null>(
     null,
   )
+  const [inviteOpen, setInviteOpen] = useState(false)
 
   if (loading) return <FullPageSpinner label={t('match.connecting')} />
 
@@ -164,6 +166,13 @@ export function MatchPage() {
           <Button size="sm" variant="secondary" onClick={copyInviteLink}>
             {t('match.copyInvite')}
           </Button>
+          {state.status === 'lobby' &&
+            Boolean(user && !user.isGuest) &&
+            !(state.sides.blue.player && state.sides.red.player) && (
+              <Button size="sm" variant="primary" onClick={() => setInviteOpen(true)}>
+                {t('invite.button')}
+              </Button>
+            )}
           <span className="rounded-md border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-extrabold text-gold-strong">
             {isBo3
               ? t('match.bo3GameBadge', { current: currentGame, max: state.maxGames ?? 3 })
@@ -203,6 +212,7 @@ export function MatchPage() {
           onSelectSide={(side) => sendAction({ action: 'select_side', side })}
           onSetReady={(ready) => sendAction({ action: 'set_ready', ready })}
           onRefreshInventory={() => sendAction({ action: 'refresh_inventory' })}
+          onOpenInvite={() => setInviteOpen(true)}
         />
       )}
 
@@ -345,6 +355,19 @@ export function MatchPage() {
         }}
         onClose={() => setWeaponTarget(null)}
       />
+
+      {state.status === 'lobby' && Boolean(user && !user.isGuest) && (
+        <InvitePlayerDialog
+          open={inviteOpen}
+          onOpenChange={setInviteOpen}
+          matchCode={state.code}
+          excludeUserIds={
+            [state.sides.blue.player?.userId, state.sides.red.player?.userId].filter(
+              Boolean,
+            ) as string[]
+          }
+        />
+      )}
     </div>
   )
 }

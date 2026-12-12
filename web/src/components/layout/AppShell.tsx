@@ -3,9 +3,12 @@ import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { Toaster } from '@/components/ui/Toaster'
 import { BRAND } from '@/config/brand'
 import { useAuthStore } from '@/features/auth/authStore'
+import { IncomingInvitePopup } from '@/features/notifications/IncomingInvitePopup'
+import { useNotificationSocket } from '@/features/notifications/useNotificationSocket'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 
 interface NavItem {
@@ -18,11 +21,14 @@ export function AppShell() {
   const location = useLocation()
   const isMatchPage = Boolean(useMatch('/match/:code'))
   const user = useAuthStore((s) => s.user)
+  useNotificationSocket()
+
   const baseNav: NavItem[] = [
     { to: '/', label: t('nav.home') },
     { to: '/profile', label: t('nav.profile') },
     { to: '/rules', label: t('nav.rules') },
     { to: '/lobby', label: t('nav.lobby') },
+    { to: '/players', label: t('nav.players') },
     { to: '/feedback', label: t('nav.feedback') },
   ]
   const navItems = user?.isSuperAdmin
@@ -111,6 +117,7 @@ export function AppShell() {
           </nav>
 
           <LanguageSwitcher />
+          <NotificationBell />
           <UserMenu />
         </div>
 
@@ -162,6 +169,7 @@ export function AppShell() {
 
               <div className="flex shrink-0 items-center gap-2">
                 <LanguageSwitcher />
+                <NotificationBell />
                 <button
                   type="button"
                   onClick={toggleMenu}
@@ -235,6 +243,7 @@ export function AppShell() {
       <footer className="border-t border-line/50 py-4 text-center text-xs text-muted">
         {BRAND.name} · {t('brand.footer')}
       </footer>
+      <IncomingInvitePopup />
       <Toaster />
     </div>
   )

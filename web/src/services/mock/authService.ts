@@ -73,6 +73,8 @@ export const mockAuthService: AuthService = {
       displayName: displayName.trim(),
       email: normalizedEmail,
       role: 'player',
+      avatarUrl: null,
+      isInventoryPublic: true,
       isGuest: false,
       createdAt: new Date().toISOString(),
       passwordHash: await hash(password),
@@ -101,5 +103,35 @@ export const mockAuthService: AuthService = {
     if (id === GUEST_ID) return GUEST_USER
     const user = Object.values(loadUsers()).find((u) => u.id === id)
     return user ? toPublic(user) : null
+  },
+
+  async updateProfile(input) {
+    await fakeLatency(100)
+    const id =
+      readJSON<string | null>(SESSION_KEY, null, 'session') ??
+      readJSON<string | null>(SESSION_KEY, null, 'local')
+    if (!id || id === GUEST_ID) {
+      throw new ServiceError('UNAUTHORIZED', 'Vui lòng đăng nhập để cập nhật hồ sơ.')
+    }
+    const users = loadUsers()
+    const target = Object.values(users).find((u) => u.id === id)
+    if (!target) {
+      throw new ServiceError('UNAUTHORIZED', 'Tài khoản không tồn tại.')
+    }
+    const nextUser: StoredUser = { ...target }
+    if ('avatar' in input) {
+      if (!input.avatar) {
+        nextUser.avatarUrl = null
+      } else if (input.avatar.startsWith('char:')) {
+        nextUser.avatarUrl = `/characters/${input.avatar.slice(5)}.png`
+      } else {
+        nextUser.avatarUrl = input.avatar
+      }
+    }
+    if (typeof input.isInventoryPublic === 'boolean') {
+      nextUser.isInventoryPublic = input.isInventoryPublic
+    }
+    saveUsers({ ...users, [nextUser.uid]: nextUser })
+    return toPublic(nextUser)
   },
 }

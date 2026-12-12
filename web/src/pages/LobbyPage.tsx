@@ -258,11 +258,23 @@ export function LobbyPage() {
                         </div>
                       </td>
                       <td className="px-3 py-2 text-xs text-hydro">
-                        {m.bluePlayer?.displayName ?? '—'}
+                        {m.bluePlayer ? (
+                          <Link to={`/players/${m.bluePlayer.uid}`} className="hover:underline">
+                            {m.bluePlayer.displayName}
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
                         {m.blueFinalScore !== null ? ` (${m.blueFinalScore}s)` : ''}
                       </td>
                       <td className="px-3 py-2 text-xs text-danger">
-                        {m.redPlayer?.displayName ?? '—'}
+                        {m.redPlayer ? (
+                          <Link to={`/players/${m.redPlayer.uid}`} className="hover:underline">
+                            {m.redPlayer.displayName}
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
                         {m.redFinalScore !== null ? ` (${m.redFinalScore}s)` : ''}
                       </td>
                       <td className="px-3 py-2 text-xs">

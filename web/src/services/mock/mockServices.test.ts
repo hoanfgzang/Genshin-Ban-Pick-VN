@@ -60,6 +60,13 @@ describe('services/mock', () => {
     expect(loggedIn.id).toBe(user.id)
     expect(sessionStorage.getItem('gbp:v1:session')).toBe(JSON.stringify(user.id))
     expect(localStorage.getItem('gbp:v1:session')).toBeNull()
+
+    const updated = await mockAuthService.updateProfile({
+      avatar: 'char:jean',
+      isInventoryPublic: false,
+    })
+    expect(updated.avatarUrl).toBe('/characters/jean.png')
+    expect(updated.isInventoryPublic).toBe(false)
   })
 
   it('hỗ trợ chế độ Khách và đăng xuất', async () => {

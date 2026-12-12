@@ -6,17 +6,46 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .core.config import get_settings
 from .core.database import Base, async_session_maker, engine
 from .core.errors import AppError
 from .core.security import hash_password
-from .models import Feedback, Match, RuleSet, User, UserCharacter  # noqa: F401
-from .routers import admin_users, auth, catalog, feedbacks, inventory, matches, rulesets, ws_match
+from .models import Feedback, Match, Notification, RuleSet, User, UserCharacter  # noqa: F401
+from .routers import (
+    admin_users,
+    auth,
+    catalog,
+    feedbacks,
+    inventory,
+    matches,
+    notifications,
+    rulesets,
+    users,
+    ws_match,
+    ws_notifications,
+)
 from .schemas.ruleset import default_ruleset_config
+from .services.notification_manager import notification_manager
 from .services.room_manager import room_manager
+
+
+def ensure_legacy_schema_columns(sync_conn: Connection) -> None:
+    inspector = inspect(sync_conn)
+    if not inspector.has_table("users"):
+        return
+    existing_cols = {col["name"] for col in inspector.get_columns("users")}
+    if "avatar" not in existing_cols:
+        sync_conn.execute(text("ALTER TABLE users ADD COLUMN avatar TEXT"))
+    if "is_inventory_public" not in existing_cols:
+        sync_conn.execute(
+            text(
+                "ALTER TABLE users ADD COLUMN is_inventory_public BOOLEAN NOT NULL DEFAULT 1"
+            )
+        )
 
 
 async def seed_initial_data(session_factory: async_sessionmaker[AsyncSession]) -> None:
@@ -68,13 +97,16 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         room_manager.bind_session_factory(session_factory)
+        notification_manager.bind_session_factory(session_factory)
         async with db_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(ensure_legacy_schema_columns)
         await seed_initial_data(session_factory)
         try:
             yield
         finally:
             room_manager.cancel_all_timers()
+            notification_manager.clear_all()
 
     application = FastAPI(
         title="Genshin Ban/Pick VN API",
@@ -122,13 +154,16 @@ def create_app(
         return {"status": "ok"}
 
     application.include_router(auth.router)
+    application.include_router(users.router)
     application.include_router(catalog.router)
     application.include_router(inventory.router)
     application.include_router(rulesets.router)
     application.include_router(admin_users.router)
     application.include_router(feedbacks.router)
     application.include_router(matches.router)
+    application.include_router(notifications.router)
     application.include_router(ws_match.router)
+    application.include_router(ws_notifications.router)
 
     return application
 

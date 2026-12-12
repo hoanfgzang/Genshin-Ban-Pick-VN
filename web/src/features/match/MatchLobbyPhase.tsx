@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { MatchSide } from '@/domain/ruleset'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -12,6 +13,7 @@ interface Props {
   onSelectSide: (side: MatchSide | null) => void
   onSetReady: (ready: boolean) => void
   onRefreshInventory: () => void
+  onOpenInvite?: () => void
 }
 
 export function MatchLobbyPhase({
@@ -21,6 +23,7 @@ export function MatchLobbyPhase({
   onSelectSide,
   onSetReady,
   onRefreshInventory,
+  onOpenInvite,
 }: Props) {
   const { t } = useT()
   const canPlay = !!user && !user.isGuest
@@ -55,17 +58,31 @@ export function MatchLobbyPhase({
           <div className="mt-4 rounded-xl border border-line bg-bg/50 p-4">
             {player ? (
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-base font-bold text-text">{player.displayName}</div>
-                  <div className="text-xs text-muted">
-                    {t('match.lobby.uidOwnedBefore', { uid: player.uid })}{' '}
-                    <strong className="text-text">{player.ownedCount}</strong>{' '}
-                    {t('match.lobby.uidOwnedAfter')}
+                <div className="flex min-w-0 items-center gap-3">
+                  <UserAvatar
+                    displayName={player.displayName}
+                    avatarUrl={player.avatarUrl}
+                    size="lg"
+                  />
+                  <div className="min-w-0">
+                    <Link
+                      to={`/players/${player.uid}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate text-base font-bold text-text hover:text-gold-strong hover:underline"
+                    >
+                      {player.displayName}
+                    </Link>
+                    <div className="text-xs text-muted">
+                      {t('match.lobby.uidOwnedBefore', { uid: player.uid })}{' '}
+                      <strong className="text-text">{player.ownedCount}</strong>{' '}
+                      {t('match.lobby.uidOwnedAfter')}
+                    </div>
                   </div>
                 </div>
                 <span
                   className={cn(
-                    'rounded-full px-3 py-1 text-xs font-bold',
+                    'shrink-0 rounded-full px-3 py-1 text-xs font-bold',
                     sideState.ready ? 'bg-success/15 text-success' : 'bg-panel-2 text-muted',
                   )}
                 >
@@ -104,13 +121,20 @@ export function MatchLobbyPhase({
 
         <div className="flex flex-wrap gap-2">
           {!player && canPlay && (
-            <Button
-              variant={isBlue ? 'primary' : 'danger'}
-              className="flex-1"
-              onClick={() => onSelectSide(side)}
-            >
-              {isBlue ? t('match.lobby.pickBlue') : t('match.lobby.pickRed')}
-            </Button>
+            <>
+              <Button
+                variant={isBlue ? 'primary' : 'danger'}
+                className="flex-1"
+                onClick={() => onSelectSide(side)}
+              >
+                {isBlue ? t('match.lobby.pickBlue') : t('match.lobby.pickRed')}
+              </Button>
+              {mySide && onOpenInvite && (
+                <Button variant="secondary" onClick={onOpenInvite}>
+                  {t('invite.button')}
+                </Button>
+              )}
+            </>
           )}
           {isMine && (
             <>

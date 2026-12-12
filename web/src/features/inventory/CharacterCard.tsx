@@ -7,8 +7,8 @@ import { cn } from '@/lib/cn'
 interface CharacterCardProps {
   character: Character
   owned: OwnedCharacter | undefined
-  mode: 'edit' | 'quick'
-  onClick: () => void
+  mode: 'edit' | 'quick' | 'readonly'
+  onClick?: () => void
 }
 
 const LEVEL_STYLE: Record<number, string> = {
@@ -31,24 +31,29 @@ export function CharacterCard({ character: c, owned, mode, onClick }: CharacterC
     .filter(Boolean)
     .join(', ')
 
+  const isReadonly = mode === 'readonly'
+
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={isReadonly ? undefined : onClick}
+      disabled={isReadonly}
       aria-label={label}
       aria-pressed={mode === 'quick' ? !!owned : undefined}
       title={charName}
       className={cn(
-        'group relative flex cursor-pointer flex-col overflow-hidden rounded-lg border text-left transition',
-        'hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40',
-        owned ? 'border-gold/40 hover:border-gold' : 'border-line/60 hover:border-line',
+        'group relative flex flex-col overflow-hidden rounded-lg border text-left transition',
+        !isReadonly && 'cursor-pointer hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40',
+        owned
+          ? cn('border-gold/40', !isReadonly && 'hover:border-gold')
+          : cn('border-line/60', !isReadonly && 'hover:border-line'),
       )}
     >
       <div
         className={cn(
           'relative aspect-square w-full bg-gradient-to-br',
           c.rarity === 5 ? 'from-r5-from to-r5-to' : 'from-r4-from to-r4-to',
-          !owned && 'opacity-35 grayscale group-hover:opacity-60',
+          !owned && cn('opacity-35 grayscale', !isReadonly && 'group-hover:opacity-60'),
         )}
       >
         <img

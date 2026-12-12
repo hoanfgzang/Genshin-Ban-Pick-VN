@@ -74,9 +74,16 @@ class UserResponse(CamelModel):
     display_name: str
     email: str | None
     role: Literal["player", "admin"]
+    avatar_url: str | None = None
+    is_inventory_public: bool = True
     is_super_admin: bool = False
     is_guest: bool = False
     created_at: datetime
+
+
+class UpdateProfileRequest(CamelModel):
+    avatar: str | None = None
+    is_inventory_public: bool | None = None
 
 
 class AuthResponse(CamelModel):

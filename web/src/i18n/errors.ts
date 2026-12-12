@@ -49,6 +49,16 @@ const CODE_FALLBACK_KEYS: Record<string, TranslationKey> = {
   INVALID_LINEUP: 'error.match.invalidLineup',
   INVALID_CHAMBER_TIMES: 'error.match.invalidChamberTimes',
   INVALID_SIDE: 'error.match.invalidSide',
+  INVALID_AVATAR_CHARACTER: 'error.profile.invalidAvatarCharacter',
+  AVATAR_TOO_LARGE: 'error.profile.avatarTooLarge',
+  INVALID_AVATAR_IMAGE: 'error.profile.invalidAvatarImage',
+  AVATAR_NOT_FOUND: 'error.user.avatarNotFound',
+  CANNOT_INVITE_SELF: 'error.invite.cannotInviteSelf',
+  MATCH_NOT_IN_LOBBY: 'error.invite.matchNotInLobby',
+  ALREADY_IN_MATCH: 'error.invite.alreadyInMatch',
+  MATCH_FULL: 'error.invite.matchFull',
+  INVITE_COOLDOWN: 'error.invite.cooldown',
+  NOTIFICATION_NOT_FOUND: 'error.invite.notFound',
 }
 
 function formatSideLabel(

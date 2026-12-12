@@ -83,4 +83,11 @@ export const httpAuthService: AuthService = {
       return null
     }
   },
+
+  async updateProfile(input) {
+    return apiRequest<User>('/api/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
 }

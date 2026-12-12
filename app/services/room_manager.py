@@ -15,6 +15,7 @@ from ..models.match import Match
 from ..models.user import User
 from ..schemas.match import MatchState, SideName
 from . import draft_engine
+from .avatar import resolve_avatar_url
 from .traveler import normalize_traveler_inventory_dict
 
 
@@ -525,6 +526,7 @@ class RoomManager:
                                     error_key="error.match.invalidSide",
                                 )
                             inv = await self._load_user_inventory(db, user.id)
+                            user_avatar_url = resolve_avatar_url(user.uid, user.avatar)
                             next_state = draft_engine.select_side(
                                 state,
                                 user_id=user.id,
@@ -532,19 +534,28 @@ class RoomManager:
                                 display_name=user.display_name,
                                 owned_characters=inv,
                                 side=side,
+                                avatar_url=user_avatar_url,
                             )
                         elif action == "refresh_inventory":
                             inv = await self._load_user_inventory(db, user.id)
+                            user_avatar_url = resolve_avatar_url(user.uid, user.avatar)
                             next_state = draft_engine.refresh_side_inventory(
                                 state,
                                 user_id=user.id,
                                 owned_characters=inv,
+                                avatar_url=user_avatar_url,
+                                sync_avatar=True,
                             )
                         elif action == "set_ready":
                             # Tải lại kho mới nhất trước khi sẵn sàng
                             inv = await self._load_user_inventory(db, user.id)
+                            user_avatar_url = resolve_avatar_url(user.uid, user.avatar)
                             synced = draft_engine.refresh_side_inventory(
-                                state, user_id=user.id, owned_characters=inv
+                                state,
+                                user_id=user.id,
+                                owned_characters=inv,
+                                avatar_url=user_avatar_url,
+                                sync_avatar=True,
                             )
                             next_state = draft_engine.set_ready(
                                 synced, user_id=user.id, ready=bool(payload.get("ready"))

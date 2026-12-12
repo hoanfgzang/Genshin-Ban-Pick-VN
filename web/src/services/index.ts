@@ -3,7 +3,9 @@ import { httpAuthService } from './http/authService'
 import { httpFeedbackService } from './http/feedbackService'
 import { httpInventoryService } from './http/inventoryService'
 import { httpMatchService } from './http/matchService'
+import { httpNotificationService } from './http/notificationService'
 import { httpRuleSetService } from './http/rulesetService'
+import { httpUserService } from './http/userService'
 import { mockAuthService } from './mock/authService'
 import { mockInventoryService } from './mock/inventoryService'
 import type {
@@ -12,7 +14,9 @@ import type {
   FeedbackService,
   InventoryService,
   MatchService,
+  NotificationService,
   RuleSetService,
+  UserService,
 } from './types'
 
 const useMock = import.meta.env.VITE_API_MODE === 'mock'
@@ -23,5 +27,7 @@ export const rulesetService: RuleSetService = httpRuleSetService
 export const matchService: MatchService = httpMatchService
 export const adminUserService: AdminUserService = httpAdminUserService
 export const feedbackService: FeedbackService = httpFeedbackService
+export const userService: UserService = httpUserService
+export const notificationService: NotificationService = httpNotificationService
 
 export * from './types'

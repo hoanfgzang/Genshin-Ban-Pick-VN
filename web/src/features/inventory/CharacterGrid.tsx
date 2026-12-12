@@ -7,8 +7,8 @@ import { CharacterCard } from './CharacterCard'
 interface CharacterGridProps {
   characters: Character[]
   inventory: Inventory
-  mode: 'edit' | 'quick'
-  onSelect: (character: Character) => void
+  mode: 'edit' | 'quick' | 'readonly'
+  onSelect?: (character: Character) => void
   onResetFilter?: () => void
 }
 
@@ -41,7 +41,7 @@ export function CharacterGrid({
           character={c}
           owned={inventory.characters[c.slug]}
           mode={mode}
-          onClick={() => onSelect(c)}
+          onClick={onSelect ? () => onSelect(c) : undefined}
         />
       ))}
     </div>

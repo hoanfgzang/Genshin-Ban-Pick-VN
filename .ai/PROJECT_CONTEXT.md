@@ -18,17 +18,18 @@ Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ng
 | Đăng ký/đăng nhập UID + mật khẩu | ✅ Xong | `app/routers/auth.py`, `web/src/features/auth/` |
 | Chế độ Khách (kho cục bộ, xem trận) | ✅ Xong | `web/src/services/mock/`, `authStore` |
 | Phân quyền Player / Admin / Super admin | ✅ Xong | `app/core/deps.py`, `routers/admin_users.py`, `pages/AdminUsersPage.tsx` |
-| Kho nhân vật cá nhân (C0–C6, Lv 90/95/100) | ✅ Xong | `routers/inventory.py`, `features/inventory/`, `pages/ProfilePage.tsx` |
+| Kho nhân vật cá nhân (C0–C6, Lv 90/95/100), chỉnh Avatar & ẩn/hiện kho | ✅ Xong | `routers/inventory.py`, `routers/auth.py`, `services/avatar.py`, `features/inventory/`, `features/profile/` |
 | Bộ luật & Cost (CRUD, CSV, custom cost & vũ khí trấn C0–C6, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
 | Phòng đấu 1v1 realtime, BO1/BO3 | ✅ Xong | `services/draft_engine.py`, `room_manager.py`, `features/match/` |
 | Timer lượt, reserve time, overtime/forfeit, undo | ✅ Xong | `draft_engine.py`, `room_manager.py` |
 | Chọn vũ khí + tinh luyện, nhập 3 ải, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `MatchScoringPhase.tsx` |
-| Nhà Lữ Hành chọn nguyên tố | ✅ Xong (commit gần nhất) | `services/traveler.py`, `TravelerElementDialog.tsx` |
+| Nhà Lữ Hành chọn nguyên tố | ✅ Xong | `services/traveler.py`, `TravelerElementDialog.tsx` |
 | Danh sách trận gần đây (20) | ✅ Xong (trong Lobby) | `GET /api/me/matches`, `LobbyPage.tsx` |
 | Góp ý & Cải tiến hệ thống (`/feedback`) | ✅ Xong | `routers/feedbacks.py`, `features/feedback/`, `pages/FeedbackPage.tsx` |
 | Đa ngôn ngữ (`vi` / `en` / `ko`) + dữ liệu tên 3 thứ tiếng + dịch lỗi/notice realtime | ✅ Xong | `web/src/i18n/`, `LanguageSwitcher.tsx`, `app/core/errors.py`, `room_manager.py` |
+| Hồ sơ công khai / tìm kiếm người chơi (`/players`, `/players/:uid`) | ✅ Xong | `routers/users.py`, `pages/PlayersPage.tsx`, `pages/PublicProfilePage.tsx` |
+| Mời người chơi vào trận & thông báo realtime (`/ws/notifications` + Chuông) | ✅ Xong | `routers/notifications.py`, `ws_notifications.py`, `services/notification_manager.py`, `features/notifications/` |
 | Tinh chỉnh UI bảng draft | 🔧 Đang làm (theo git log) | `features/match/DraftSlotsBoard.tsx`, `DualRosterGrid.tsx` |
-| Hồ sơ công khai / xem kho người khác | ❌ Chưa có | — |
 | Thống kê tỷ lệ thắng, thành tích tổng hợp | ❌ Chưa có (mới có dữ liệu thô trong `matches.state_json`) | — |
 | Trang lịch sử/replay trận | ❌ Chưa có | — |
 | Giải đấu/bracket, overlay stream | ❌ Chưa có | — |
@@ -90,4 +91,4 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 - Backend (Python) là **nguồn quyết định** kết quả trận; frontend không được là nơi tin cậy duy nhất.
 - Mọi chuỗi hiển thị cho người dùng đi qua `web/src/i18n/` với đủ 3 ngôn ngữ (`vi`, `en`, `ko`); thông báo lỗi backend trả `message` tiếng Việt fallback kèm `errorKey`/`params` (ADR-019).
 
-_Cập nhật lần cuối: 2026-12-08 (thêm hỗ trợ đa ngôn ngữ vi/en/ko — ADR-019)._
+_Cập nhật lần cuối: 2026-12-12 (thêm chỉnh Avatar, hồ sơ người chơi công khai `/players`, mời trận & thông báo realtime — ADR-020)._

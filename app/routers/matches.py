@@ -99,6 +99,32 @@ async def get_match(
     return state
 
 
+def build_match_summary(row: Match) -> MatchSummaryResponse:
+    st = MatchState.model_validate(row.state_json)
+    b_player = st.sides["blue"].player
+    r_player = st.sides["red"].player
+    b_wins = st.series_scores.get(b_player.user_id, 0) if b_player else 0
+    r_wins = st.series_scores.get(r_player.user_id, 0) if r_player else 0
+    return MatchSummaryResponse(
+        id=row.id,
+        code=row.code,
+        ruleset_name=row.ruleset_name,
+        status=st.status,
+        winner_side=st.winner_side,
+        blue_player=b_player,
+        red_player=r_player,
+        blue_final_score=st.sides["blue"].final_score,
+        red_final_score=st.sides["red"].final_score,
+        format=st.format,
+        current_game=st.current_game,
+        max_games=st.max_games,
+        blue_series_wins=b_wins,
+        red_series_wins=r_wins,
+        created_at=row.created_at,
+        finished_at=row.finished_at,
+    )
+
+
 @router.get("/me/matches", response_model=list[MatchSummaryResponse])
 async def list_my_matches(
     user: User = Depends(get_current_user),
@@ -118,31 +144,4 @@ async def list_my_matches(
     )
     res = await db.execute(stmt)
     rows = res.scalars().all()
-    summaries: list[MatchSummaryResponse] = []
-    for row in rows:
-        st = MatchState.model_validate(row.state_json)
-        b_player = st.sides["blue"].player
-        r_player = st.sides["red"].player
-        b_wins = st.series_scores.get(b_player.user_id, 0) if b_player else 0
-        r_wins = st.series_scores.get(r_player.user_id, 0) if r_player else 0
-        summaries.append(
-            MatchSummaryResponse(
-                id=row.id,
-                code=row.code,
-                ruleset_name=row.ruleset_name,
-                status=st.status,
-                winner_side=st.winner_side,
-                blue_player=b_player,
-                red_player=r_player,
-                blue_final_score=st.sides["blue"].final_score,
-                red_final_score=st.sides["red"].final_score,
-                format=st.format,
-                current_game=st.current_game,
-                max_games=st.max_games,
-                blue_series_wins=b_wins,
-                red_series_wins=r_wins,
-                created_at=row.created_at,
-                finished_at=row.finished_at,
-            )
-        )
-    return summaries
+    return [build_match_summary(row) for row in rows]

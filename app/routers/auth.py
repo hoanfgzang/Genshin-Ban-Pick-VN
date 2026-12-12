@@ -10,7 +10,14 @@ from ..core.deps import get_current_user
 from ..core.errors import bad_request, conflict, unauthorized
 from ..core.security import create_access_token, hash_password, verify_password
 from ..models.user import User
-from ..schemas.auth import AuthResponse, LoginRequest, RegisterRequest, UserResponse
+from ..schemas.auth import (
+    AuthResponse,
+    LoginRequest,
+    RegisterRequest,
+    UpdateProfileRequest,
+    UserResponse,
+)
+from ..services.avatar import resolve_avatar_url, validate_and_normalize_avatar
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -42,6 +49,8 @@ def _to_user_response(user: User) -> UserResponse:
         display_name=user.display_name,
         email=user.email,
         role="admin" if is_admin else "player",
+        avatar_url=resolve_avatar_url(user.uid, user.avatar),
+        is_inventory_public=bool(user.is_inventory_public),
         is_super_admin=is_admin and user.uid == settings.SEED_ADMIN_UID,
         is_guest=False,
         created_at=user.created_at,
@@ -126,4 +135,29 @@ async def logout(response: Response) -> dict[str, bool]:
 
 @router.get("/me", response_model=UserResponse)
 async def me(user: User = Depends(get_current_user)) -> UserResponse:
+    return _to_user_response(user)
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(
+    body: UpdateProfileRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    changed = False
+    if "avatar" in body.model_fields_set:
+        normalized_avatar = validate_and_normalize_avatar(body.avatar)
+        if user.avatar != normalized_avatar:
+            user.avatar = normalized_avatar
+            changed = True
+
+    if "is_inventory_public" in body.model_fields_set and body.is_inventory_public is not None:
+        if bool(user.is_inventory_public) != body.is_inventory_public:
+            user.is_inventory_public = body.is_inventory_public
+            changed = True
+
+    if changed:
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
     return _to_user_response(user)
