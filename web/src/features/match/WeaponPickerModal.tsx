@@ -193,7 +193,7 @@ export function WeaponPickerModal({
           <span className="font-mono text-[11px] font-bold">0 cost · 0s</span>
         </button>
 
-        <div className="grid max-h-[52dvh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:max-h-96 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid max-h-[52dvh] min-h-[180px] auto-rows-max grid-cols-1 items-start gap-2 overflow-y-auto pr-1 sm:max-h-96 sm:grid-cols-2 lg:grid-cols-3">
           {candidates.map((w) => {
             const wpName = getWeaponName(w, locale)
             const baseCost = calcWeaponCost(w.slug, costRules)
@@ -215,7 +215,7 @@ export function WeaponPickerModal({
               <div
                 key={w.slug}
                 className={cn(
-                  'flex flex-col overflow-hidden rounded-lg border transition',
+                  'flex min-h-[62px] shrink-0 flex-col rounded-lg border transition',
                   isSelectedAny
                     ? 'border-gold bg-gold/10'
                     : sigRule
@@ -230,7 +230,7 @@ export function WeaponPickerModal({
                     onClose()
                   }}
                   className={cn(
-                    'flex cursor-pointer flex-col gap-1.5 p-2 text-left transition hover:bg-panel-2',
+                    'flex min-h-[60px] w-full cursor-pointer flex-col justify-center gap-1.5 p-2 text-left transition hover:bg-panel-2',
                     isSelectedMain && 'bg-gold/15',
                   )}
                 >

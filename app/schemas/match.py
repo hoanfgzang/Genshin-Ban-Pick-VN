@@ -75,6 +75,7 @@ class UndoRequest(CamelModel):
 class SideState(CamelModel):
     player: MatchPlayerInfo | None = None
     ready: bool = False
+    online: bool = False
     owned_characters: dict[str, SideOwnedChar] = Field(default_factory=dict)
     bans: list[str | None] = Field(default_factory=list)
     picks: list[MatchPickSlot] = Field(default_factory=list)
@@ -137,6 +138,10 @@ class MatchState(CamelModel):
     current_step_index: int = 0
     hover_character_slug: str | None = None
     turn_deadline_at: str | None = None
+    paused: bool = False
+    paused_reason: Literal["player_disconnected"] | None = None
+    paused_disconnected_sides: list[SideName] = Field(default_factory=list)
+    paused_remaining_seconds: float | None = None
     undo_request: UndoRequest | None = None
     winner_side: WinnerSide | None = None
     format: MatchFormat = "bo1"

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -28,11 +28,33 @@ class RoomManager:
 
     def __init__(self) -> None:
         self._connections: dict[str, set[WebSocket]] = {}
+        self._ws_users: dict[WebSocket, str | None] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._phase_timers: dict[str, tuple[str, asyncio.Task[None]]] = {}
         self._session_factory: async_sessionmaker[AsyncSession] | None = None
         self._server_epoch: str = uuid4().hex
         self._state_versions: dict[str, int] = {}
+
+    def _connected_user_ids(self, code: str) -> set[str]:
+        conns = self._connections.get(code.upper(), set())
+        result: set[str] = set()
+        for ws in conns:
+            uid = self._ws_users.get(ws)
+            if uid:
+                result.add(uid)
+        return result
+
+    def _sync_online_flags(self, code: str, state: MatchState) -> tuple[MatchState, bool]:
+        online_ids = self._connected_user_ids(code)
+        changed = False
+        next_state = state.model_copy(deep=True)
+        for side_key in ("blue", "red"):
+            side_obj = next_state.sides[side_key]  # type: ignore[index]
+            is_online = bool(side_obj.player and side_obj.player.user_id in online_ids)
+            if side_obj.online != is_online:
+                side_obj.online = is_online
+                changed = True
+        return (next_state, changed)
 
     def bind_session_factory(self, factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = factory
@@ -41,6 +63,17 @@ class RoomManager:
 
     def get_room_meta(self, code: str) -> tuple[str, int]:
         return (self._server_epoch, self._state_versions.get(code.upper(), 0))
+
+    def _with_live_presence(self, code: str, state: MatchState) -> MatchState:
+        online_ids = self._connected_user_ids(code)
+        blue_online = bool(state.sides["blue"].player and state.sides["blue"].player.user_id in online_ids)
+        red_online = bool(state.sides["red"].player and state.sides["red"].player.user_id in online_ids)
+        if state.sides["blue"].online == blue_online and state.sides["red"].online == red_online:
+            return state
+        next_state = state.model_copy(deep=True)
+        next_state.sides["blue"].online = blue_online
+        next_state.sides["red"].online = red_online
+        return next_state
 
     def build_state_envelope(
         self,
@@ -52,9 +85,10 @@ class RoomManager:
     ) -> dict[str, Any]:
         epoch, current_version = self.get_room_meta(code)
         version = current_version if state_version is None else state_version
+        live_state = self._with_live_presence(code, state)
         payload: dict[str, Any] = {
             "type": "match:state",
-            "state": state.model_dump(by_alias=True),
+            "state": live_state.model_dump(by_alias=True),
             "serverNow": draft_engine.utc_now().isoformat(),
             "serverEpoch": epoch,
             "stateVersion": version,
@@ -99,6 +133,10 @@ class RoomManager:
         timer_key: str | None = None
         forfeit_at: datetime | None = None
 
+        if state.paused:
+            self._cancel_phase_timer(code)
+            return
+
         if state.status == "weapon_phase" and state.turn_deadline_at:
             timer_key = f"weapon:{state.turn_deadline_at}"
         elif state.status == "drafting" and state.turn_deadline_at:
@@ -118,6 +156,10 @@ class RoomManager:
         try:
             asyncio.get_running_loop()
         except RuntimeError:
+            return
+
+        if state.paused:
+            self._cancel_phase_timer(code)
             return
 
         if state.status == "weapon_phase" and state.turn_deadline_at:
@@ -307,7 +349,7 @@ class RoomManager:
                 await self._save_match_state(db, match, timed_out)
                 self._cancel_phase_timer(code)
                 return (timed_out, self.AUTO_LOCK_NOTICE)
-        elif state.status == "drafting" and draft_engine.is_draft_forfeit_expired(state):
+        elif not state.paused and state.status == "drafting" and draft_engine.is_draft_forfeit_expired(state):
             forfeit_msg = self._forfeit_notice(state)
             forfeited = draft_engine.forfeit_draft_timeout(state)
             if forfeited is not None:
@@ -321,7 +363,8 @@ class RoomManager:
         self,
         code: str,
         ws: WebSocket,
-    ) -> tuple[MatchState, int, dict[str, Any] | None] | None:
+        user_id: str | None = None,
+    ) -> tuple[MatchState, int, dict[str, Any] | None, bool] | None:
         if not self._session_factory:
             raise RuntimeError("RoomManager session factory not bound.")
         code = code.upper()
@@ -331,19 +374,151 @@ class RoomManager:
                 match = await self._load_match_model(db, code)
                 if not match:
                     return None
+                self._connections.setdefault(code, set()).add(ws)
+                self._ws_users[ws] = user_id
                 state = MatchState.model_validate(match.state_json)
                 state, catchup_notice = await self._catchup_timeout_locked(db, match, state)
-                version = self._state_versions.get(code, 0)
-                self._connections.setdefault(code, set()).add(ws)
-                return (state, version, catchup_notice)
+                online_ids = self._connected_user_ids(code)
+                blue_player = state.sides["blue"].player
+                red_player = state.sides["red"].player
+                is_player_connect = bool(
+                    user_id
+                    and (
+                        (blue_player and blue_player.user_id == user_id)
+                        or (red_player and red_player.user_id == user_id)
+                    )
+                )
 
-    def disconnect(self, code: str, ws: WebSocket) -> None:
+                pause_changed = False
+                resumed_notice: dict[str, Any] | None = None
+                if (
+                    state.status == "drafting"
+                    and state.paused
+                    and state.paused_reason == "player_disconnected"
+                    and blue_player is not None
+                    and red_player is not None
+                ):
+                    disconnected_sides: list[SideName] = [
+                        s
+                        for s, p in (("blue", blue_player), ("red", red_player))
+                        if p.user_id not in online_ids
+                    ]  # type: ignore[misc]
+                    if not disconnected_sides:
+                        now = draft_engine.utc_now()
+                        if state.paused_remaining_seconds is not None:
+                            state.turn_deadline_at = (
+                                now + timedelta(seconds=state.paused_remaining_seconds)
+                            ).isoformat()
+                        state.paused = False
+                        state.paused_reason = None
+                        state.paused_disconnected_sides = []
+                        state.paused_remaining_seconds = None
+                        pause_changed = True
+                        resumed_notice = {
+                            "tone": "info",
+                            "key": "match.notice.resumedReconnect",
+                            "message": "Người chơi đã kết nối lại — trận đấu tiếp tục.",
+                        }
+                        self._sync_phase_timer(code, state)
+                    elif state.paused_disconnected_sides != disconnected_sides:
+                        state.paused_disconnected_sides = disconnected_sides
+                        pause_changed = True
+
+                if pause_changed:
+                    version = await self._save_match_state(db, match, state)
+                else:
+                    version = self._state_versions.get(code, 0)
+                notice = resumed_notice or catchup_notice
+                should_broadcast = pause_changed or (catchup_notice is not None)
+                return (state, version, notice, should_broadcast)
+
+    def disconnect(self, code: str, ws: WebSocket) -> str | None:
         code = code.upper()
+        user_id = self._ws_users.pop(ws, None)
         conns = self._connections.get(code)
         if conns:
             conns.discard(ws)
             if not conns:
                 self._connections.pop(code, None)
+        return user_id
+
+    async def disconnect_and_notify(self, code: str, ws: WebSocket) -> None:
+        code = code.upper()
+        user_id = self.disconnect(code, ws)
+        if not self._session_factory or not user_id:
+            return
+        # If the user still has another tab/connection open in this room, nothing changed
+        if user_id in self._connected_user_ids(code):
+            return
+        lock = self._get_lock(code)
+        next_state: MatchState | None = None
+        next_version: int | None = None
+        notice: dict[str, Any] | None = None
+
+        async with lock:
+            async with self._session_factory() as db:
+                match = await self._load_match_model(db, code)
+                if not match:
+                    return
+                state = MatchState.model_validate(match.state_json)
+                blue_player = state.sides["blue"].player
+                red_player = state.sides["red"].player
+                is_player = bool(
+                    (blue_player and blue_player.user_id == user_id)
+                    or (red_player and red_player.user_id == user_id)
+                )
+                if not is_player:
+                    return
+
+                online_ids = self._connected_user_ids(code)
+                pause_changed = False
+                if (
+                    state.status == "drafting"
+                    and blue_player is not None
+                    and red_player is not None
+                ):
+                    disconnected_sides: list[SideName] = [
+                        s
+                        for s, p in (("blue", blue_player), ("red", red_player))
+                        if p.user_id not in online_ids
+                    ]  # type: ignore[misc]
+                    if disconnected_sides and not state.paused:
+                        remaining: float | None = None
+                        if state.turn_deadline_at:
+                            try:
+                                dl = datetime.fromisoformat(state.turn_deadline_at)
+                                if dl.tzinfo is None:
+                                    dl = dl.replace(tzinfo=timezone.utc)
+                                remaining = (dl - draft_engine.utc_now()).total_seconds()
+                            except ValueError:
+                                remaining = None
+                        state.paused = True
+                        state.paused_reason = "player_disconnected"
+                        state.paused_disconnected_sides = disconnected_sides
+                        state.paused_remaining_seconds = remaining
+                        state.turn_deadline_at = None
+                        self._cancel_phase_timer(code)
+                        pause_changed = True
+                        notice = {
+                            "tone": "warning",
+                            "key": "match.notice.pausedDisconnect",
+                            "message": "Tạm dừng — người chơi bị ngắt kết nối.",
+                        }
+                    elif disconnected_sides and state.paused and state.paused_disconnected_sides != disconnected_sides:
+                        state.paused_disconnected_sides = disconnected_sides
+                        pause_changed = True
+
+                if pause_changed:
+                    next_version = await self._save_match_state(db, match, state)
+                    next_state = state
+
+        if next_state is not None and self._connections.get(code):
+            await self.broadcast_state(
+                code,
+                next_state,
+                notice=notice,
+                state_version=next_version,
+            )
 
     async def broadcast_state(
         self,
@@ -419,6 +594,10 @@ class RoomManager:
         if not match:
             return None
         state = MatchState.model_validate(match.state_json)
+        if state.paused:
+            self._cancel_phase_timer(code)
+            return
+
         if state.status == "weapon_phase" and state.turn_deadline_at:
             if draft_engine.is_deadline_expired(state.turn_deadline_at) and self._session_factory:
                 updated = await self.trigger_weapon_phase_timeout(
@@ -486,7 +665,7 @@ class RoomManager:
                             state = timed_out
                             expired_state = timed_out
                             expired_notice = auto_lock_notice
-                    elif state.status == "drafting" and draft_engine.is_draft_forfeit_expired(state):
+                    elif not state.paused and state.status == "drafting" and draft_engine.is_draft_forfeit_expired(state):
                         forfeit_msg = self._forfeit_notice(state)
                         forfeited = draft_engine.forfeit_draft_timeout(state)
                         if forfeited is not None:
@@ -495,6 +674,14 @@ class RoomManager:
                             state = forfeited
                             expired_state = forfeited
                             expired_notice = forfeit_msg
+
+                    if state.status == "drafting" and state.paused and action in ("draft_pick_or_ban", "draft_hover"):
+                        raise AppError(
+                            409,
+                            "MATCH_PAUSED",
+                            "Trận đấu đang tạm dừng do người chơi bị ngắt kết nối.",
+                            error_key="error.match.paused",
+                        )
 
                     if expired_state is not None and (
                         (expired_notice == auto_lock_notice and action == "lock_weapons")

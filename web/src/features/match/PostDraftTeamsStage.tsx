@@ -104,7 +104,8 @@ export function PostDraftTeamsStage({
     return (
       <section
         className={cn(
-          'panel flex-col gap-3 border-line/75 bg-bg/65 p-2.5 sm:p-3.5',
+          'panel min-w-0 flex-col gap-2 border-line/75 bg-bg/65 sm:gap-3 sm:p-3.5',
+          mobileTeamTab === 'both' ? 'p-1.5 md:p-3.5' : 'p-2.5',
           visibleMobile ? 'flex' : 'hidden md:flex',
           isBlue ? 'border-hydro/40' : 'border-danger/40',
         )}
@@ -423,7 +424,14 @@ export function PostDraftTeamsStage({
       </div>
 
       {/* Đội hình 2 bên (Half 1 & Half 2, mỗi team 4 nhân vật) */}
-      <div className="order-3 grid grid-cols-1 gap-3 md:grid-cols-2 lg:gap-4 xl:order-1">
+      <div
+        className={cn(
+          'order-3 grid lg:gap-4 xl:order-1',
+          mobileTeamTab === 'both'
+            ? 'grid-cols-2 gap-1.5 sm:gap-3 md:grid-cols-2'
+            : 'grid-cols-1 gap-3 md:grid-cols-2',
+        )}
+      >
         {renderSideTeams('blue')}
         {renderSideTeams('red')}
       </div>

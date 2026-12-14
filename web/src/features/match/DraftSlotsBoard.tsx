@@ -100,13 +100,11 @@ export function DraftSlotsBoard({
         aria-label={t('match.board.sideStatsAria', { side: sideShort })}
         className={cn(
           !showMobileStats && 'hidden md:block',
-          'order-2 w-full rounded-lg border bg-bg/60 p-2.5 text-xs md:mt-auto md:max-xl:rounded-none md:max-xl:border-x-0 md:max-xl:border-b-0 md:max-xl:border-t md:max-xl:border-line/50 md:max-xl:bg-transparent md:max-xl:p-0 md:max-xl:pt-2 xl:mt-0 xl:flex-1 xl:min-w-[176px] xl:max-w-[224px] xl:rounded-xl xl:border xl:bg-bg/80 xl:p-3 2xl:max-w-[252px] 2xl:p-3.5 2xl:text-[13px]',
-          isBlue
-            ? 'border-hydro/35 xl:order-1 xl:border-hydro/35 xl:mr-auto'
-            : 'border-danger/35 xl:order-2 xl:border-danger/35 xl:ml-auto',
+          'order-2 w-full rounded-lg border bg-bg/60 p-2.5 text-xs md:mt-auto md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-line/50 md:bg-transparent md:p-0 md:pt-2',
+          isBlue ? 'border-hydro/35' : 'border-danger/35',
         )}
       >
-        <div className="mb-1.5 flex items-center justify-between gap-1.5 border-b border-line/60 pb-1 sm:mb-2 sm:gap-2 sm:pb-1.5 md:hidden xl:flex">
+        <div className="mb-1.5 flex items-center justify-between gap-1.5 border-b border-line/60 pb-1 sm:mb-2 sm:gap-2 sm:pb-1.5 md:hidden">
           <div className="flex min-w-0 items-center gap-1.5">
             <span
               className={cn(
@@ -125,7 +123,7 @@ export function DraftSlotsBoard({
           </span>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 xl:grid-cols-1 xl:gap-y-2">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
           <div className="min-w-0">
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-muted">Cost</dt>
@@ -658,13 +656,13 @@ export function DraftSlotsBoard({
             banSlotSizeCls,
           )}
         >
-          {/* Blue: Thông tin Cost sát viền trái + khối Pick ở ngoài + khối Ban ở gần tâm */}
-          <div className="flex min-w-0 flex-col items-stretch gap-2 md:items-end xl:flex-row xl:items-center xl:justify-end xl:gap-2.5 2xl:gap-4">
+          {/* Blue: Khối Pick ở ngoài + khối Ban ở gần tâm; Cost đặt gọn bên dưới để Ban/Pick rộng hơn */}
+          <div className="flex min-w-0 flex-col items-stretch gap-2 md:items-end">
             {renderSideStats('blue')}
 
             <div
               data-side-slots="blue"
-              className="order-1 flex w-full flex-col-reverse items-stretch gap-2 sm:gap-3 md:w-auto md:flex-row md:items-center md:justify-end md:gap-2.5 lg:gap-4 xl:order-2 xl:gap-3 2xl:gap-5"
+              className="order-1 flex w-full flex-col-reverse items-stretch gap-2 sm:gap-3 md:w-auto md:flex-row md:items-center md:justify-end md:gap-2.5 lg:gap-4 xl:gap-4 2xl:gap-5"
             >
               <div
                 className={cn(
@@ -704,11 +702,11 @@ export function DraftSlotsBoard({
             </span>
           </div>
 
-          {/* Red: Khối Ban ở gần tâm + khối Pick ở ngoài + thông tin Cost sát viền phải */}
-          <div className="flex min-w-0 flex-col items-stretch gap-2 md:items-start xl:flex-row xl:items-center xl:justify-start xl:gap-2.5 2xl:gap-4">
+          {/* Red: Khối Ban ở gần tâm + khối Pick ở ngoài; Cost đặt gọn bên dưới để Ban/Pick rộng hơn */}
+          <div className="flex min-w-0 flex-col items-stretch gap-2 md:items-start">
             <div
               data-side-slots="red"
-              className="order-1 flex w-full flex-col items-stretch gap-2 sm:gap-3 md:w-auto md:flex-row md:items-center md:justify-start md:gap-2.5 lg:gap-4 xl:order-1 xl:gap-3 2xl:gap-5"
+              className="order-1 flex w-full flex-col items-stretch gap-2 sm:gap-3 md:w-auto md:flex-row md:items-center md:justify-start md:gap-2.5 lg:gap-4 xl:gap-4 2xl:gap-5"
             >
               {board.red.banRows.length > 0 && (
                 <div

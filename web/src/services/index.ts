@@ -1,4 +1,5 @@
 import { httpAdminUserService } from './http/adminUserService'
+import { httpAnnouncementService } from './http/announcementService'
 import { httpAuthService } from './http/authService'
 import { httpFeedbackService } from './http/feedbackService'
 import { httpInventoryService } from './http/inventoryService'
@@ -10,6 +11,7 @@ import { mockAuthService } from './mock/authService'
 import { mockInventoryService } from './mock/inventoryService'
 import type {
   AdminUserService,
+  AnnouncementService,
   AuthService,
   FeedbackService,
   InventoryService,
@@ -26,6 +28,7 @@ export const inventoryService: InventoryService = useMock ? mockInventoryService
 export const rulesetService: RuleSetService = httpRuleSetService
 export const matchService: MatchService = httpMatchService
 export const adminUserService: AdminUserService = httpAdminUserService
+export const announcementService: AnnouncementService = httpAnnouncementService
 export const feedbackService: FeedbackService = httpFeedbackService
 export const userService: UserService = httpUserService
 export const notificationService: NotificationService = httpNotificationService

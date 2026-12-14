@@ -45,12 +45,14 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
     user = await _resolve_ws_user(websocket)
     await websocket.accept()
 
-    snapshot = await room_manager.connect_and_get_state(code, websocket)
+    snapshot = await room_manager.connect_and_get_state(
+        code, websocket, user_id=user.id if user else None
+    )
     if snapshot is None:
         await websocket.close(code=4404, reason="Match not found")
         return
 
-    initial_state, initial_version, catchup_notice = snapshot
+    initial_state, initial_version, catchup_notice, should_broadcast = snapshot
 
     try:
         await websocket.send_json(
@@ -61,7 +63,7 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                 state_version=initial_version,
             )
         )
-        if catchup_notice is not None:
+        if should_broadcast:
             await room_manager.broadcast_state(
                 code,
                 initial_state,
@@ -143,6 +145,6 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                     }
                 )
     except WebSocketDisconnect:
-        room_manager.disconnect(code, websocket)
+        await room_manager.disconnect_and_notify(code, websocket)
     except Exception:
-        room_manager.disconnect(code, websocket)
+        await room_manager.disconnect_and_notify(code, websocket)

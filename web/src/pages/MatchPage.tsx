@@ -220,6 +220,43 @@ export function MatchPage() {
         <>
           <MatchScoreboardHeader state={state} countdown={countdown} />
 
+          {state.paused && (
+            <div
+              role="alert"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-4 backdrop-blur-sm"
+            >
+              <div className="panel flex max-w-xl flex-col items-center gap-3 border-2 border-danger/70 bg-panel/95 px-8 py-8 text-center shadow-2xl">
+                <span className="rounded-full border border-danger/50 bg-danger/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-danger">
+                  {t('match.pause.badge')}
+                </span>
+                <h2 className="text-2xl font-black uppercase tracking-wide text-danger sm:text-4xl">
+                  {t('match.pause.title')}
+                </h2>
+                <p className="text-sm text-text sm:text-base">
+                  {t('match.pause.desc')}
+                </p>
+                {state.pausedDisconnectedSides && state.pausedDisconnectedSides.length > 0 && (
+                  <div className="mt-1 flex flex-wrap justify-center gap-2">
+                    {state.pausedDisconnectedSides.map((s) => (
+                      <span
+                        key={s}
+                        className={cn(
+                          'rounded-full border px-3 py-1 text-xs font-bold',
+                          s === 'blue'
+                            ? 'border-hydro/50 bg-hydro/15 text-hydro'
+                            : 'border-danger/50 bg-danger/15 text-danger',
+                        )}
+                      >
+                        {s === 'blue' ? 'BLUE' : 'RED'}:{' '}
+                        {state.sides[s].player?.displayName ?? '—'}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {state.status === 'between_games' && (
             <BetweenGamesPanel
               state={state}

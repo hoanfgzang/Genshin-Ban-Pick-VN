@@ -58,7 +58,7 @@ function buildBoardState(): MatchState {
 }
 
 describe('features/match/DraftSlotsBoard', () => {
-  it('đặt bảng Cost/Mốc xuống dưới các ô Pick ở màn hình hẹp và khôi phục sang hai bên ở xl', () => {
+  it('đặt bảng Cost/Mốc xuống dưới các ô Ban/Pick để khu vực Ban/Pick rộng hơn', () => {
     const { container } = render(
       <DraftSlotsBoard state={buildBoardState()} canEditWeaponsForSide={() => false} />,
     )
@@ -74,14 +74,9 @@ describe('features/match/DraftSlotsBoard', () => {
     expect(redSlots).not.toBeNull()
 
     expect(blueStats?.className).toContain('order-2')
-    expect(blueStats?.className).toContain('xl:order-1')
     expect(blueSlots?.className).toContain('order-1')
-    expect(blueSlots?.className).toContain('xl:order-2')
-
     expect(redStats?.className).toContain('order-2')
-    expect(redStats?.className).toContain('xl:order-2')
     expect(redSlots?.className).toContain('order-1')
-    expect(redSlots?.className).toContain('xl:order-1')
   })
 
   it('hiển thị level, tổng cost (NV + VK) và thời gian cộng thêm khi ô Pick có vũ khí, dùng avatar cho cả Pick và Ban', () => {

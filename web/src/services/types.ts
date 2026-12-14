@@ -118,6 +118,7 @@ export interface UndoRequest {
 export interface SideState {
   player: MatchPlayerInfo | null
   ready: boolean
+  online?: boolean
   ownedCharacters: Record<string, SideOwnedChar>
   bans: (string | null)[]
   picks: MatchPickSlot[]
@@ -180,6 +181,10 @@ export interface MatchState {
   currentStepIndex: number
   hoverCharacterSlug?: string | null
   turnDeadlineAt: string | null
+  paused?: boolean
+  pausedReason?: 'player_disconnected' | null
+  pausedDisconnectedSides?: MatchSide[]
+  pausedRemainingSeconds?: number | null
   undoRequest?: UndoRequest | null
   winnerSide: WinnerSide | null
   format?: MatchFormat
@@ -360,4 +365,38 @@ export interface NotificationService {
   respondInvite(notificationId: string, action: 'accept' | 'decline'): Promise<NotificationItem>
   markAllRead(): Promise<void>
   getWebSocketUrl(): string
+}
+
+export interface AnnouncementItem {
+  id: string
+  title: string
+  content: string
+  versionTag?: string | null
+  isPinned: boolean
+  authorUserId: string
+  authorUid: string
+  authorDisplayName: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateAnnouncementInput {
+  title: string
+  content: string
+  versionTag?: string | null
+  isPinned?: boolean
+}
+
+export interface UpdateAnnouncementInput {
+  title?: string
+  content?: string
+  versionTag?: string | null
+  isPinned?: boolean
+}
+
+export interface AnnouncementService {
+  list(): Promise<AnnouncementItem[]>
+  create(input: CreateAnnouncementInput): Promise<AnnouncementItem>
+  update(id: string, input: UpdateAnnouncementInput): Promise<AnnouncementItem>
+  remove(id: string): Promise<void>
 }

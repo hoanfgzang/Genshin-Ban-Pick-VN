@@ -14,9 +14,10 @@ from .core.config import get_settings
 from .core.database import Base, async_session_maker, engine
 from .core.errors import AppError
 from .core.security import hash_password
-from .models import Feedback, Match, Notification, RuleSet, User, UserCharacter  # noqa: F401
+from .models import Announcement, Feedback, Match, Notification, RuleSet, User, UserCharacter  # noqa: F401
 from .routers import (
     admin_users,
+    announcements,
     auth,
     catalog,
     feedbacks,
@@ -159,6 +160,7 @@ def create_app(
     application.include_router(inventory.router)
     application.include_router(rulesets.router)
     application.include_router(admin_users.router)
+    application.include_router(announcements.router)
     application.include_router(feedbacks.router)
     application.include_router(matches.router)
     application.include_router(notifications.router)

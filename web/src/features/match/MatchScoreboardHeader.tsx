@@ -234,10 +234,33 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
     state.sides.red.costPenaltySeconds + redRefSec + redTotalOvertime,
   )
 
+  const renderPresenceBadge = (side: MatchSide) => {
+    const sideState = state.sides[side]
+    if (!sideState.player) return null
+    const online = sideState.online !== false
+    return (
+      <span
+        className={cn(
+          'inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold',
+          online
+            ? 'border-success/40 bg-success/10 text-success'
+            : 'border-danger/60 bg-danger/15 text-danger animate-pulse',
+        )}
+      >
+        <span className={cn('size-1.5 rounded-full', online ? 'bg-success' : 'bg-danger')} />
+        {online ? t('match.presence.online') : t('match.presence.offline')}
+      </span>
+    )
+  }
+
   return (
     <section
       aria-label={t('match.scoreboard.aria')}
-      className="panel px-3 py-2.5 sm:px-4 lg:px-5 lg:py-3"
+      className={cn(
+        'panel px-3 py-2.5 sm:px-4 lg:px-5 lg:py-3',
+        state.status === 'drafting' &&
+          'sticky top-0 z-30 border-gold/30 bg-panel/95 shadow-lg backdrop-blur-md',
+      )}
     >
       {/* Mobile (< md): clean 2-row 1v1 scoreboard, no duplicate micro-labels */}
       <div className="md:hidden">
@@ -245,10 +268,18 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           {/* Blue player & single cost summary */}
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full bg-hydro" aria-hidden="true" />
+              {state.sides.blue.player && (
+                <UserAvatar
+                  avatarUrl={state.sides.blue.player.avatarUrl}
+                  displayName={state.sides.blue.player.displayName}
+                  size="xs"
+                  className="shrink-0 ring-1 ring-hydro/50"
+                />
+              )}
               <h2 className="truncate text-sm font-bold text-text">
                 {state.sides.blue.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
+              {renderPresenceBadge('blue')}
               {isBo3 && (
                 <div className="flex shrink-0 items-center gap-0.5">
                   {Array.from({ length: winsToWin }, (_, idx) => (
@@ -291,10 +322,18 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                   ))}
                 </div>
               )}
+              {renderPresenceBadge('red')}
               <h2 className="truncate text-sm font-bold text-text">
                 {state.sides.red.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
-              <span className="size-2 shrink-0 rounded-full bg-danger" aria-hidden="true" />
+              {state.sides.red.player && (
+                <UserAvatar
+                  avatarUrl={state.sides.red.player.avatarUrl}
+                  displayName={state.sides.red.player.displayName}
+                  size="xs"
+                  className="shrink-0 ring-1 ring-danger/50"
+                />
+              )}
             </div>
             <div className="mt-0.5 text-xs text-muted">
               {formatCost(state.sides.red.totalCost)} cost ·{' '}
@@ -413,6 +452,15 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
               <span className="rounded bg-hydro/15 px-1.5 py-0.5 text-[11px] font-bold uppercase text-hydro">
                 Blue
               </span>
+              {renderPresenceBadge('blue')}
+              {state.sides.blue.player && (
+                <UserAvatar
+                  avatarUrl={state.sides.blue.player.avatarUrl}
+                  displayName={state.sides.blue.player.displayName}
+                  size="xs"
+                  className="shrink-0 ring-1 ring-hydro/50"
+                />
+              )}
               <h2 className="truncate text-sm font-extrabold uppercase tracking-wide text-text lg:text-base">
                 {state.sides.blue.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
@@ -540,6 +588,15 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
               <h2 className="truncate text-sm font-extrabold uppercase tracking-wide text-text lg:text-base">
                 {state.sides.red.player?.displayName ?? t('match.scoreboard.empty')}
               </h2>
+              {state.sides.red.player && (
+                <UserAvatar
+                  avatarUrl={state.sides.red.player.avatarUrl}
+                  displayName={state.sides.red.player.displayName}
+                  size="xs"
+                  className="shrink-0 ring-1 ring-danger/50"
+                />
+              )}
+              {renderPresenceBadge('red')}
               <span className="rounded bg-danger/15 px-1.5 py-0.5 text-[11px] font-bold uppercase text-danger">
                 Red
               </span>
@@ -607,6 +664,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
           <div>{renderStatusIcon('blue', blueReadyDone, blueActive)}</div>
           <div className="min-w-0 text-right">
             <div className="flex items-center justify-end gap-2">
+              {renderPresenceBadge('blue')}
               {isBo3 && (
                 <div
                   className="flex items-center gap-1"
@@ -790,6 +848,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
         <div className="flex items-center justify-start gap-3">
           <div className="min-w-0 text-left">
             <div className="flex items-center gap-2">
+              {renderPresenceBadge('red')}
               {state.sides.red.player ? (
                 <Link
                   to={`/players/${state.sides.red.player.uid}`}
