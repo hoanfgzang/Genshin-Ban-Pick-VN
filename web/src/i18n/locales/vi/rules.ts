@@ -119,6 +119,8 @@ export const viRules = {
   'rules.editor.weaponSecondsLabel': 'Thời gian trống điền Vũ khí (giây)',
   'rules.editor.weaponSecondsHint': 'Khoảng trống sau khi Ban/Pick đủ',
   'rules.editor.allowDuplicatePick': 'Cho phép 2 bên Pick trùng NV',
+  'rules.editor.enableSignora': 'Signora (-3 Cost, 1 lần/trận/bên)',
+  'rules.editor.enableSupachai': 'Supachai (BO3 chọn lại 1 NV bị Ban/Pick trước, 1 lần)',
   'rules.editor.isActive': 'Hiển thị để tạo trận',
   'rules.editor.isDefault': 'Đặt làm bộ luật mặc định',
   'rules.editor.useReserveTime': 'Sử dụng Thời gian gốc (Reserve Time)',

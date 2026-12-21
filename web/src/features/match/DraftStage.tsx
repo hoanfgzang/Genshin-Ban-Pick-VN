@@ -22,7 +22,7 @@ interface Props {
   countdown?: number | null
   selectedSlug: string | null
   onSelectSlug: (slug: string | null) => void
-  onDraftAction: (characterSlug: string | null) => void
+  onDraftAction: (characterSlug: string | null, useSupachai?: boolean) => void
   onSelectPickSlot: (side: MatchSide, pick: MatchPickSlot) => void
   onUndoStep: () => void
   onRequestUndo: () => void
@@ -42,6 +42,7 @@ export function DraftStage({
 }: Props) {
   const { t, locale } = useT()
   const [showQuickWeapons, setShowQuickWeapons] = useState(false)
+  const [supachaiMode, setSupachaiMode] = useState(false)
   const [travelerDialog, setTravelerDialog] = useState<{
     side: MatchSide
     autoSubmit: boolean
@@ -49,6 +50,17 @@ export function DraftStage({
 
   const currentStep = state.ruleset.draftSteps[state.currentStepIndex] ?? null
   const isMyTurn = Boolean(currentStep && mySide === currentStep.side)
+  const mySideState = mySide ? state.sides[mySide] : null
+  const myPlayerId = mySideState?.player?.userId
+  const canUseSupachai = Boolean(
+    isMyTurn &&
+      currentStep?.action === 'pick' &&
+      state.format === 'bo3' &&
+      state.ruleset.enableSupachai &&
+      !mySideState?.supachaiUsedThisGame &&
+      (!myPlayerId || !(state.supachaiUsedUserIds ?? []).includes(myPlayerId)),
+  )
+  const activeSupachai = canUseSupachai && supachaiMode
   const activeOwnedForSelected = currentStep
     ? currentStep.action === 'ban'
       ? state.sides[currentStep.side === 'blue' ? 'red' : 'blue'].ownedCharacters
@@ -65,8 +77,10 @@ export function DraftStage({
 
   const submitSlug = (slug: string | null) => {
     if (!isMyTurn) return
+    const withSupachai = activeSupachai
     setTravelerDialog(null)
-    onDraftAction(slug)
+    setSupachaiMode(false)
+    onDraftAction(slug, withSupachai)
   }
 
   const ownedInActiveSide =
@@ -162,6 +176,18 @@ export function DraftStage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canUseSupachai && (
+            <Button
+              size="sm"
+              variant={activeSupachai ? 'primary' : 'secondary'}
+              onClick={() => {
+                setSupachaiMode((v) => !v)
+                onSelectSlug(null)
+              }}
+            >
+              {t('match.roster.supachaiToggle')}
+            </Button>
+          )}
           {weaponEditableSides.length > 0 && (
             <Button
               size="sm"
@@ -268,11 +294,21 @@ export function DraftStage({
         </div>
       )}
 
+      {activeSupachai && (
+        <div
+          role="status"
+          className="rounded-lg border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold-strong"
+        >
+          {t('match.roster.supachaiActive')}
+        </div>
+      )}
+
       {/* 2 kho nhân vật đặt song song kèm tìm kiếm, filter hệ và sort */}
       <DualRosterGrid
         state={state}
         mode="interactive"
         selectedSlug={selectedSlug}
+        useSupachai={activeSupachai}
         onSelectCharacter={(slug) => {
           if (!isMyTurn) return
           onSelectSlug(selectedSlug === slug ? null : slug)
@@ -317,6 +353,7 @@ export function DraftStage({
             allPickedSet={allPickedSet}
             lockedByPriorGame={lockedByPriorGame}
             allowDuplicatePick={state.ruleset.allowDuplicatePick}
+            useSupachai={activeSupachai}
             sideHasPickedTraveler={sideHasPickedTraveler}
             currentSelectedSlug={selectedSlug}
             autoSubmit={travelerDialog.autoSubmit}

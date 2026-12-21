@@ -796,7 +796,16 @@ class RoomManager:
                                 state,
                                 user_id=user.id,
                                 character_slug=payload.get("characterSlug"),
+                                use_supachai=bool(payload.get("useSupachai", False)),
                             )
+                            if bool(payload.get("useSupachai", False)):
+                                actor_side = draft_engine._find_user_side(state, user.id)
+                                notice = {
+                                    "tone": "info",
+                                    "key": "match.notice.supachaiUsed",
+                                    "params": self._side_params(next_state, actor_side),
+                                    "message": f"{self._side_label(next_state, actor_side)} đã kích hoạt Supachai để chọn lại 1 nhân vật đặc biệt.",
+                                }
                         elif action == "undo_draft_step":
                             next_state = draft_engine.undo_draft_step(
                                 state,
@@ -927,6 +936,80 @@ class RoomManager:
                             )
                         elif action == "lock_weapons":
                             next_state = draft_engine.lock_weapons(state, user_id=user.id)
+                        elif action == "use_signora":
+                            next_state = draft_engine.use_signora(state, user_id=user.id)
+                            actor_side = draft_engine._find_user_side(state, user.id)
+                            notice = {
+                                "tone": "info",
+                                "key": "match.notice.signoraUsed",
+                                "params": self._side_params(next_state, actor_side),
+                                "message": f"{self._side_label(next_state, actor_side)} đã kích hoạt Signora (-3 Cost).",
+                            }
+                        elif action == "request_weapon_unlock":
+                            next_state = draft_engine.request_weapon_unlock(state, user_id=user.id)
+                            req_side = (
+                                next_state.weapon_unlock_request.requester_side
+                                if next_state.weapon_unlock_request
+                                else None
+                            )
+                            notice = {
+                                "tone": "info",
+                                "key": "match.notice.weaponUnlockRequested",
+                                "params": self._side_params(next_state, req_side),
+                                "message": f"{self._side_label(next_state, req_side)} xin mở khóa để đổi lại vũ khí.",
+                            }
+                        elif action == "respond_weapon_unlock":
+                            accept = bool(payload.get("accept"))
+                            next_state = draft_engine.respond_weapon_unlock(
+                                state,
+                                user_id=user.id,
+                                user_role=user.role,
+                                accept=accept,
+                            )
+                            notice = {
+                                "tone": "success" if accept else "info",
+                                "key": (
+                                    "match.notice.weaponUnlockAccepted"
+                                    if accept
+                                    else "match.notice.weaponUnlockRejected"
+                                ),
+                                "message": (
+                                    "Yêu cầu đổi lại vũ khí đã được chấp nhận."
+                                    if accept
+                                    else "Yêu cầu đổi lại vũ khí đã bị từ chối."
+                                ),
+                            }
+                        elif action == "cancel_weapon_unlock_request":
+                            next_state = draft_engine.cancel_weapon_unlock_request(
+                                state,
+                                user_id=user.id,
+                                user_role=user.role,
+                            )
+                            notice = {
+                                "tone": "info",
+                                "key": "match.notice.weaponUnlockCancelled",
+                                "message": "Yêu cầu đổi lại vũ khí đã được hủy.",
+                            }
+                        elif action == "update_chamber_draft":
+                            chambers = payload.get("chambers")
+                            if not isinstance(chambers, list):
+                                raise AppError(
+                                    400,
+                                    "INVALID_CHAMBER_TIMES",
+                                    "Dữ liệu thời gian 3 ải không hợp lệ.",
+                                    error_key="error.match.invalidChamberTimes",
+                                )
+                            raw_side = payload.get("side")
+                            target_side: SideName | None = (
+                                raw_side if raw_side in ("blue", "red") else None
+                            )
+                            next_state = draft_engine.update_chamber_draft(
+                                state,
+                                user_id=user.id,
+                                user_role=user.role,
+                                target_side=target_side,
+                                chambers=chambers,
+                            )
                         elif action == "submit_scores":
                             chambers = payload.get("chambers")
                             if not isinstance(chambers, list):

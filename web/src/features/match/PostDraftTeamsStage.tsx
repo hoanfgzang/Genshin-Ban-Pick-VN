@@ -26,6 +26,8 @@ interface Props {
   onReorderLineup: (side: MatchSide, order: number[]) => void
   onSelectWeaponSlot: (side: MatchSide, pick: MatchPickSlot) => void
   onLockWeapons: () => void
+  onRequestWeaponUnlock?: () => void
+  onUseSignora?: () => void
   onUndoStep: () => void
   onRequestUndo: () => void
 }
@@ -39,6 +41,8 @@ export function PostDraftTeamsStage({
   onReorderLineup,
   onSelectWeaponSlot,
   onLockWeapons,
+  onRequestWeaponUnlock,
+  onUseSignora,
   onUndoStep,
   onRequestUndo,
 }: Props) {
@@ -292,6 +296,19 @@ export function PostDraftTeamsStage({
   const totalPicks = mySideState?.picks.length ?? 0
   const filledWeapons = mySideState?.picks.filter((p) => Boolean(p.weaponSlug)).length ?? 0
   const canLock = Boolean(mySideState && !mySideState.weaponsLocked)
+  const myUserId = mySideState?.player?.userId
+  const signoraUsedByMe = Boolean(
+    mySideState?.signoraUsedThisGame ||
+      (myUserId && (state.signoraUsedUserIds ?? []).includes(myUserId)),
+  )
+  const canActivateSignora = Boolean(
+    state.status === 'weapon_phase' &&
+      state.ruleset.enableSignora &&
+      mySideState &&
+      !mySideState.weaponsLocked &&
+      !signoraUsedByMe &&
+      onUseSignora,
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -362,11 +379,35 @@ export function PostDraftTeamsStage({
                 : t('match.draft.requestUndo')}
             </Button>
           )}
+          {state.status === 'weapon_phase' && canActivateSignora && (
+            <Button size="sm" variant="secondary" onClick={onUseSignora}>
+              {t('match.teams.signoraBtn')}
+            </Button>
+          )}
+          {state.ruleset.enableSignora && mySideState?.signoraUsedThisGame && (
+            <span className="rounded-lg border border-gold/50 bg-gold/15 px-2.5 py-1 text-xs font-bold text-gold-strong">
+              {t('match.teams.signoraActiveBadge')}
+            </span>
+          )}
           {state.status === 'weapon_phase' && mySideState && (
             mySideState.weaponsLocked ? (
-              <span className="rounded-lg border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-bold text-success">
-                {t('match.teams.weaponsLockedWaiting')}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-lg border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-bold text-success">
+                  {t('match.teams.weaponsLockedWaiting')}
+                </span>
+                {onRequestWeaponUnlock && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={Boolean(state.weaponUnlockRequest)}
+                    onClick={onRequestWeaponUnlock}
+                  >
+                    {state.weaponUnlockRequest?.requesterSide === mySide
+                      ? t('match.teams.waitingWeaponUnlock')
+                      : t('match.teams.requestWeaponUnlock')}
+                  </Button>
+                )}
+              </div>
             ) : (
               <Button size="sm" variant="primary" disabled={!canLock} onClick={onLockWeapons}>
                 {t('match.teams.lockAndScore')}

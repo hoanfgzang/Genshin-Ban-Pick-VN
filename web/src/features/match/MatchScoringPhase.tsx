@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { buttonClass } from '@/components/ui/buttonStyles'
@@ -14,7 +14,7 @@ import type { MatchSide } from '@/domain/ruleset'
 import { getWeapon } from '@/domain/weapons'
 import { getCharacterName, getWeaponName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
-import type { ChamberTimeInput, MatchState } from '@/services'
+import type { ChamberDraftInput, ChamberTimeInput, MatchState } from '@/services'
 import { computeCostBreakdown } from './lineup'
 import {
   countFourStarPicks,
@@ -28,6 +28,8 @@ interface Props {
   mySide: MatchSide | null
   isAdmin?: boolean
   onSubmitScores: (side: MatchSide, chambers: ChamberTimeInput[]) => void
+  onUpdateChamberDraft?: (side: MatchSide, chambers: ChamberDraftInput[]) => void
+  onRequestWeaponUnlock?: () => void
 }
 
 const DEFAULT_CHAMBERS: ChamberTimeInput[] = [
@@ -36,23 +38,65 @@ const DEFAULT_CHAMBERS: ChamberTimeInput[] = [
   { minutes: 8, seconds: 0 },
 ]
 
+function toDraftStrings(
+  draft: ChamberDraftInput[] | null | undefined,
+  submitted: ChamberTimeInput[] | null | undefined,
+): ChamberDraftInput[] {
+  if (draft && draft.length === 3) {
+    return draft.map((c) => ({ minutes: c.minutes ?? '', seconds: c.seconds ?? '' }))
+  }
+  const src = submitted && submitted.length === 3 ? submitted : DEFAULT_CHAMBERS
+  return src.map((c) => ({ minutes: String(c.minutes), seconds: String(c.seconds) }))
+}
+
+function parseChamberDraft(entry: ChamberDraftInput): ChamberTimeInput | null {
+  const mStr = entry.minutes.trim()
+  const sStr = entry.seconds.trim()
+  if (!/^\d+$/.test(mStr) || !/^\d+$/.test(sStr)) return null
+  const minutes = Number(mStr)
+  const seconds = Number(sStr)
+  if (!Number.isInteger(minutes) || !Number.isInteger(seconds)) return null
+  if (minutes < 0 || minutes > 10 || seconds < 0 || seconds > 59) return null
+  if (minutes * 60 + seconds > 600) return null
+  return { minutes, seconds }
+}
+
 interface SideScoreFormProps {
   side: MatchSide
   state: MatchState
   isMySide: boolean
   onSubmitScores: (side: MatchSide, chambers: ChamberTimeInput[]) => void
+  onUpdateChamberDraft?: (side: MatchSide, chambers: ChamberDraftInput[]) => void
 }
 
-function SideScoreForm({ side, state, isMySide, onSubmitScores }: SideScoreFormProps) {
+function SideScoreForm({
+  side,
+  state,
+  isMySide,
+  onSubmitScores,
+  onUpdateChamberDraft,
+}: SideScoreFormProps) {
   const { t, locale } = useT()
   const sideState = state.sides[side]
   const isBlue = side === 'blue'
-  const [chambers, setChambers] = useState<ChamberTimeInput[]>(
-    () => sideState.chambers ?? DEFAULT_CHAMBERS,
+  const [rawChambers, setRawChambers] = useState<ChamberDraftInput[]>(() =>
+    toDraftStrings(sideState.draftChambers, sideState.chambers),
   )
+  const lastSentJsonRef = useRef<string | null>(null)
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  const diffs = chambers.map((c) => calcChamberDiff(c.minutes, c.seconds))
-  const allValid = diffs.every((d) => d !== null)
+  const remoteDraftJson = JSON.stringify(sideState.draftChambers ?? null)
+  useEffect(() => {
+    if (!sideState.draftChambers || sideState.draftChambers.length !== 3) return
+    if (remoteDraftJson === lastSentJsonRef.current) return
+    setRawChambers(toDraftStrings(sideState.draftChambers, sideState.chambers))
+  }, [remoteDraftJson, sideState.draftChambers, sideState.chambers])
+
+  useEffect(() => () => clearTimeout(draftTimerRef.current), [])
+
+  const parsedChambers = rawChambers.map(parseChamberDraft)
+  const diffs = parsedChambers.map((p) => (p ? calcChamberDiff(p.minutes, p.seconds) : null))
+  const allValid = parsedChambers.every((p, idx) => p !== null && diffs[idx] !== null)
   const totalChamberDiff = diffs.reduce<number>((sum, d) => sum + (d ?? 0), 0)
   const breakdown = computeCostBreakdown(sideState.picks)
   const milestone = formatLocalizedMilestoneSummary(
@@ -67,17 +111,15 @@ function SideScoreForm({ side, state, isMySide, onSubmitScores }: SideScoreFormP
   const projectedTotal = round2(totalAddedSeconds + totalChamberDiff)
 
   const handleTimeChange = (idx: number, field: 'minutes' | 'seconds', raw: string) => {
-    const val = Math.max(0, Number(raw) || 0)
-    setChambers((prev) =>
-      prev.map((item, i) => {
-        if (i !== idx) return item
-        if (field === 'minutes') {
-          const m = Math.min(10, val)
-          return { minutes: m, seconds: m === 10 ? 0 : item.seconds }
-        }
-        return { minutes: item.minutes, seconds: item.minutes === 10 ? 0 : Math.min(59, val) }
-      }),
-    )
+    const next = rawChambers.map((item, i) => (i === idx ? { ...item, [field]: raw } : item))
+    setRawChambers(next)
+    if (onUpdateChamberDraft) {
+      clearTimeout(draftTimerRef.current)
+      draftTimerRef.current = setTimeout(() => {
+        lastSentJsonRef.current = JSON.stringify(next)
+        onUpdateChamberDraft(side, next)
+      }, 120)
+    }
   }
 
   const handleSubmit = () => {
@@ -85,7 +127,8 @@ function SideScoreForm({ side, state, isMySide, onSubmitScores }: SideScoreFormP
       toast.error(t('match.scoring.invalidTimeError'))
       return
     }
-    onSubmitScores(side, chambers)
+    const valid = parsedChambers.filter((p): p is ChamberTimeInput => p !== null)
+    onSubmitScores(side, valid)
   }
 
   const sideShort = isBlue ? t('match.board.blueShort') : t('match.board.redShort')
@@ -135,12 +178,16 @@ function SideScoreForm({ side, state, isMySide, onSubmitScores }: SideScoreFormP
         </p>
 
         <div className="mt-3 flex flex-col gap-2">
-          {chambers.map((ch, idx) => {
+          {rawChambers.map((ch, idx) => {
             const diff = diffs[idx]
+            const invalid = diff === null
             return (
               <div
                 key={idx}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg/50 px-2.5 py-2 sm:px-3"
+                className={cn(
+                  'flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-bg/50 px-2.5 py-2 sm:px-3',
+                  invalid ? 'border-danger/70' : 'border-line',
+                )}
               >
                 <span className="min-w-12 text-xs font-bold text-text sm:min-w-16">
                   {t('match.scoring.chamberLabel', { n: idx + 1 })}
@@ -149,36 +196,40 @@ function SideScoreForm({ side, state, isMySide, onSubmitScores }: SideScoreFormP
                   <label className="flex items-center gap-1 text-[11px] text-muted">
                     <span>{t('match.scoring.minutes')}</span>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       aria-label={t('match.scoring.minutesAria', { n: idx + 1 })}
-                      min={0}
-                      max={10}
                       value={ch.minutes}
                       onChange={(e) => handleTimeChange(idx, 'minutes', e.target.value)}
-                      className="h-10 w-14 rounded-lg border border-line bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-8 xl:px-2"
+                      className={cn(
+                        'h-10 w-14 rounded-lg border bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-8 xl:px-2',
+                        invalid ? 'border-danger' : 'border-line',
+                      )}
                     />
                   </label>
                   <span className="font-mono text-sm font-bold text-muted">:</span>
                   <label className="flex items-center gap-1 text-[11px] text-muted">
                     <span>{t('match.scoring.seconds')}</span>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       aria-label={t('match.scoring.secondsAria', { n: idx + 1 })}
-                      min={0}
-                      max={59}
                       value={ch.seconds}
                       onChange={(e) => handleTimeChange(idx, 'seconds', e.target.value)}
-                      className="h-10 w-14 rounded-lg border border-line bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-8 xl:px-2"
+                      className={cn(
+                        'h-10 w-14 rounded-lg border bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-8 xl:px-2',
+                        invalid ? 'border-danger' : 'border-line',
+                      )}
                     />
                   </label>
                 </div>
                 <span
                   className={cn(
                     'min-w-12 text-right font-mono text-xs font-bold sm:min-w-16',
-                    diff !== null ? 'text-gold-strong' : 'text-danger',
+                    invalid ? 'text-[11px] text-danger' : 'text-gold-strong',
                   )}
                 >
-                  {diff !== null ? `+${diff}s` : t('match.scoring.invalidBadge')}
+                  {invalid ? t('match.scoring.formatError') : `+${diff}s`}
                 </span>
               </div>
             )
@@ -279,9 +330,24 @@ function SideScoreForm({ side, state, isMySide, onSubmitScores }: SideScoreFormP
   )
 }
 
-export function MatchScoringPhase({ state, mySide, isAdmin = false, onSubmitScores }: Props) {
+export function MatchScoringPhase({
+  state,
+  mySide,
+  isAdmin = false,
+  onSubmitScores,
+  onUpdateChamberDraft,
+  onRequestWeaponUnlock,
+}: Props) {
   const { t, locale } = useT()
   const canSubmitScores = state.status === 'scoring' && (isAdmin || mySide !== null)
+  const canRequestUnlockInScoring = Boolean(
+    state.status === 'scoring' &&
+      mySide &&
+      state.sides[mySide].weaponsLocked &&
+      !state.sides.blue.scoreSubmitted &&
+      !state.sides.red.scoreSubmitted &&
+      onRequestWeaponUnlock,
+  )
 
   const lastGame = state.gameHistory?.[state.gameHistory.length - 1] ?? null
   const isBo3 = state.format === 'bo3'
@@ -331,6 +397,20 @@ export function MatchScoringPhase({ state, mySide, isAdmin = false, onSubmitScor
               )}
             </div>
             <div className="text-base font-bold text-text">{s.player?.displayName ?? '—'}</div>
+            {(s.signoraUsedThisGame || s.supachaiUsedThisGame) && (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {s.signoraUsedThisGame && (
+                  <span className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold text-gold-strong">
+                    {t('match.teams.signoraActiveBadge')}
+                  </span>
+                )}
+                {s.supachaiUsedThisGame && (
+                  <span className="rounded bg-hydro/15 px-1.5 py-0.5 text-[10px] font-bold text-hydro">
+                    {t('match.roster.supachaiBadge')}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="text-left sm:text-right">
@@ -575,8 +655,20 @@ export function MatchScoringPhase({ state, mySide, isAdmin = false, onSubmitScor
 
       {canSubmitScores && (
         <div className="flex flex-col gap-3">
-          <div className="rounded-xl border border-line/70 bg-bg/60 px-3.5 py-2 text-xs text-muted">
-            {t('match.scoring.canSubmitHint')}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/70 bg-bg/60 px-3.5 py-2 text-xs text-muted">
+            <span>{t('match.scoring.canSubmitHint')}</span>
+            {canRequestUnlockInScoring && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={Boolean(state.weaponUnlockRequest)}
+                onClick={onRequestWeaponUnlock}
+              >
+                {state.weaponUnlockRequest?.requesterSide === mySide
+                  ? t('match.teams.waitingWeaponUnlock')
+                  : t('match.teams.requestWeaponUnlock')}
+              </Button>
+            )}
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             {(['blue', 'red'] as const).map((side) => (
@@ -586,6 +678,7 @@ export function MatchScoringPhase({ state, mySide, isAdmin = false, onSubmitScor
                 state={state}
                 isMySide={mySide === side}
                 onSubmitScores={onSubmitScores}
+                onUpdateChamberDraft={onUpdateChamberDraft}
               />
             ))}
           </div>

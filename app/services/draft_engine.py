@@ -8,6 +8,7 @@ from typing import Any
 from ..core.errors import AppError, bad_request, forbidden
 from ..data_loader import get_character, get_character_map, get_weapon
 from ..schemas.match import (
+    ChamberDraftInput,
     ChamberTimeInput,
     CompletedGameRecord,
     CompletedGameSideSummary,
@@ -20,6 +21,7 @@ from ..schemas.match import (
     SideOwnedChar,
     SideState,
     UndoRequest,
+    WeaponUnlockRequest,
     WinReason,
     WinnerSide,
 )
@@ -194,6 +196,9 @@ def _ensure_lineup(side_state: SideState) -> list[int]:
     return side_state.lineup
 
 
+SIGNORA_COST_DISCOUNT = 3.0
+
+
 def _recalculate_side_costs(side: SideState, ruleset: RuleSetConfig) -> None:
     total = 0.0
     total_ref_sec = 0.0
@@ -201,6 +206,8 @@ def _recalculate_side_costs(side: SideState, ruleset: RuleSetConfig) -> None:
         slot.total_slot_cost = round(slot.character_cost + slot.weapon_cost, 2)
         total += slot.total_slot_cost
         total_ref_sec += slot.weapon_refinement_seconds
+    if side.signora_used_this_game:
+        total = max(0.0, total - SIGNORA_COST_DISCOUNT)
     side.total_cost = round(total, 2)
     side.cost_penalty_seconds = calc_cost_penalty_seconds(side.total_cost, ruleset.cost_rules)
     side.weapon_refinement_seconds = round(total_ref_sec, 2)
@@ -289,6 +296,8 @@ def _build_side_summary(side_name: SideName, side_state: SideState) -> Completed
         chamber_total_seconds=side_state.chamber_total_seconds,
         final_score=side_state.final_score,
         four_star_count=_count_four_star_picks(side_state),
+        signora_used=side_state.signora_used_this_game,
+        supachai_character_slug=side_state.supachai_character_slug,
     )
 
 
@@ -797,6 +806,7 @@ def apply_draft_action(
     *,
     user_id: str,
     character_slug: str | None,
+    use_supachai: bool = False,
     now: datetime | None = None,
 ) -> MatchState:
     if state.status != "drafting":
@@ -865,7 +875,25 @@ def apply_draft_action(
                 "Nhân vật không tồn tại.",
                 error_key="error.match.unknownCharacter",
             )
-        if character_slug in banned:
+        acting_user_id = side_state.player.user_id if side_state.player else user_id
+        if use_supachai:
+            if next_state.format != "bo3" or not next_state.ruleset.enable_supachai:
+                raise bad_request(
+                    "SUPACHAI_NOT_ENABLED",
+                    "Tính năng Supachai chỉ khả dụng trong trận BO3 có bật Supachai.",
+                    error_key="error.match.supachaiNotEnabled",
+                )
+            if (
+                side_state.supachai_used_this_game
+                or acting_user_id in next_state.supachai_used_user_ids
+            ):
+                raise bad_request(
+                    "SUPACHAI_ALREADY_USED",
+                    "Bạn đã sử dụng tính năng Supachai rồi (chỉ được dùng 1 lần duy nhất).",
+                    error_key="error.match.supachaiAlreadyUsed",
+                )
+
+        if not use_supachai and character_slug in banned:
             raise bad_request(
                 "CHARACTER_BANNED",
                 "Nhân vật này đã bị Ban.",
@@ -884,15 +912,14 @@ def apply_draft_action(
                 "Bạn đã Pick nhân vật này rồi.",
                 error_key="error.match.alreadyPickedSelf",
             )
-        if not next_state.ruleset.allow_duplicate_pick and character_slug in all_picked:
+        if not use_supachai and not next_state.ruleset.allow_duplicate_pick and character_slug in all_picked:
             raise bad_request(
                 "ALREADY_PICKED",
                 "Nhân vật này đã được đối phương Pick.",
                 error_key="error.match.alreadyPickedOpponent",
             )
 
-        acting_user_id = side_state.player.user_id if side_state.player else user_id
-        if character_slug in _previously_picked_slugs_for_user(next_state, acting_user_id):
+        if not use_supachai and character_slug in _previously_picked_slugs_for_user(next_state, acting_user_id):
             raise bad_request(
                 "PREVIOUSLY_PICKED",
                 "Bạn đã Pick nhân vật này ở ván trước và không thể chọn lại trong chế độ BO3.",
@@ -910,6 +937,12 @@ def apply_draft_action(
                 "Bạn không sở hữu nhân vật này trong kho tài khoản.",
                 error_key="error.match.notOwned",
             )
+
+        if use_supachai:
+            side_state.supachai_used_this_game = True
+            side_state.supachai_character_slug = character_slug
+            if acting_user_id not in next_state.supachai_used_user_ids:
+                next_state.supachai_used_user_ids.append(acting_user_id)
 
         char_cost = calc_character_cost(
             character_slug,
@@ -981,7 +1014,19 @@ def _revert_last_completed_step(state: MatchState) -> None:
             side_state.bans.pop()
     else:
         if side_state.picks:
-            side_state.picks.pop()
+            removed = side_state.picks.pop()
+            if (
+                side_state.supachai_used_this_game
+                and side_state.supachai_character_slug == removed.character_slug
+            ):
+                side_state.supachai_used_this_game = False
+                side_state.supachai_character_slug = None
+                if side_state.player:
+                    state.supachai_used_user_ids = [
+                        uid
+                        for uid in state.supachai_used_user_ids
+                        if uid != side_state.player.user_id
+                    ]
             side_state.lineup = [i for i in side_state.lineup if 0 <= i < len(side_state.picks)]
             _ensure_lineup(side_state)
             _recalculate_side_costs(side_state, state.ruleset)
@@ -1624,6 +1669,231 @@ def lock_weapons(
         next_state.status = "scoring"
         next_state.turn_deadline_at = None
         next_state.undo_request = None
+        next_state.weapon_unlock_request = None
+    return next_state
+
+
+def use_signora(
+    state: MatchState,
+    *,
+    user_id: str,
+) -> MatchState:
+    if not state.ruleset.enable_signora:
+        raise bad_request(
+            "SIGNORA_NOT_ENABLED",
+            "Bộ luật trận đấu này chưa bật tính năng Signora.",
+            error_key="error.match.signoraNotEnabled",
+        )
+    if state.status not in ("drafting", "weapon_phase"):
+        raise bad_request(
+            "INVALID_PHASE",
+            "Chỉ có thể kích hoạt Signora trước khi khóa vũ khí.",
+            error_key="error.match.signoraPhaseOnly",
+        )
+
+    side = _find_user_side(state, user_id)
+    if not side:
+        raise forbidden(
+            "Bạn không phải người chơi trong trận này.",
+            error_key="error.match.notPlayerInMatch",
+        )
+
+    side_state = state.sides[side]
+    if side_state.weapons_locked:
+        raise bad_request(
+            "WEAPONS_LOCKED",
+            "Bạn đã khóa vũ khí, không thể kích hoạt Signora.",
+            error_key="error.match.weaponsLocked",
+        )
+    acting_user_id = side_state.player.user_id if side_state.player else user_id
+    if side_state.signora_used_this_game or acting_user_id in state.signora_used_user_ids:
+        raise bad_request(
+            "SIGNORA_ALREADY_USED",
+            "Bạn đã sử dụng Signora rồi (mỗi bên chỉ được dùng 1 lần duy nhất).",
+            error_key="error.match.signoraAlreadyUsed",
+        )
+
+    next_state = state.model_copy(deep=True)
+    next_side = next_state.sides[side]
+    next_side.signora_used_this_game = True
+    if acting_user_id not in next_state.signora_used_user_ids:
+        next_state.signora_used_user_ids.append(acting_user_id)
+    _recalculate_side_costs(next_side, next_state.ruleset)
+    return next_state
+
+
+def request_weapon_unlock(
+    state: MatchState,
+    *,
+    user_id: str,
+) -> MatchState:
+    if state.status not in ("weapon_phase", "scoring"):
+        raise bad_request(
+            "INVALID_PHASE",
+            "Chỉ có thể xin đổi lại vũ khí ở pha chọn vũ khí hoặc trước khi nộp điểm.",
+            error_key="error.match.weaponUnlockPhaseOnly",
+        )
+    side = _find_user_side(state, user_id)
+    if not side:
+        raise forbidden(
+            "Bạn không phải người chơi trong trận này.",
+            error_key="error.match.notPlayerInMatch",
+        )
+    if not state.sides[side].weapons_locked:
+        raise bad_request(
+            "WEAPONS_NOT_LOCKED",
+            "Vũ khí của bạn chưa khóa, có thể chỉnh trực tiếp.",
+            error_key="error.match.weaponsNotLocked",
+        )
+    if state.status == "scoring" and (
+        state.sides["blue"].score_submitted or state.sides["red"].score_submitted
+    ):
+        raise bad_request(
+            "SCORES_ALREADY_SUBMITTED",
+            "Đã có bên xác nhận điểm, không thể quay lại đổi vũ khí.",
+            error_key="error.match.scoresAlreadySubmitted",
+        )
+    if state.weapon_unlock_request is not None:
+        raise bad_request(
+            "WEAPON_UNLOCK_REQUEST_PENDING",
+            "Đang có yêu cầu xin đổi lại vũ khí chờ phản hồi.",
+            error_key="error.match.weaponUnlockPending",
+        )
+
+    next_state = state.model_copy(deep=True)
+    next_state.weapon_unlock_request = WeaponUnlockRequest(
+        requester_side=side,
+        created_at=iso_utc(utc_now()) or "",
+    )
+    return next_state
+
+
+def respond_weapon_unlock(
+    state: MatchState,
+    *,
+    user_id: str,
+    user_role: str = "player",
+    accept: bool,
+) -> MatchState:
+    req = state.weapon_unlock_request
+    if req is None:
+        raise bad_request(
+            "NO_WEAPON_UNLOCK_REQUEST",
+            "Không có yêu cầu xin đổi lại vũ khí nào.",
+            error_key="error.match.noWeaponUnlockRequest",
+        )
+    is_admin = user_role == "admin"
+    actor_side = _find_user_side(state, user_id)
+    if not is_admin and (actor_side is None or actor_side == req.requester_side):
+        raise forbidden(
+            "Chỉ đối thủ hoặc Admin mới có thể phản hồi yêu cầu đổi lại vũ khí.",
+            error_key="error.match.weaponUnlockRespondForbidden",
+        )
+
+    next_state = state.model_copy(deep=True)
+    next_state.weapon_unlock_request = None
+    if accept:
+        next_state.sides[req.requester_side].weapons_locked = False
+        if next_state.status == "scoring":
+            next_state.status = "weapon_phase"
+            for s_key in ("blue", "red"):
+                s = next_state.sides[s_key]  # type: ignore[index]
+                s.draft_chambers = None
+                s.chambers = None
+                s.chamber_diffs = None
+                s.chamber_total_seconds = None
+                s.final_score = None
+                s.score_submitted = False
+            max_cost = max(next_state.sides["blue"].total_cost, next_state.sides["red"].total_cost)
+            bonus = max_cost * next_state.ruleset.cost_rules.draft_bonus_seconds_per_cost
+            next_state.turn_deadline_at = _compute_deadline(
+                next_state.ruleset.weapon_phase_seconds, bonus
+            )
+    return next_state
+
+
+def cancel_weapon_unlock_request(
+    state: MatchState,
+    *,
+    user_id: str,
+    user_role: str = "player",
+) -> MatchState:
+    req = state.weapon_unlock_request
+    if req is None:
+        raise bad_request(
+            "NO_WEAPON_UNLOCK_REQUEST",
+            "Không có yêu cầu xin đổi lại vũ khí nào.",
+            error_key="error.match.noWeaponUnlockRequest",
+        )
+    is_admin = user_role == "admin"
+    actor_side = _find_user_side(state, user_id)
+    if not is_admin and actor_side != req.requester_side:
+        raise forbidden(
+            "Chỉ người gửi yêu cầu hoặc Admin mới có thể hủy.",
+            error_key="error.match.weaponUnlockCancelForbidden",
+        )
+    next_state = state.model_copy(deep=True)
+    next_state.weapon_unlock_request = None
+    return next_state
+
+
+def update_chamber_draft(
+    state: MatchState,
+    *,
+    user_id: str,
+    user_role: str = "player",
+    target_side: SideName | None = None,
+    chambers: list[dict[str, Any]],
+) -> MatchState:
+    if state.status != "scoring":
+        raise bad_request(
+            "INVALID_PHASE",
+            "Trận đấu chưa chuyển sang giai đoạn nhập thời gian 3 ải.",
+            error_key="error.match.scoringPhaseOnly",
+        )
+    is_admin = user_role == "admin"
+    actor_side = _find_user_side(state, user_id)
+    if not is_admin and not actor_side:
+        raise forbidden(
+            "Chỉ người chơi trong trận hoặc Admin mới có thể nhập thời gian.",
+            error_key="error.match.submitScoresForbidden",
+        )
+    if target_side is not None:
+        if target_side not in ("blue", "red"):
+            raise bad_request(
+                "INVALID_SIDE",
+                "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                error_key="error.match.invalidSide",
+            )
+        if not is_admin and actor_side != target_side:
+            raise forbidden(
+                "Bạn không thể sửa thời gian của đối thủ.",
+                error_key="error.match.submitScoresForbidden",
+            )
+        side: SideName = target_side
+    elif actor_side is not None:
+        side = actor_side
+    else:
+        raise bad_request(
+            "INVALID_SIDE",
+            "Cần chỉ định bên Xanh (blue) hoặc Đỏ (red).",
+            error_key="error.match.sideRequiredForScores",
+        )
+    if len(chambers) != 3:
+        raise bad_request(
+            "INVALID_CHAMBER_TIMES",
+            "Phải gửi đủ dữ liệu 3 ải.",
+            error_key="error.match.invalidChamberTimes",
+        )
+
+    next_state = state.model_copy(deep=True)
+    next_state.sides[side].draft_chambers = [
+        ChamberDraftInput(
+            minutes=str(c.get("minutes", ""))[:8],
+            seconds=str(c.get("seconds", ""))[:8],
+        )
+        for c in chambers
+    ]
     return next_state
 
 
@@ -1682,6 +1952,10 @@ def submit_chamber_times(
     next_state = state.model_copy(deep=True)
     side_state = next_state.sides[side]
     side_state.chambers = validated_inputs
+    side_state.draft_chambers = [
+        ChamberDraftInput(minutes=str(c.minutes), seconds=str(c.seconds))
+        for c in validated_inputs
+    ]
     side_state.chamber_diffs = diffs
     side_state.chamber_total_seconds = chamber_total
     side_state.final_score = _compute_final_score(side_state)

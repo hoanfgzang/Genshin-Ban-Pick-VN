@@ -25,6 +25,7 @@ interface Props {
   allPickedSet: ReadonlySet<string>
   lockedByPriorGame: ReadonlyMap<string, number>
   allowDuplicatePick: boolean
+  useSupachai?: boolean
   sideHasPickedTraveler: boolean
   currentSelectedSlug: string | null
   autoSubmit: boolean
@@ -44,6 +45,7 @@ export function TravelerElementDialog({
   allPickedSet,
   lockedByPriorGame,
   allowDuplicatePick,
+  useSupachai = false,
   sideHasPickedTraveler,
   currentSelectedSlug,
   autoSubmit,
@@ -102,9 +104,10 @@ export function TravelerElementDialog({
           const selectable = isBan
             ? !isBanned && !isPicked
             : !sideHasPickedTraveler &&
-              !isBanned &&
-              lockedInGame === null &&
-              (allowDuplicatePick || !isPicked)
+              (useSupachai ||
+                (!isBanned &&
+                  lockedInGame === null &&
+                  (allowDuplicatePick || !isPicked)))
 
           const customCosts = getCharacterCustomCosts(elSlug, costRules)
           const costPreview =

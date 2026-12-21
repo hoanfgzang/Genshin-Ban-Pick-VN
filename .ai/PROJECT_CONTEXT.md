@@ -22,7 +22,8 @@ Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ng
 | Bộ luật & Cost (CRUD, CSV, custom cost & vũ khí trấn C0–C6, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
 | Phòng đấu 1v1 realtime, BO1/BO3 | ✅ Xong | `services/draft_engine.py`, `room_manager.py`, `features/match/` |
 | Timer lượt, reserve time, overtime/forfeit, undo | ✅ Xong | `draft_engine.py`, `room_manager.py` |
-| Chọn vũ khí + tinh luyện, nhập 3 ải, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `MatchScoringPhase.tsx` |
+| Chọn vũ khí + tinh luyện, xin mở khóa vũ khí, nhập 3 ải realtime, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `PostDraftTeamsStage.tsx`, `MatchScoringPhase.tsx` |
+| Luật đặc biệt Signora (-3 Cost) & Supachai (BO3 chọn lại 1 NV) | ✅ Xong | `schemas/ruleset.py`, `draft_engine.py`, `RuleSetEditor.tsx`, `DraftStage.tsx` |
 | Nhà Lữ Hành chọn nguyên tố | ✅ Xong | `services/traveler.py`, `TravelerElementDialog.tsx` |
 | Danh sách trận gần đây (20) | ✅ Xong (trong Lobby) | `GET /api/me/matches`, `LobbyPage.tsx` |
 | Góp ý & Cải tiến hệ thống (`/feedback`) | ✅ Xong | `routers/feedbacks.py`, `features/feedback/`, `pages/FeedbackPage.tsx` |

@@ -74,6 +74,16 @@ export interface ChamberTimeInput {
   seconds: number
 }
 
+export interface ChamberDraftInput {
+  minutes: string
+  seconds: string
+}
+
+export interface WeaponUnlockRequest {
+  requesterSide: MatchSide
+  createdAt: string
+}
+
 export interface MatchPlayerInfo {
   userId: string
   uid: string
@@ -129,6 +139,10 @@ export interface SideState {
   reserveRemainingSeconds?: number
   overtimePenaltySeconds: number
   weaponsLocked: boolean
+  signoraUsedThisGame?: boolean
+  supachaiUsedThisGame?: boolean
+  supachaiCharacterSlug?: string | null
+  draftChambers?: ChamberDraftInput[] | null
   chambers: ChamberTimeInput[] | null
   chamberDiffs: number[] | null
   chamberTotalSeconds: number | null
@@ -149,6 +163,8 @@ export interface CompletedGameSideSummary {
   chamberTotalSeconds: number | null
   finalScore: number | null
   fourStarCount: number
+  signoraUsed?: boolean
+  supachaiCharacterSlug?: string | null
 }
 
 export interface CompletedGameRecord {
@@ -186,6 +202,9 @@ export interface MatchState {
   pausedDisconnectedSides?: MatchSide[]
   pausedRemainingSeconds?: number | null
   undoRequest?: UndoRequest | null
+  weaponUnlockRequest?: WeaponUnlockRequest | null
+  signoraUsedUserIds?: string[]
+  supachaiUsedUserIds?: string[]
   winnerSide: WinnerSide | null
   format?: MatchFormat
   maxGames?: number

@@ -377,6 +377,24 @@ export function RuleSetEditor({
               <label className="flex cursor-pointer items-center gap-2 select-none">
                 <input
                   type="checkbox"
+                  checked={Boolean(config.enableSignora)}
+                  onChange={(e) => setConfig({ ...config, enableSignora: e.target.checked })}
+                  className="size-4 accent-[var(--color-gold)]"
+                />
+                <span>{t('rules.editor.enableSignora')}</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(config.enableSupachai)}
+                  onChange={(e) => setConfig({ ...config, enableSupachai: e.target.checked })}
+                  className="size-4 accent-[var(--color-gold)]"
+                />
+                <span>{t('rules.editor.enableSupachai')}</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 select-none">
+                <input
+                  type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="size-4 accent-[var(--color-gold)]"

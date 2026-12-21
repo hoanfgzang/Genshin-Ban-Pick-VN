@@ -9,6 +9,7 @@ import { SUPPORTED_LOCALES, type Locale } from './types'
 
 export function normalizeSearchText(s: string): string {
   return s
+    .normalize('NFC')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')

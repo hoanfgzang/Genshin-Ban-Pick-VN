@@ -86,7 +86,7 @@ sequenceDiagram
 
 ### Danh mục action WS
 
-`select_side`, `refresh_inventory`, `set_ready`, `choose_next_side`, `draft_hover`, `draft_pick_or_ban`, `undo_draft_step`, `request_undo`, `respond_undo`, `cancel_undo_request`, `set_weapon`, `set_character_custom_cost`, `reorder_lineup`, `lock_weapons`, `submit_scores`, `ping`. Thêm/đổi action = đổi giao thức (Tier 2) → cập nhật cả `room_manager`, `useMatchSocket`/UI, test WS, và mục này.
+`select_side`, `refresh_inventory`, `set_ready`, `choose_next_side`, `draft_hover`, `draft_pick_or_ban` (hỗ trợ `useSupachai`), `undo_draft_step`, `request_undo`, `respond_undo`, `cancel_undo_request`, `set_weapon`, `set_character_custom_cost`, `reorder_lineup`, `lock_weapons`, `use_signora`, `request_weapon_unlock`, `respond_weapon_unlock`, `cancel_weapon_unlock_request`, `update_chamber_draft`, `submit_scores`, `ping`. Thêm/đổi action = đổi giao thức (Tier 2) → cập nhật cả `room_manager`, `useMatchSocket`/UI, test WS, và mục này.
 
 ## 3. Frontend (`web/src/`)
 

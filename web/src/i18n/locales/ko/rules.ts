@@ -123,6 +123,8 @@ export const koRules: Record<RulesTranslationKey, string> = {
   'rules.editor.weaponSecondsLabel': '무기 선택 단계 시간 (초)',
   'rules.editor.weaponSecondsHint': '밴픽 완료 후 무기 장착 시간',
   'rules.editor.allowDuplicatePick': '양 진영 중복 픽 허용',
+  'rules.editor.enableSignora': '시뇨라 (-3 코스트, 경기당 진영별 1회)',
+  'rules.editor.enableSupachai': '수파차이 (BO3 밴/이전 픽 캐릭터 1명 재선택, 1회)',
   'rules.editor.isActive': '매치 생성 시 표시',
   'rules.editor.isDefault': '기본 룰셋으로 지정',
   'rules.editor.useReserveTime': '예비 시간(Reserve Time) 사용',

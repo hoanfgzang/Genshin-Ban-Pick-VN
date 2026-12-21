@@ -319,6 +319,8 @@ def default_draft_steps() -> list[DraftStep]:
 class RuleSetConfig(CamelModel):
     draft_steps: list[DraftStep] = Field(default_factory=default_draft_steps)
     allow_duplicate_pick: bool = False
+    enable_signora: bool = False
+    enable_supachai: bool = False
     tie_break_rule: TieBreakRule = "none"
     per_turn_seconds: int = Field(default=45, ge=0, le=600)
     ban_seconds: int = Field(default=45, ge=0, le=600)

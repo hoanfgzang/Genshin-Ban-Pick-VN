@@ -123,6 +123,8 @@ export const enRules: Record<RulesTranslationKey, string> = {
   'rules.editor.weaponSecondsLabel': 'Weapon selection phase (seconds)',
   'rules.editor.weaponSecondsHint': 'Buffer time after Ban/Pick completes',
   'rules.editor.allowDuplicatePick': 'Allow mirror Picks across both sides',
+  'rules.editor.enableSignora': 'Signora (-3 Cost, once per match per side)',
+  'rules.editor.enableSupachai': 'Supachai (BO3 re-pick 1 banned/prior character, once)',
   'rules.editor.isActive': 'Active for creating matches',
   'rules.editor.isDefault': 'Set as default ruleset',
   'rules.editor.useReserveTime': 'Enable Reserve Time',

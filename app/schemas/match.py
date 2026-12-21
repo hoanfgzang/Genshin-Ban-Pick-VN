@@ -31,6 +31,16 @@ class ChamberTimeInput(CamelModel):
         return self
 
 
+class ChamberDraftInput(CamelModel):
+    minutes: str = ""
+    seconds: str = ""
+
+
+class WeaponUnlockRequest(CamelModel):
+    requester_side: SideName
+    created_at: str
+
+
 class MatchPlayerInfo(CamelModel):
     user_id: str
     uid: str
@@ -86,6 +96,10 @@ class SideState(CamelModel):
     reserve_remaining_seconds: float = 0.0
     overtime_penalty_seconds: float = 0.0
     weapons_locked: bool = False
+    signora_used_this_game: bool = False
+    supachai_used_this_game: bool = False
+    supachai_character_slug: str | None = None
+    draft_chambers: list[ChamberDraftInput] | None = None
     chambers: list[ChamberTimeInput] | None = None
     chamber_diffs: list[int] | None = None
     chamber_total_seconds: int | None = None
@@ -106,6 +120,8 @@ class CompletedGameSideSummary(CamelModel):
     chamber_total_seconds: int | None = None
     final_score: float | None = None
     four_star_count: int = 0
+    signora_used: bool = False
+    supachai_character_slug: str | None = None
 
 
 class CompletedGameRecord(CamelModel):
@@ -143,6 +159,9 @@ class MatchState(CamelModel):
     paused_disconnected_sides: list[SideName] = Field(default_factory=list)
     paused_remaining_seconds: float | None = None
     undo_request: UndoRequest | None = None
+    weapon_unlock_request: WeaponUnlockRequest | None = None
+    signora_used_user_ids: list[str] = Field(default_factory=list)
+    supachai_used_user_ids: list[str] = Field(default_factory=list)
     winner_side: WinnerSide | None = None
     format: MatchFormat = "bo1"
     max_games: int = 1

@@ -39,6 +39,7 @@ interface Props {
   state: MatchState
   mode: 'interactive' | 'readonly'
   selectedSlug?: string | null
+  useSupachai?: boolean
   onSelectCharacter?: (slug: string) => void
   onDoubleClickCharacter?: (slug: string) => void
   onRequestTravelerElement?: (side: MatchSide, autoSubmit: boolean) => void
@@ -52,6 +53,7 @@ interface SideRosterPanelProps {
   bannedSet: Set<string>
   allPickedSet: Set<string>
   selectedSlug: string | null
+  useSupachai: boolean
   visibleMobile: boolean
   mobileBothMode: boolean
   onSelectCharacter?: (slug: string) => void
@@ -69,6 +71,7 @@ function SideRosterPanel({
   bannedSet,
   allPickedSet,
   selectedSlug,
+  useSupachai,
   visibleMobile,
   mobileBothMode,
   onSelectCharacter,
@@ -446,13 +449,19 @@ function SideRosterPanel({
                   (elSlug) => !bannedSet.has(elSlug) && !allPickedSet.has(elSlug),
                 )
               : false
+            const allowSupachaiPick =
+              useSupachai &&
+              mode === 'interactive' &&
+              currentStep?.action === 'pick' &&
+              currentStep.side === side
             const hasAvailablePickElement = isGenericTravelerCard
               ? !sideHasPickedTraveler &&
                 TRAVELER_ELEMENT_SLUGS.some(
                   (elSlug) =>
-                    !bannedSet.has(elSlug) &&
-                    !lockedByPriorGame.has(elSlug) &&
-                    (state.ruleset.allowDuplicatePick || !allPickedSet.has(elSlug)),
+                    allowSupachaiPick ||
+                    (!bannedSet.has(elSlug) &&
+                      !lockedByPriorGame.has(elSlug) &&
+                      (state.ruleset.allowDuplicatePick || !allPickedSet.has(elSlug))),
                 )
               : false
 
@@ -478,10 +487,11 @@ function SideRosterPanel({
                 selectable = isGenericTravelerCard
                   ? Boolean(owned) && hasAvailablePickElement
                   : Boolean(owned) &&
-                    !isBanned &&
                     !isOwnPicked &&
-                    !isPreviouslyPicked &&
-                    (state.ruleset.allowDuplicatePick || !isPicked)
+                    (allowSupachaiPick ||
+                      (!isBanned &&
+                        !isPreviouslyPicked &&
+                        (state.ruleset.allowDuplicatePick || !isPicked)))
               }
             }
 
@@ -492,11 +502,12 @@ function SideRosterPanel({
                   currentStep?.action === 'pick' &&
                   currentStep.side === side &&
                   !selectable)
-              : isBanned ||
-                isPicked ||
-                !owned ||
+              : !owned ||
                 (isOwnPicked && currentStep?.action === 'pick' && currentStep.side === side) ||
-                (isPreviouslyPicked && currentStep?.action !== 'ban') ||
+                (!allowSupachaiPick &&
+                  (isBanned ||
+                    isPicked ||
+                    (isPreviouslyPicked && currentStep?.action !== 'ban'))) ||
                 (mode === 'interactive' &&
                   currentStep?.action === 'pick' &&
                   currentStep.side === side &&
@@ -679,6 +690,7 @@ export function DualRosterGrid({
   state,
   mode,
   selectedSlug = null,
+  useSupachai = false,
   onSelectCharacter,
   onDoubleClickCharacter,
   onRequestTravelerElement,
@@ -789,6 +801,7 @@ export function DualRosterGrid({
             bannedSet={bannedSet}
             allPickedSet={allPickedSet}
             selectedSlug={selectedSlug}
+            useSupachai={useSupachai}
             visibleMobile={mobileTab === 'both' || mobileTab === side}
             mobileBothMode={mobileTab === 'both'}
             onSelectCharacter={onSelectCharacter}

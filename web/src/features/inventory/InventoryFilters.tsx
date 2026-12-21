@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { ElementIcon } from '@/components/ui/ElementIcon'
@@ -26,7 +26,30 @@ function toggle<T>(list: T[], v: T): T[] {
 export function InventoryFilters({ filter, onChange }: Props) {
   const { locale, t } = useT()
   const [open, setOpen] = useState(false)
+  const [searchText, setSearchText] = useState(filter.q)
+  const isComposingRef = useRef(false)
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => {
+    if (!isComposingRef.current) {
+      setSearchText(filter.q)
+    }
+  }, [filter.q])
+
+  useEffect(() => () => clearTimeout(debounceTimerRef.current), [])
+
   const set = (patch: Partial<InventoryFilter>) => onChange({ ...filter, ...patch })
+
+  const commitQuery = (nextQ: string, immediate = false) => {
+    clearTimeout(debounceTimerRef.current)
+    if (immediate) {
+      onChange({ ...filter, q: nextQ })
+      return
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      onChange({ ...filter, q: nextQ })
+    }, 150)
+  }
   const activeCount =
     filter.elements.length +
     filter.weapons.length +
@@ -66,8 +89,24 @@ export function InventoryFilters({ filter, onChange }: Props) {
           </svg>
           <input
             type="search"
-            value={filter.q}
-            onChange={(e) => set({ q: e.target.value })}
+            value={searchText}
+            onCompositionStart={() => {
+              isComposingRef.current = true
+              clearTimeout(debounceTimerRef.current)
+            }}
+            onCompositionEnd={(e) => {
+              isComposingRef.current = false
+              const val = e.currentTarget.value
+              setSearchText(val)
+              commitQuery(val, true)
+            }}
+            onChange={(e) => {
+              const val = e.target.value
+              setSearchText(val)
+              if (!isComposingRef.current) {
+                commitQuery(val)
+              }
+            }}
             placeholder={t('inventory.searchPlaceholder')}
             aria-label={t('inventory.searchAria')}
             className="h-10 w-full rounded-lg border border-line bg-bg/60 pr-3 pl-9 text-sm focus:border-gold focus:ring-2 focus:ring-gold/25 focus:outline-none"

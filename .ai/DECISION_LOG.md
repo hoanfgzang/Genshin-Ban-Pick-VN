@@ -144,6 +144,17 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Tương thích ngược với `gbp.db` cũ; file `web/src/data/characters.json` tĩnh vẫn là nguồn ưu tiên khi đã chạy dataminer và commit; vẫn giữ giả định 1 worker (ADR-005).
 - **Bằng chứng / liên kết:** `app/models/catalog_sync.py`, `app/services/character_sync.py`, `app/routers/admin_catalog_sync.py`, `app/data_loader.py`, `web/src/domain/characters.ts`, `web/src/features/notifications/NewCharactersPromptDialog.tsx`
 
+### ADR-022: Đồng bộ nháp thời gian 3 ải realtime, Xin đổi lại vũ khí, Signora (-3 Cost) & Supachai (BO3)
+- 2026-12-21 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2)
+- **Bối cảnh:** Người chơi cần (1) thấy trực tiếp thời gian 3 ải bên kia đang gõ và thấy chữ đỏ báo sai format thay vì tự sửa số, (2) sửa lỗi IME tiếng Việt khi tìm kiếm nhân vật, (3) xin mở khóa để đổi lại vũ khí sau khi đã khóa, và (4) có thêm 2 tùy chọn luật thi đấu đặc biệt: **Signora** (`-3` Cost, 1 lần/trận/bên) và **Supachai** (BO3 chọn lại 1 nhân vật bất kỳ kể cả bị Ban/Pick trước, 1 lần duy nhất/bên).
+- **Quyết định:** Giữ tương thích ngược 100% với `state_json` và `config_json` cũ thông qua giá trị mặc định:
+  - `RuleSetConfig` thêm `enableSignora: bool = False`, `enableSupachai: bool = False`.
+  - `SideState` thêm `draftChambers`, `signoraUsedThisGame`, `supachaiUsedThisGame`, `supachaiCharacterSlug`; `MatchState` thêm `weaponUnlockRequest`, `signoraUsedUserIds`, `supachaiUsedUserIds`.
+  - Mở rộng WS `/ws/matches/{code}` thêm `update_chamber_draft`, `request_weapon_unlock`, `respond_weapon_unlock`, `cancel_weapon_unlock_request`, `use_signora`, và cờ `useSupachai` trên `draft_pick_or_ban`.
+  - `InventoryFilters.tsx` tách state gõ khỏi URL `useSearchParams` khi đang IME composition (`onCompositionStart`/`onCompositionEnd` + debounce 150ms) và `normalizeSearchText` chuẩn hóa `NFC` trước `NFD`.
+- **Hệ quả / đánh đổi:** Bộ luật cũ không bị ảnh hưởng; cả 2 tính năng Signora/Supachai đều do backend kiểm soát giới hạn 1 lần/trận/bên và tính điểm authoritatively.
+- **Bằng chứng / liên kết:** `app/schemas/ruleset.py`, `app/schemas/match.py`, `app/services/draft_engine.py`, `app/services/room_manager.py`, `web/src/features/match/MatchScoringPhase.tsx`, `web/src/features/match/PostDraftTeamsStage.tsx`, `web/src/features/match/DraftStage.tsx`, `web/src/features/inventory/InventoryFilters.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |

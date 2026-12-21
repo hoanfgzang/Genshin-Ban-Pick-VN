@@ -16,7 +16,7 @@ import { MatchScoringPhase } from '@/features/match/MatchScoringPhase'
 import { PostDraftTeamsStage } from '@/features/match/PostDraftTeamsStage'
 import { PreviousGamesPicksPanel } from '@/features/match/PreviousGamesPicksPanel'
 import { getPriorGames } from '@/features/match/series'
-import { UndoRequestBanner } from '@/features/match/UndoRequestBanner'
+import { UndoRequestBanner, WeaponUnlockBanner } from '@/features/match/UndoRequestBanner'
 import { useCountdownSeconds, useMatchSocket } from '@/features/match/useMatchSocket'
 import { WeaponPickerModal } from '@/features/match/WeaponPickerModal'
 import { InvitePlayerDialog } from '@/features/notifications/InvitePlayerDialog'
@@ -141,9 +141,9 @@ export function MatchPage() {
     sendAction({ action: 'draft_hover', characterSlug: slug })
   }
 
-  const handleDraftAction = (slug: string | null) => {
+  const handleDraftAction = (slug: string | null, useSupachai = false) => {
     setDraftHover(null)
-    sendAction({ action: 'draft_pick_or_ban', characterSlug: slug })
+    sendAction({ action: 'draft_pick_or_ban', characterSlug: slug, useSupachai })
   }
 
   return (
@@ -286,6 +286,16 @@ export function MatchPage() {
             />
           )}
 
+          {(state.status === 'weapon_phase' || state.status === 'scoring') && (
+            <WeaponUnlockBanner
+              state={state}
+              mySide={mySide}
+              isAdmin={isAdmin}
+              onRespond={(accept) => sendAction({ action: 'respond_weapon_unlock', accept })}
+              onCancel={() => sendAction({ action: 'cancel_weapon_unlock_request' })}
+            />
+          )}
+
           {state.status === 'drafting' ? (
             <DraftStage
               key={`draft-g${currentGame}`}
@@ -316,6 +326,8 @@ export function MatchPage() {
               }
               onSelectWeaponSlot={(side, pick) => setWeaponTarget({ side, slot: pick.slot })}
               onLockWeapons={() => sendAction({ action: 'lock_weapons' })}
+              onRequestWeaponUnlock={() => sendAction({ action: 'request_weapon_unlock' })}
+              onUseSignora={() => sendAction({ action: 'use_signora' })}
               onUndoStep={() => sendAction({ action: 'undo_draft_step' })}
               onRequestUndo={() => sendAction({ action: 'request_undo' })}
             />
@@ -328,6 +340,10 @@ export function MatchPage() {
                   mySide={mySide}
                   isAdmin={isAdmin}
                   onSubmitScores={(side, chambers) => sendAction({ action: 'submit_scores', side, chambers })}
+                  onUpdateChamberDraft={(side, chambers) =>
+                    sendAction({ action: 'update_chamber_draft', side, chambers })
+                  }
+                  onRequestWeaponUnlock={() => sendAction({ action: 'request_weapon_unlock' })}
                 />
               </div>
               <div className="order-2 xl:order-1">
@@ -343,6 +359,8 @@ export function MatchPage() {
                   }
                   onSelectWeaponSlot={(side, pick) => setWeaponTarget({ side, slot: pick.slot })}
                   onLockWeapons={() => sendAction({ action: 'lock_weapons' })}
+                  onRequestWeaponUnlock={() => sendAction({ action: 'request_weapon_unlock' })}
+                  onUseSignora={() => sendAction({ action: 'use_signora' })}
                   onUndoStep={() => sendAction({ action: 'undo_draft_step' })}
                   onRequestUndo={() => sendAction({ action: 'request_undo' })}
                 />

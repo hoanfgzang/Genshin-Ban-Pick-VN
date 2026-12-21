@@ -149,6 +149,8 @@ export interface CostRules {
 export interface RuleSetConfig {
   draftSteps: DraftStep[]
   allowDuplicatePick: boolean
+  enableSignora?: boolean
+  enableSupachai?: boolean
   tieBreakRule?: TieBreakRule
   perTurnSeconds: number
   banSeconds?: number
@@ -219,6 +221,8 @@ export function createDefaultRuleSetConfig(): RuleSetConfig {
   return {
     draftSteps: createDefaultDraftSteps(),
     allowDuplicatePick: false,
+    enableSignora: false,
+    enableSupachai: false,
     tieBreakRule: 'none',
     perTurnSeconds: 45,
     banSeconds: 30,

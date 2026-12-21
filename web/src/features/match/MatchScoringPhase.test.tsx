@@ -172,26 +172,60 @@ describe('features/match/MatchScoringPhase', () => {
     expect(screen.queryByRole('region', { name: 'Nhập kết quả 3 phòng đội Đỏ' })).not.toBeInTheDocument()
   })
 
-  it('tính điểm mỗi phòng theo mốc 10:00 và tự khóa giây về 0 khi nhập 10 phút', () => {
+  it('không tự sửa giá trị nhập mà báo lỗi chữ đỏ nhỏ bên cạnh khi sai format và hỗ trợ đồng bộ nháp realtime', () => {
     const state = buildScoringState()
     const onSubmitScores = vi.fn()
-    render(
+    const onUpdateChamberDraft = vi.fn()
+    const { rerender } = render(
       <MemoryRouter>
-        <MatchScoringPhase state={state} mySide="blue" isAdmin={false} onSubmitScores={onSubmitScores} />
+        <MatchScoringPhase
+          state={state}
+          mySide="blue"
+          isAdmin={false}
+          onSubmitScores={onSubmitScores}
+          onUpdateChamberDraft={onUpdateChamberDraft}
+        />
       </MemoryRouter>,
     )
 
     const blueForm = screen.getByRole('region', { name: 'Nhập kết quả 3 phòng đội Xanh' })
     expect(within(blueForm).getByText('+360s (3 phòng)')).toBeInTheDocument()
 
+    // Nhập 10:45 -> không tự sửa thành 10:00 mà báo lỗi đỏ bên cạnh và khóa nút xác nhận
     fireEvent.change(within(blueForm).getByLabelText('Giây phòng 1'), { target: { value: '45' } })
     fireEvent.change(within(blueForm).getByLabelText('Phút phòng 1'), { target: { value: '10' } })
-    fireEvent.click(within(blueForm).getByRole('button', { name: 'Xác nhận Đội Xanh' }))
+    expect(within(blueForm).getByLabelText('Giây phòng 1')).toHaveValue('45')
+    expect(within(blueForm).getByText('Sai format (00:00–10:00)')).toBeInTheDocument()
+    expect(within(blueForm).getByRole('button', { name: 'Xác nhận Đội Xanh' })).toBeDisabled()
 
-    expect(onSubmitScores).toHaveBeenCalledWith('blue', [
-      { minutes: 10, seconds: 0 },
-      { minutes: 8, seconds: 0 },
-      { minutes: 8, seconds: 0 },
-    ])
+    // Khi bên Đỏ cập nhật draftChambers qua WS, bên Xanh nhìn thấy ngay
+    const updatedRedState: MatchState = {
+      ...state,
+      sides: {
+        ...state.sides,
+        red: {
+          ...state.sides.red,
+          draftChambers: [
+            { minutes: '9', seconds: '15' },
+            { minutes: '8', seconds: '30' },
+            { minutes: '7', seconds: '45' },
+          ],
+        },
+      },
+    }
+    rerender(
+      <MemoryRouter>
+        <MatchScoringPhase
+          state={updatedRedState}
+          mySide="blue"
+          isAdmin={false}
+          onSubmitScores={onSubmitScores}
+          onUpdateChamberDraft={onUpdateChamberDraft}
+        />
+      </MemoryRouter>,
+    )
+    const redForm = screen.getByRole('region', { name: 'Nhập kết quả 3 phòng đội Đỏ' })
+    expect(within(redForm).getByLabelText('Phút phòng 1')).toHaveValue('9')
+    expect(within(redForm).getByLabelText('Giây phòng 1')).toHaveValue('15')
   })
 })
