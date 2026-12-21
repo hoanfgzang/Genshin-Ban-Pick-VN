@@ -2140,5 +2140,39 @@
     "release": "2026-11-02",
     "icon": "/characters/valeriy.png",
     "card": "/character_cards/valeriy.webp"
+  },
+  {
+    "id": "10000147",
+    "slug": "danica",
+    "name": "Danica",
+    "names": {
+      "vi": "Danica",
+      "en": "Danica",
+      "ko": "다니카"
+    },
+    "rarity": 5,
+    "element": "electro",
+    "weapon": "claymore",
+    "region": "snezhnaya_star",
+    "release": "2026-12-14",
+    "icon": "/characters/danica.png",
+    "card": "/character_cards/danica.webp"
+  },
+  {
+    "id": "10000149",
+    "slug": "anastasya",
+    "name": "Anastasya",
+    "names": {
+      "vi": "Anastasya",
+      "en": "Anastasya",
+      "ko": "아나스타샤"
+    },
+    "rarity": 5,
+    "element": "cryo",
+    "weapon": "bow",
+    "region": "snezhnaya_star",
+    "release": "2026-12-14",
+    "icon": "/characters/anastasya.png",
+    "card": "/character_cards/anastasya.webp"
   }
 ]

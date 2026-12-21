@@ -1,11 +1,24 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { toast } from '@/components/ui/toast'
+import { mergeDynamicCharacters } from '@/domain/characters'
+import type { Character } from '@/domain/character'
 import { useAuthStore } from '@/features/auth/authStore'
 import { t } from '@/i18n'
 import { notificationService, type NotificationItem } from '@/services'
-import { getAuthToken } from '@/services/http/apiClient'
+import { apiRequest, getAuthToken } from '@/services/http/apiClient'
 import { useNotificationStore } from './notificationStore'
+
+function syncCatalogFromServer(): void {
+  if (import.meta.env.VITE_API_MODE === 'mock') return
+  void apiRequest<Character[]>('/api/characters', { cache: 'no-store' })
+    .then((chars) => {
+      if (Array.isArray(chars)) mergeDynamicCharacters(chars)
+    })
+    .catch(() => {
+      // ignore background catalog sync failure
+    })
+}
 
 interface WsNotificationMessage {
   type?: string
@@ -52,6 +65,7 @@ export function useNotificationSocket(): void {
     void load().catch(() => {
       // ignore initial notification load failure in background
     })
+    syncCatalogFromServer()
 
     const cleanupSocket = () => {
       if (pingTimer !== null) {
@@ -92,11 +106,16 @@ export function useNotificationSocket(): void {
         try {
           const msg = JSON.parse(String(event.data)) as WsNotificationMessage
           if (msg.type === 'notification:new' && msg.notification) {
-            const code = msg.notification.matchCode
-            const alreadyInRoom = Boolean(
-              code && pathnameRef.current.toUpperCase() === `/MATCH/${code.toUpperCase()}`,
-            )
-            pushIncoming(msg.notification, !alreadyInRoom)
+            if (msg.notification.kind === 'new_characters') {
+              syncCatalogFromServer()
+              pushIncoming(msg.notification, true)
+            } else {
+              const code = msg.notification.matchCode
+              const alreadyInRoom = Boolean(
+                code && pathnameRef.current.toUpperCase() === `/MATCH/${code.toUpperCase()}`,
+              )
+              pushIncoming(msg.notification, !alreadyInRoom)
+            }
           } else if (msg.type === 'notification:updated' && msg.notification) {
             applyUpdated(msg.notification)
           } else if (msg.type === 'notification:read_all') {

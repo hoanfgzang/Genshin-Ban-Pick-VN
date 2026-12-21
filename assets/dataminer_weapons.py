@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -33,7 +34,7 @@ LOCALE_API_URLS = {
     "ko": "https://gi.yatta.moe/api/v2/kr/weapon",
 }
 ICON_URL = "https://gi.yatta.moe/assets/UI/{icon}.png"
-HTTP_HEADERS = {"User-Agent": "GenshinBanPickVN/1.0"}
+HTTP_HEADERS = {"User-Agent": "GenshinBanPickVN/1.0", "Cache-Control": "no-cache"}
 
 WEAPONS = {
     "WEAPON_SWORD_ONE_HAND": "sword",
@@ -51,8 +52,9 @@ def slugify(name: str) -> str:
 def fetch_localized_weapon_names() -> dict[str, dict[str, str]]:
     """Tải bảng tên vũ khí theo ID từ gi.yatta.moe cho vi & ko."""
     by_locale: dict[str, dict[str, str]] = {}
+    ts = int(time.time())
     for locale, url in LOCALE_API_URLS.items():
-        res = requests.get(url, timeout=30, headers=HTTP_HEADERS)
+        res = requests.get(f"{url}?_={ts}", timeout=30, headers=HTTP_HEADERS)
         if res.status_code != 200:
             by_locale[locale] = {}
             continue
@@ -175,7 +177,11 @@ def main() -> None:
         print(f"Đã cập nhật tên 3 ngôn ngữ (vi/en/ko) cho {len(existing)} vũ khí trong {JSON_PATH}")
         return
 
-    items = requests.get(API_URL, timeout=30, headers=HTTP_HEADERS).json()["data"]["items"]
+    items = requests.get(
+        f"{API_URL}?_={int(time.time())}",
+        timeout=30,
+        headers=HTTP_HEADERS,
+    ).json()["data"]["items"]
     raw_weapons = [w for w in (normalize(k, v, localized_maps) for k, v in items.items()) if w]
     weapons = deduplicate(raw_weapons)
     print(f"Tìm thấy {len(weapons)} vũ khí 4★–5★ (từ {len(items)} mục API).")

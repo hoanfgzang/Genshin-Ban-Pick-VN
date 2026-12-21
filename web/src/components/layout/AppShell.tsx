@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/Toaster'
 import { BRAND } from '@/config/brand'
 import { useAuthStore } from '@/features/auth/authStore'
 import { IncomingInvitePopup } from '@/features/notifications/IncomingInvitePopup'
+import { NewCharactersPromptDialog } from '@/features/notifications/NewCharactersPromptDialog'
 import { useNotificationSocket } from '@/features/notifications/useNotificationSocket'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -244,6 +245,7 @@ export function AppShell() {
         {BRAND.name} · {t('brand.footer')}
       </footer>
       <IncomingInvitePopup />
+      <NewCharactersPromptDialog />
       <Toaster />
     </div>
   )

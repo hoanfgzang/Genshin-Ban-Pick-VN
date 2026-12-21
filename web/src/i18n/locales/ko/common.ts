@@ -459,8 +459,23 @@ export const koCommon: Record<CommonTranslationKey, string> = {
   'notifications.popupTitle': '새로운 대전 초대!',
   'notifications.hostAcceptedToast': '{{name}}님이 {{code}} 방 초대를 수락했습니다!',
   'notifications.hostDeclinedToast': '{{name}}님이 {{code}} 방 초대를 거절했습니다.',
+  'notifications.newChars.systemSender': '시스템',
+  'notifications.newChars.popupTitle': '신규 캐릭터 업데이트!',
+  'notifications.newChars.message': '신규 캐릭터가 감지되었습니다: {{names}}. 보유 목록에 추가하거나 건너뛰세요.',
+  'notifications.newChars.addToInventoryBtn': '목록에 추가',
+  'notifications.newChars.skipBtn': '건너뛰기',
+  'notifications.newChars.statusAdded': '목록에 추가됨',
+  'notifications.newChars.statusDismissed': '건너뜀',
+  'notifications.newChars.dialogTitle': '신규 캐릭터 보유 목록 업데이트',
+  'notifications.newChars.dialogDesc':
+    '보유한 캐릭터를 선택하고 운명의 자리와 레벨을 조정한 뒤 추가를 누르세요. 보유하지 않았다면 건너뛰기를 누르세요.',
+  'notifications.newChars.confirmAddBtn': '{{count}}명 목록에 추가',
+  'notifications.newChars.addedToast': '신규 캐릭터 {{count}}명을 목록에 추가했습니다!',
+  'notifications.newChars.dismissedToast': '신규 캐릭터 알림을 건너뛰었습니다.',
+  'notifications.newChars.noneSelected': '최소 1명의 캐릭터를 선택하거나 건너뛰기를 누르세요.',
 
   // Profile & Invite Errors
+  'error.notifications.invalidAction': '이 알림에 유효하지 않은 작업입니다.',
   'error.profile.invalidAvatarCharacter': '존재하지 않는 프로필 캐릭터입니다.',
   'error.profile.avatarTooLarge': '프로필 이미지가 너무 큽니다.',
   'error.profile.invalidAvatarImage': '올바르지 않은 이미지 형식입니다 (PNG, JPEG, WebP만 지원).',

@@ -125,7 +125,9 @@ sequenceDiagram
 | `rulesets` | `id` UUID | `config_json`; luôn còn ≥1 bộ; đúng 1 default (xử lý trong router) |
 | `matches` | `id` UUID, `code` unique | `state_json` (toàn bộ `MatchState`), `ruleset_snapshot`, `host/blue/red_user_id` (không FK) |
 | `feedbacks` | `id` UUID, `user_id` indexed | `title`, `content`, `status` ∈ `new/read/acknowledged`; cooldown 60s theo `created_at` |
-| `notifications` | `id` UUID, `recipient_user_id` & `sender_user_id` indexed | `kind` = `match_invite`, `match_code`, `status` ∈ `pending/accepted/declined`, `is_read`; cooldown 60s mỗi cặp `(match_code, target)` |
+| `notifications` | `id` UUID, `recipient_user_id` & `sender_user_id` indexed | `kind` = `match_invite` \| `new_characters`, `match_code`, `payload_json`, `status` ∈ `pending/accepted/declined/added/dismissed`, `is_read`; cooldown 60s mỗi cặp `(match_code, target)` |
+| `discovered_characters` | `slug` PK, `char_id` unique indexed | Lưu metadata 3 ngôn ngữ nhân vật mới phát hiện từ `gi.yatta.moe`, ghép động với `characters.json` |
+| `catalog_sync_state` | `id` PK (`"characters"`) | `last_checked_at`, `next_check_at`, `last_status`, `last_error`, `last_found_count`, `notified_slugs_json` (chu kỳ mặc định 1 ngày) |
 
 - Bảng tạo bằng `create_all`; **không migration**. Đổi cột = DB cũ không tự cập nhật (ADR-004, Open-01).
 - Thay đổi shape của `state_json`/`config_json` phải **đọc được dữ liệu cũ** (Pydantic default / `model_validator(mode="before")`).

@@ -471,8 +471,23 @@ export const enCommon: Record<CommonTranslationKey, string> = {
   'notifications.popupTitle': 'New Match Invite!',
   'notifications.hostAcceptedToast': '{{name}} accepted your invite to room {{code}}!',
   'notifications.hostDeclinedToast': '{{name}} declined your invite to room {{code}}.',
+  'notifications.newChars.systemSender': 'System',
+  'notifications.newChars.popupTitle': 'New Characters Available!',
+  'notifications.newChars.message': 'New characters detected: {{names}}. Add them to your roster or dismiss.',
+  'notifications.newChars.addToInventoryBtn': 'Add to Roster',
+  'notifications.newChars.skipBtn': 'Skip',
+  'notifications.newChars.statusAdded': 'Added to roster',
+  'notifications.newChars.statusDismissed': 'Dismissed',
+  'notifications.newChars.dialogTitle': 'Update Roster with New Characters',
+  'notifications.newChars.dialogDesc':
+    'Select the characters you own, adjust constellation & level, then click Add to Roster. If you do not own them yet, click Skip.',
+  'notifications.newChars.confirmAddBtn': 'Add {{count}} to Roster',
+  'notifications.newChars.addedToast': 'Added {{count}} new character(s) to your roster!',
+  'notifications.newChars.dismissedToast': 'Dismissed new character notification.',
+  'notifications.newChars.noneSelected': 'Please select at least 1 character or click Skip.',
 
   // Profile & Invite Errors
+  'error.notifications.invalidAction': 'Invalid action for this notification.',
   'error.profile.invalidAvatarCharacter': 'Avatar character does not exist.',
   'error.profile.avatarTooLarge': 'Avatar image is too large.',
   'error.profile.invalidAvatarImage': 'Invalid avatar image format (PNG, JPEG, WebP only).',

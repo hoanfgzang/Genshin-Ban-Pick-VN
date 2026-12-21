@@ -29,6 +29,7 @@ Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ng
 | Đa ngôn ngữ (`vi` / `en` / `ko`) + dữ liệu tên 3 thứ tiếng + dịch lỗi/notice realtime | ✅ Xong | `web/src/i18n/`, `LanguageSwitcher.tsx`, `app/core/errors.py`, `room_manager.py` |
 | Hồ sơ công khai / tìm kiếm người chơi (`/players`, `/players/:uid`) | ✅ Xong | `routers/users.py`, `pages/PlayersPage.tsx`, `pages/PublicProfilePage.tsx` |
 | Mời người chơi vào trận & thông báo realtime (`/ws/notifications` + Chuông) | ✅ Xong | `routers/notifications.py`, `ws_notifications.py`, `services/notification_manager.py`, `features/notifications/` |
+| Tự động kiểm tra nhân vật mới (mỗi 1 ngày) & nhắc thêm vào Kho | ✅ Xong | `services/character_sync.py`, `routers/admin_catalog_sync.py`, `models/catalog_sync.py`, `NewCharactersPromptDialog.tsx` |
 | Tinh chỉnh UI bảng draft | 🔧 Đang làm (theo git log) | `features/match/DraftSlotsBoard.tsx`, `DualRosterGrid.tsx` |
 | Thống kê tỷ lệ thắng, thành tích tổng hợp | ❌ Chưa có (mới có dữ liệu thô trong `matches.state_json`) | — |
 | Trang lịch sử/replay trận | ❌ Chưa có | — |
@@ -82,7 +83,7 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 
 ## 6. Dữ liệu game
 
-- `web/src/data/characters.json` (126 mục) và `weapons.json` (222 mục) do `assets/dataminer2.py`, `assets/dataminer_weapons.py` sinh ra khi game có bản cập nhật (kèm trường `names: { vi, en, ko }` lấy từ `gi.yatta.moe/api/v2/{en,vi,kr}`). **Backend cũng đọc các file này** (xem ARCHITECTURE §6).
+- `web/src/data/characters.json` (128 mục) và `weapons.json` (222 mục) do `assets/dataminer2.py`, `assets/dataminer_weapons.py` sinh ra khi game có bản cập nhật (kèm trường `names: { vi, en, ko }` lấy từ `gi.yatta.moe/api/v2/{en,vi,kr}`). **Backend cũng đọc các file này** (xem ARCHITECTURE §6).
 - Ảnh: `web/public/character_cards/*.webp`, `web/public/weapons/*.png` theo `slug`.
 
 ## 7. Ràng buộc quan trọng

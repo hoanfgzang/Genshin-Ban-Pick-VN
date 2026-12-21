@@ -7,12 +7,35 @@ from typing import Any
 from .core.config import WEB_DATA_DIR
 from .services.traveler import build_traveler_element_characters
 
+_dynamic_characters: list[dict[str, Any]] = []
+
+
+def set_dynamic_characters(chars: list[dict[str, Any]]) -> None:
+    global _dynamic_characters
+    _dynamic_characters = list(chars)
+    clear_catalog_cache()
+
+
+def get_dynamic_characters() -> list[dict[str, Any]]:
+    return list(_dynamic_characters)
+
 
 @lru_cache
 def get_characters() -> list[dict[str, Any]]:
     path = WEB_DATA_DIR / "characters.json"
     with path.open("r", encoding="utf-8") as f:
-        return json.load(f)
+        static_chars: list[dict[str, Any]] = json.load(f)
+    if not _dynamic_characters:
+        return static_chars
+    seen_slugs = {c["slug"] for c in static_chars}
+    seen_ids = {str(c["id"]) for c in static_chars}
+    merged = list(static_chars)
+    for c in _dynamic_characters:
+        if c["slug"] not in seen_slugs and str(c["id"]) not in seen_ids:
+            merged.append(c)
+            seen_slugs.add(c["slug"])
+            seen_ids.add(str(c["id"]))
+    return merged
 
 
 @lru_cache

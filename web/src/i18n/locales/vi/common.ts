@@ -469,8 +469,23 @@ export const viCommon = {
   'notifications.popupTitle': 'Lời mời thi đấu mới!',
   'notifications.hostAcceptedToast': '{{name}} đã chấp nhận lời mời vào phòng {{code}}!',
   'notifications.hostDeclinedToast': '{{name}} đã từ chối lời mời vào phòng {{code}}.',
+  'notifications.newChars.systemSender': 'Hệ thống',
+  'notifications.newChars.popupTitle': 'Cập nhật nhân vật mới!',
+  'notifications.newChars.message': 'Đã phát hiện nhân vật mới: {{names}}. Thêm vào kho ngay hoặc bỏ qua.',
+  'notifications.newChars.addToInventoryBtn': 'Thêm vào kho',
+  'notifications.newChars.skipBtn': 'Bỏ qua',
+  'notifications.newChars.statusAdded': 'Đã thêm vào kho',
+  'notifications.newChars.statusDismissed': 'Đã bỏ qua',
+  'notifications.newChars.dialogTitle': 'Cập nhật Kho nhân vật mới',
+  'notifications.newChars.dialogDesc':
+    'Chọn các nhân vật bạn đã sở hữu, chỉnh cung mệnh & cấp độ rồi bấm Thêm vào kho. Nếu chưa có, bạn có thể bấm Bỏ qua.',
+  'notifications.newChars.confirmAddBtn': 'Thêm {{count}} nhân vật vào kho',
+  'notifications.newChars.addedToast': 'Đã cập nhật {{count}} nhân vật mới vào kho!',
+  'notifications.newChars.dismissedToast': 'Đã bỏ qua thông báo nhân vật mới.',
+  'notifications.newChars.noneSelected': 'Hãy chọn ít nhất 1 nhân vật hoặc bấm Bỏ qua.',
 
   // Profile & Invite Errors
+  'error.notifications.invalidAction': 'Hành động không hợp lệ cho thông báo này.',
   'error.profile.invalidAvatarCharacter': 'Nhân vật ảnh đại diện không tồn tại.',
   'error.profile.avatarTooLarge': 'Ảnh đại diện quá lớn (vui lòng chọn ảnh gọn hơn).',
   'error.profile.invalidAvatarImage': 'Định dạng ảnh đại diện không hợp lệ (chỉ hỗ trợ PNG, JPEG, WebP).',

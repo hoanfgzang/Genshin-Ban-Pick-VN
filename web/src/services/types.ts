@@ -330,8 +330,20 @@ export interface UserService {
   getPublicProfile(uid: string): Promise<PublicUserProfile>
 }
 
-export type NotificationKind = 'match_invite'
-export type NotificationStatus = 'pending' | 'accepted' | 'declined'
+export type NotificationKind = 'match_invite' | 'new_characters'
+export type NotificationStatus = 'pending' | 'accepted' | 'declined' | 'added' | 'dismissed'
+export type NotificationAction = 'accept' | 'decline' | 'add' | 'dismiss'
+
+export interface NewCharacterNoticeItem {
+  slug: string
+  name: string
+  names?: { vi?: string; en?: string; ko?: string } | null
+  rarity: number
+  element: string | null
+  weapon: string
+  icon: string
+  release?: string | null
+}
 
 export interface NotificationSenderInfo {
   userId: string
@@ -350,6 +362,7 @@ export interface NotificationItem {
   matchStatus: MatchStatus | null
   matchFormat: MatchFormat | null
   rulesetName: string | null
+  characters?: NewCharacterNoticeItem[] | null
   createdAt: string
   respondedAt: string | null
 }
@@ -362,7 +375,7 @@ export interface NotificationList {
 export interface NotificationService {
   listMyNotifications(): Promise<NotificationList>
   sendMatchInvite(code: string, targetUid: string): Promise<NotificationItem>
-  respondInvite(notificationId: string, action: 'accept' | 'decline'): Promise<NotificationItem>
+  respondInvite(notificationId: string, action: NotificationAction): Promise<NotificationItem>
   markAllRead(): Promise<void>
   getWebSocketUrl(): string
 }

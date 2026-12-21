@@ -132,6 +132,18 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Tương thích ngược 100% với `gbp.db` và `state_json` hiện có; không cần cài `Pillow`/`python-multipart` hay quản lý thư mục upload rời; `NotificationManager` giữ trạng thái online in-memory theo giả định 1 worker (ADR-005).
 - **Bằng chứng / liên kết:** `app/main.py`, `app/services/avatar.py`, `app/services/notification_manager.py`, `app/routers/users.py`, `app/routers/notifications.py`, `app/routers/ws_notifications.py`, `web/src/features/profile/AvatarEditorDialog.tsx`, `web/src/features/notifications/`, `web/src/pages/PlayersPage.tsx`, `web/src/pages/PublicProfilePage.tsx`
 
+### ADR-021: Tự động kiểm tra nhân vật mới mỗi 1 ngày, merge catalog động & thông báo toàn hệ thống (`new_characters`)
+- 2026-12-21 · Accepted · Decided (chủ dự án duyệt kế hoạch Tier 2 và chọn chu kỳ 1 ngày)
+- **Bối cảnh:** Danh sách nhân vật trước đây phụ thuộc hoàn toàn vào chạy tay `assets/dataminer2.py` rồi build lại frontend; người dùng không được nhắc khi có nhân vật mới để cập nhật Kho nhân vật.
+- **Quyết định:** Không thêm dependency ngoài (tái sử dụng `httpx` và `asyncio`):
+  - Thêm bảng `discovered_characters` (lưu metadata 3 ngôn ngữ `vi/en/ko` của nhân vật mới, icon fallback `gi.yatta.moe/assets/UI/<icon>.png`) và `catalog_sync_state` (lưu `last_checked_at`, `next_check_at`, `notified_slugs_json` bền vững qua restart).
+  - Thêm cột `payload_json` (JSON nullable) vào `notifications` qua `ensure_legacy_schema_columns`; mở rộng `kind="new_characters"`, `status="added"|"dismissed"`, `action="add"|"dismiss"`.
+  - Scheduler `run_character_sync_scheduler` chạy nền trong `lifespan`, mặc định `AUTO_SYNC_CHARACTERS_INTERVAL_DAYS=1` (thức dậy mỗi giờ kiểm tra `next_check_at`).
+  - `data_loader.get_characters()` và frontend `domain/characters.ts::mergeDynamicCharacters` hợp nhất nhân vật động với `characters.json` tĩnh để người dùng thêm ngay vào Kho nhân vật mà không cần rebuild.
+  - Bổ sung endpoint `GET/POST /api/admin/catalog-sync/*` (Super Admin) để xem trạng thái hoặc kiểm tra thủ công trước hạn.
+- **Hệ quả / đánh đổi:** Tương thích ngược với `gbp.db` cũ; file `web/src/data/characters.json` tĩnh vẫn là nguồn ưu tiên khi đã chạy dataminer và commit; vẫn giữ giả định 1 worker (ADR-005).
+- **Bằng chứng / liên kết:** `app/models/catalog_sync.py`, `app/services/character_sync.py`, `app/routers/admin_catalog_sync.py`, `app/data_loader.py`, `web/src/domain/characters.ts`, `web/src/features/notifications/NewCharactersPromptDialog.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |

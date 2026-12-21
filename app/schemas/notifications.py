@@ -8,8 +8,19 @@ from pydantic import field_validator
 from .auth import CamelModel
 from .match import MatchFormat, MatchStatus
 
-NotificationKind = Literal["match_invite"]
-NotificationStatus = Literal["pending", "accepted", "declined"]
+NotificationKind = Literal["match_invite", "new_characters"]
+NotificationStatus = Literal["pending", "accepted", "declined", "added", "dismissed"]
+
+
+class NewCharacterNoticeItem(CamelModel):
+    slug: str
+    name: str
+    names: dict[str, str] | None = None
+    rarity: int = 5
+    element: str | None = None
+    weapon: str = "sword"
+    icon: str
+    release: str | None = None
 
 
 class NotificationSenderInfo(CamelModel):
@@ -29,6 +40,7 @@ class NotificationItemResponse(CamelModel):
     match_status: MatchStatus | None = None
     match_format: MatchFormat | None = None
     ruleset_name: str | None = None
+    characters: list[NewCharacterNoticeItem] | None = None
     created_at: datetime
     responded_at: datetime | None = None
 
@@ -51,4 +63,4 @@ class SendMatchInviteRequest(CamelModel):
 
 
 class RespondNotificationRequest(CamelModel):
-    action: Literal["accept", "decline"]
+    action: Literal["accept", "decline", "add", "dismiss"]

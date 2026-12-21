@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -14,8 +15,19 @@ from .core.config import get_settings
 from .core.database import Base, async_session_maker, engine
 from .core.errors import AppError
 from .core.security import hash_password
-from .models import Announcement, Feedback, Match, Notification, RuleSet, User, UserCharacter  # noqa: F401
+from .models import (  # noqa: F401
+    Announcement,
+    CatalogSyncState,
+    DiscoveredCharacter,
+    Feedback,
+    Match,
+    Notification,
+    RuleSet,
+    User,
+    UserCharacter,
+)
 from .routers import (
+    admin_catalog_sync,
     admin_users,
     announcements,
     auth,
@@ -30,23 +42,30 @@ from .routers import (
     ws_notifications,
 )
 from .schemas.ruleset import default_ruleset_config
+from .services.character_sync import (
+    load_dynamic_characters_into_cache,
+    run_character_sync_scheduler,
+)
 from .services.notification_manager import notification_manager
 from .services.room_manager import room_manager
 
 
 def ensure_legacy_schema_columns(sync_conn: Connection) -> None:
     inspector = inspect(sync_conn)
-    if not inspector.has_table("users"):
-        return
-    existing_cols = {col["name"] for col in inspector.get_columns("users")}
-    if "avatar" not in existing_cols:
-        sync_conn.execute(text("ALTER TABLE users ADD COLUMN avatar TEXT"))
-    if "is_inventory_public" not in existing_cols:
-        sync_conn.execute(
-            text(
-                "ALTER TABLE users ADD COLUMN is_inventory_public BOOLEAN NOT NULL DEFAULT 1"
+    if inspector.has_table("users"):
+        existing_cols = {col["name"] for col in inspector.get_columns("users")}
+        if "avatar" not in existing_cols:
+            sync_conn.execute(text("ALTER TABLE users ADD COLUMN avatar TEXT"))
+        if "is_inventory_public" not in existing_cols:
+            sync_conn.execute(
+                text(
+                    "ALTER TABLE users ADD COLUMN is_inventory_public BOOLEAN NOT NULL DEFAULT 1"
+                )
             )
-        )
+    if inspector.has_table("notifications"):
+        notif_cols = {col["name"] for col in inspector.get_columns("notifications")}
+        if "payload_json" not in notif_cols:
+            sync_conn.execute(text("ALTER TABLE notifications ADD COLUMN payload_json JSON"))
 
 
 async def seed_initial_data(session_factory: async_sessionmaker[AsyncSession]) -> None:
@@ -103,9 +122,19 @@ def create_app(
             await conn.run_sync(Base.metadata.create_all)
             await conn.run_sync(ensure_legacy_schema_columns)
         await seed_initial_data(session_factory)
+        await load_dynamic_characters_into_cache(session_factory)
+        sync_task: asyncio.Task[None] | None = None
+        if settings.AUTO_SYNC_CHARACTERS_ENABLED:
+            sync_task = asyncio.create_task(run_character_sync_scheduler(session_factory))
         try:
             yield
         finally:
+            if sync_task is not None:
+                sync_task.cancel()
+                try:
+                    await sync_task
+                except asyncio.CancelledError:
+                    pass
             room_manager.cancel_all_timers()
             notification_manager.clear_all()
 
@@ -160,6 +189,7 @@ def create_app(
     application.include_router(inventory.router)
     application.include_router(rulesets.router)
     application.include_router(admin_users.router)
+    application.include_router(admin_catalog_sync.router)
     application.include_router(announcements.router)
     application.include_router(feedbacks.router)
     application.include_router(matches.router)

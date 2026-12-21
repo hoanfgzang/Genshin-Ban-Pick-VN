@@ -14,6 +14,7 @@ from ..models.notification import Notification
 from ..models.user import User
 from ..schemas.match import MatchState
 from ..schemas.notifications import (
+    NewCharacterNoticeItem,
     NotificationItemResponse,
     NotificationListResponse,
     NotificationSenderInfo,
@@ -21,6 +22,7 @@ from ..schemas.notifications import (
     SendMatchInviteRequest,
 )
 from ..services.avatar import resolve_avatar_url
+from ..services.character_sync import SYSTEM_SENDER_ID
 from ..services.notification_manager import notification_manager
 
 router = APIRouter(prefix="/api", tags=["notifications"])
@@ -40,6 +42,41 @@ def _build_notification_item(
     match: Match | None,
     parsed_state: MatchState | None = None,
 ) -> NotificationItemResponse:
+    if notif.kind == "new_characters" or notif.sender_user_id == SYSTEM_SENDER_ID:
+        sender_info = NotificationSenderInfo(
+            user_id=SYSTEM_SENDER_ID,
+            uid=SYSTEM_SENDER_ID,
+            display_name="Hệ thống",
+            avatar_url=None,
+        )
+        raw_chars = (notif.payload_json or {}).get("characters") if isinstance(notif.payload_json, dict) else None
+        characters: list[NewCharacterNoticeItem] = []
+        if isinstance(raw_chars, list):
+            for entry in raw_chars:
+                if not isinstance(entry, dict):
+                    continue
+                try:
+                    characters.append(NewCharacterNoticeItem.model_validate(entry))
+                except Exception:
+                    continue
+        valid_status = (
+            notif.status if notif.status in ("pending", "added", "dismissed") else "pending"
+        )
+        return NotificationItemResponse(
+            id=notif.id,
+            kind="new_characters",
+            status=valid_status,  # type: ignore[arg-type]
+            is_read=bool(notif.is_read),
+            sender=sender_info,
+            match_code=None,
+            match_status=None,
+            match_format=None,
+            ruleset_name=None,
+            characters=characters,
+            created_at=notif.created_at,
+            responded_at=notif.responded_at,
+        )
+
     sender_info = (
         NotificationSenderInfo(
             user_id=sender.id,
@@ -211,9 +248,11 @@ async def list_my_notifications(
     if not rows:
         return NotificationListResponse(items=[], unread_count=unread_count)
 
-    sender_ids = {r.sender_user_id for r in rows}
-    senders_res = await db.execute(select(User).where(User.id.in_(sender_ids)))
-    senders_by_id = {u.id: u for u in senders_res.scalars().all()}
+    sender_ids = {r.sender_user_id for r in rows if r.sender_user_id != SYSTEM_SENDER_ID}
+    senders_by_id: dict[str, User] = {}
+    if sender_ids:
+        senders_res = await db.execute(select(User).where(User.id.in_(sender_ids)))
+        senders_by_id = {u.id: u for u in senders_res.scalars().all()}
 
     match_codes = {r.match_code for r in rows if r.match_code}
     matches_by_code: dict[str, Match] = {}
@@ -272,6 +311,37 @@ async def respond_to_notification(
             "NOTIFICATION_NOT_FOUND",
             "Không tìm thấy thông báo.",
             error_key="error.invite.notFound",
+        )
+
+    if notif.kind == "new_characters":
+        if body.action not in ("add", "dismiss"):
+            raise bad_request(
+                "INVALID_NOTIFICATION_ACTION",
+                "Hành động không hợp lệ cho thông báo nhân vật mới.",
+                error_key="error.notifications.invalidAction",
+            )
+        notif.status = "added" if body.action == "add" else "dismissed"
+        notif.is_read = True
+        notif.responded_at = datetime.now(timezone.utc)
+        db.add(notif)
+        await db.commit()
+        await db.refresh(notif)
+
+        dto = _build_notification_item(notif, None, None)
+        await notification_manager.send_to_user(
+            user.id,
+            {
+                "type": "notification:updated",
+                "notification": dto.model_dump(by_alias=True, mode="json"),
+            },
+        )
+        return dto
+
+    if body.action not in ("accept", "decline"):
+        raise bad_request(
+            "INVALID_NOTIFICATION_ACTION",
+            "Hành động không hợp lệ cho lời mời trận đấu.",
+            error_key="error.notifications.invalidAction",
         )
 
     notif.status = "accepted" if body.action == "accept" else "declined"

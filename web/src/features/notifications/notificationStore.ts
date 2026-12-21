@@ -1,18 +1,21 @@
 import { create } from 'zustand'
-import { notificationService, type NotificationItem } from '@/services'
+import { notificationService, type NotificationAction, type NotificationItem } from '@/services'
 
 interface NotificationState {
   items: NotificationItem[]
   unreadCount: number
   loaded: boolean
   activePopupInvite: NotificationItem | null
+  activeNewCharsNotice: NotificationItem | null
   load: () => Promise<void>
   pushIncoming: (item: NotificationItem, showPopup: boolean) => void
   applyUpdated: (item: NotificationItem) => void
-  respond: (id: string, action: 'accept' | 'decline') => Promise<NotificationItem>
+  respond: (id: string, action: NotificationAction) => Promise<NotificationItem>
   markAllRead: () => Promise<void>
   applyAllReadLocal: () => void
   dismissPopup: () => void
+  openNewCharsNotice: (item: NotificationItem) => void
+  dismissNewCharsNotice: () => void
   reset: () => void
 }
 
@@ -25,19 +28,31 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
   unreadCount: 0,
   loaded: false,
   activePopupInvite: null,
+  activeNewCharsNotice: null,
 
   async load() {
     const data = await notificationService.listMyNotifications()
+    const pendingNewChars =
+      data.items.find((i) => i.kind === 'new_characters' && i.status === 'pending') ?? null
     set({
       items: data.items,
       unreadCount: data.unreadCount,
       loaded: true,
+      activeNewCharsNotice: get().activeNewCharsNotice ?? pendingNewChars,
     })
   },
 
   pushIncoming(item, showPopup) {
     const existing = get().items.filter((i) => i.id !== item.id)
     const nextItems = [item, ...existing].slice(0, 30)
+    if (item.kind === 'new_characters') {
+      set({
+        items: nextItems,
+        unreadCount: countUnread(nextItems),
+        activeNewCharsNotice: showPopup ? item : get().activeNewCharsNotice,
+      })
+      return
+    }
     set({
       items: nextItems,
       unreadCount: countUnread(nextItems),
@@ -47,11 +62,13 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
 
   applyUpdated(item) {
     const nextItems = get().items.map((i) => (i.id === item.id ? item : i))
-    const active = get().activePopupInvite
+    const activeInvite = get().activePopupInvite
+    const activeNotice = get().activeNewCharsNotice
     set({
       items: nextItems,
       unreadCount: countUnread(nextItems),
-      activePopupInvite: active?.id === item.id ? null : active,
+      activePopupInvite: activeInvite?.id === item.id ? null : activeInvite,
+      activeNewCharsNotice: activeNotice?.id === item.id ? null : activeNotice,
     })
   },
 
@@ -75,12 +92,21 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
     set({ activePopupInvite: null })
   },
 
+  openNewCharsNotice(item) {
+    set({ activeNewCharsNotice: item })
+  },
+
+  dismissNewCharsNotice() {
+    set({ activeNewCharsNotice: null })
+  },
+
   reset() {
     set({
       items: [],
       unreadCount: 0,
       loaded: false,
       activePopupInvite: null,
+      activeNewCharsNotice: null,
     })
   },
 }))

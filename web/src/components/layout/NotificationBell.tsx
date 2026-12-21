@@ -10,12 +10,13 @@ import { cn } from '@/lib/cn'
 import type { NotificationItem } from '@/services'
 
 export function NotificationBell() {
-  const { t } = useT()
+  const { t, locale } = useT()
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const items = useNotificationStore((s) => s.items)
   const unreadCount = useNotificationStore((s) => s.unreadCount)
   const respond = useNotificationStore((s) => s.respond)
+  const openNewCharsNotice = useNotificationStore((s) => s.openNewCharsNotice)
   const markAllRead = useNotificationStore((s) => s.markAllRead)
 
   const [open, setOpen] = useState(false)
@@ -42,7 +43,10 @@ export function NotificationBell() {
 
   if (!user || user.isGuest) return null
 
-  const handleRespond = async (item: NotificationItem, action: 'accept' | 'decline') => {
+  const handleRespond = async (
+    item: NotificationItem,
+    action: 'accept' | 'decline' | 'add' | 'dismiss',
+  ) => {
     setBusyId(item.id)
     try {
       await respond(item.id, action)
@@ -109,6 +113,76 @@ export function NotificationBell() {
               </p>
             ) : (
               items.map((item) => {
+                if (item.kind === 'new_characters') {
+                  const chars = item.characters ?? []
+                  const charNames = chars
+                    .map((c) => {
+                      if (locale === 'vi' && c.names?.vi) return c.names.vi
+                      if (locale === 'ko' && c.names?.ko) return c.names.ko
+                      if (locale === 'en' && c.names?.en) return c.names.en
+                      return c.name
+                    })
+                    .join(', ')
+                  const canActNew = item.status === 'pending' && chars.length > 0
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        'flex flex-col gap-2 px-3.5 py-3 transition',
+                        !item.isRead && 'bg-gold/5',
+                      )}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-xs font-extrabold text-gold-strong">
+                          ★
+                        </div>
+                        <div className="min-w-0 flex-1 text-xs leading-snug">
+                          <p className="font-semibold text-gold-strong">
+                            {t('notifications.newChars.popupTitle')}
+                          </p>
+                          <p className="mt-0.5 text-text">
+                            {t('notifications.newChars.message', { names: charNames || '—' })}
+                          </p>
+                        </div>
+                      </div>
+
+                      {canActNew ? (
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busyId === item.id}
+                            onClick={() => handleRespond(item, 'dismiss')}
+                            className="h-7 px-2.5 text-xs"
+                          >
+                            {t('notifications.newChars.skipBtn')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() => {
+                              setOpen(false)
+                              openNewCharsNotice(item)
+                            }}
+                            className="h-7 px-2.5 text-xs"
+                          >
+                            {t('notifications.newChars.addToInventoryBtn')}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between text-[11px] text-muted">
+                          <span>
+                            {item.status === 'added'
+                              ? t('notifications.newChars.statusAdded')
+                              : t('notifications.newChars.statusDismissed')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
                 const roomOpen = item.matchStatus === null || item.matchStatus === 'lobby'
                 const canAct = item.status === 'pending' && roomOpen && Boolean(item.matchCode)
 

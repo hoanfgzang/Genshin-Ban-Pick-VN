@@ -45,7 +45,7 @@ LOCALE_API_URLS = {
 ICON_URL = "https://gi.yatta.moe/assets/UI/{icon}.png"
 GACHA_URL = "https://gi.yatta.moe/assets/UI/{gacha}.png"
 FANDOM_API_URL = "https://genshin-impact.fandom.com/api.php"
-HTTP_HEADERS = {"User-Agent": "GenshinBanPickVN/1.0"}
+HTTP_HEADERS = {"User-Agent": "GenshinBanPickVN/1.0", "Cache-Control": "no-cache"}
 
 ELEMENTS = {
     "Fire": "pyro",
@@ -89,8 +89,9 @@ TRAVELER_LOCALIZED_NAMES = {
 def fetch_localized_avatar_names() -> dict[str, dict[str, str]]:
     """Tải bảng tên nhân vật theo ID từ gi.yatta.moe cho vi & ko."""
     by_locale: dict[str, dict[str, str]] = {}
+    ts = int(time.time())
     for locale, url in LOCALE_API_URLS.items():
-        res = get_with_retry(url, timeout=30)
+        res = get_with_retry(f"{url}?_={ts}", timeout=30)
         if not res or res.status_code != 200:
             by_locale[locale] = {}
             continue
@@ -337,7 +338,11 @@ def main() -> None:
         print(f"Đã cập nhật tên 3 ngôn ngữ (vi/en/ko) cho {len(existing)} nhân vật trong {JSON_PATH}")
         return
 
-    items = requests.get(API_URL, timeout=30).json()["data"]["items"]
+    items = requests.get(
+        f"{API_URL}?_={int(time.time())}",
+        timeout=30,
+        headers=HTTP_HEADERS,
+    ).json()["data"]["items"]
     chars = [c for c in (normalize(k, v, localized_maps) for k, v in items.items()) if c]
     chars.sort(key=lambda c: (c["release"] or "9999", c["id"]))
     print(f"Tìm thấy {len(chars)} nhân vật (từ {len(items)} mục API).")
