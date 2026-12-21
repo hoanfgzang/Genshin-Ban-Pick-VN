@@ -1,4 +1,10 @@
-import type { AdminUserItem, AdminUserService, ManagedRole } from '../types'
+import type {
+  AdminUserItem,
+  AdminUserService,
+  CatalogSyncCheckResult,
+  CatalogSyncStatus,
+  ManagedRole,
+} from '../types'
 import { apiRequest } from './apiClient'
 
 function secretHeaders(adminSecret?: string): HeadersInit | undefined {
@@ -33,6 +39,18 @@ export const httpAdminUserService: AdminUserService = {
       method: 'POST',
       headers: secretHeaders(adminSecret),
       body: JSON.stringify({ uid: uid.trim(), role }),
+    })
+  },
+
+  async getCatalogSyncStatus() {
+    return apiRequest<CatalogSyncStatus>('/api/admin/catalog-sync/status', {
+      cache: 'no-store',
+    })
+  },
+
+  async triggerCatalogSyncCheck() {
+    return apiRequest<CatalogSyncCheckResult>('/api/admin/catalog-sync/check', {
+      method: 'POST',
     })
   },
 }

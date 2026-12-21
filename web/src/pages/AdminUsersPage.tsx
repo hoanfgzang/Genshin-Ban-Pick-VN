@@ -7,7 +7,7 @@ import { toast } from '@/components/ui/toast'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
 import { formatDate, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
-import { adminUserService, type AdminUserItem, type ManagedRole } from '@/services'
+import { adminUserService, type AdminUserItem, type CatalogSyncStatus, type ManagedRole } from '@/services'
 
 const SECRET_STORAGE_KEY = 'gbp_admin_secret_key'
 
@@ -44,8 +44,51 @@ export function AdminUsersPage() {
   } | null>(null)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
 
+  const [syncStatus, setSyncStatus] = useState<CatalogSyncStatus | null>(null)
+  const [syncChecking, setSyncChecking] = useState(false)
+
   const activeSecret = isSuperAdmin ? undefined : storedSecret.trim() || undefined
   const hasAccess = isSuperAdmin || Boolean(activeSecret)
+
+  useEffect(() => {
+    if (!isSuperAdmin) return
+    let mounted = true
+    void adminUserService
+      .getCatalogSyncStatus()
+      .then((status) => {
+        if (mounted) setSyncStatus(status)
+      })
+      .catch(() => {
+        // ignore silent status fetch failure
+      })
+    return () => {
+      mounted = false
+    }
+  }, [isSuperAdmin, reloadTick])
+
+  const handleManualSyncCheck = async () => {
+    setSyncChecking(true)
+    try {
+      const res = await adminUserService.triggerCatalogSyncCheck()
+      setSyncStatus(res)
+      if (res.lastStatus === 'error') {
+        toast.error(res.lastError ?? t('admin.sync.statusError'))
+      } else if (res.newCharacters.length > 0) {
+        toast.success(
+          t('admin.sync.foundToast', {
+            count: res.newCharacters.length,
+            users: res.notifiedUsers,
+          }),
+        )
+      } else {
+        toast.info(t('admin.sync.noNewToast'))
+      }
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setSyncChecking(false)
+    }
+  }
 
   useEffect(() => {
     if (!hasAccess) return
@@ -213,6 +256,65 @@ export function AdminUsersPage() {
           </Button>
         </div>
       </div>
+
+      {/* Khối đồng bộ nhân vật tự động (chỉ Super Admin) */}
+      {isSuperAdmin && (
+        <section className="panel border-gold/30 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-text">{t('admin.sync.title')}</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {t('admin.sync.desc', { days: syncStatus?.intervalDays ?? 1 })}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="primary"
+              loading={syncChecking}
+              onClick={handleManualSyncCheck}
+            >
+              {t('admin.sync.checkNowBtn')}
+            </Button>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+            <div className="rounded-lg border border-line/70 bg-bg/40 px-3 py-2">
+              <div className="text-muted">{t('admin.sync.statusLabel')}</div>
+              <div className="mt-0.5 font-semibold text-text">
+                {syncStatus?.lastStatus === 'ok'
+                  ? t('admin.sync.statusOk')
+                  : syncStatus?.lastStatus === 'error'
+                    ? t('admin.sync.statusError')
+                    : t('admin.sync.never')}
+              </div>
+            </div>
+            <div className="rounded-lg border border-line/70 bg-bg/40 px-3 py-2">
+              <div className="text-muted">{t('admin.sync.lastChecked')}</div>
+              <div className="mt-0.5 font-semibold text-text">
+                {syncStatus?.lastCheckedAt
+                  ? formatDate(syncStatus.lastCheckedAt, locale)
+                  : '—'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-line/70 bg-bg/40 px-3 py-2">
+              <div className="text-muted">{t('admin.sync.nextCheck')}</div>
+              <div className="mt-0.5 font-semibold text-text">
+                {syncStatus?.nextCheckAt ? formatDate(syncStatus.nextCheckAt, locale) : '—'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-line/70 bg-bg/40 px-3 py-2">
+              <div className="text-muted">{t('admin.sync.dynamicCount')}</div>
+              <div className="mt-0.5 font-semibold text-gold-strong">
+                {syncStatus?.dynamicCharacterCount ?? 0}
+              </div>
+            </div>
+          </div>
+
+          {syncStatus?.lastError && (
+            <p className="mt-2 text-xs text-danger">{syncStatus.lastError}</p>
+          )}
+        </section>
+      )}
 
       {/* Khối cấp/hạ quyền nhanh theo UID */}
       <section className="panel border-gold/30 p-4">

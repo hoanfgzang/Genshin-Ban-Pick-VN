@@ -97,7 +97,7 @@ export function AppShell() {
           </Link>
 
           <nav
-            className="-mx-1 flex flex-1 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex flex-1 items-center gap-1 overflow-x-auto px-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
             aria-label={t('nav.mainAria')}
           >
             {navItems.map((item) => (

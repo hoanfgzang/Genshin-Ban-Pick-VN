@@ -268,6 +268,23 @@ export interface MatchService {
   getWebSocketUrl(code: string): string
 }
 
+export interface CatalogSyncStatus {
+  enabled: boolean
+  intervalDays: number
+  lastCheckedAt: string | null
+  nextCheckAt: string | null
+  lastStatus: 'never' | 'ok' | 'error'
+  lastError: string | null
+  lastFoundCount: number
+  dynamicCharacterCount: number
+}
+
+export interface CatalogSyncCheckResult extends CatalogSyncStatus {
+  checked: boolean
+  newCharacters: Array<{ slug: string; name: string }>
+  notifiedUsers: number
+}
+
 export interface AdminUserService {
   list(
     params?: { q?: string; role?: ManagedRole | 'all' },
@@ -275,6 +292,8 @@ export interface AdminUserService {
   ): Promise<AdminUserItem[]>
   updateRole(userId: string, role: ManagedRole, adminSecret?: string): Promise<AdminUserItem>
   updateRoleByUid(uid: string, role: ManagedRole, adminSecret?: string): Promise<AdminUserItem>
+  getCatalogSyncStatus(): Promise<CatalogSyncStatus>
+  triggerCatalogSyncCheck(): Promise<CatalogSyncCheckResult>
 }
 
 export type FeedbackStatus = 'new' | 'read' | 'acknowledged'
