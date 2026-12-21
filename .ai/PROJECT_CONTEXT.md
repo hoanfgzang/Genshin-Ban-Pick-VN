@@ -82,7 +82,7 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 
 ## 6. Dữ liệu game
 
-- `web/src/data/characters.json` (126 mục) và `weapons.json` (219 mục) do `assets/dataminer2.py`, `assets/dataminer_weapons.py` sinh ra khi game có bản cập nhật (kèm trường `names: { vi, en, ko }` lấy từ `gi.yatta.moe/api/v2/{en,vi,kr}`). **Backend cũng đọc các file này** (xem ARCHITECTURE §6).
+- `web/src/data/characters.json` (126 mục) và `weapons.json` (222 mục) do `assets/dataminer2.py`, `assets/dataminer_weapons.py` sinh ra khi game có bản cập nhật (kèm trường `names: { vi, en, ko }` lấy từ `gi.yatta.moe/api/v2/{en,vi,kr}`). **Backend cũng đọc các file này** (xem ARCHITECTURE §6).
 - Ảnh: `web/public/character_cards/*.webp`, `web/public/weapons/*.png` theo `slug`.
 
 ## 7. Ràng buộc quan trọng
