@@ -154,4 +154,45 @@ describe('features/match/DraftSlotsBoard', () => {
     expect(costBadge?.textContent?.startsWith('2')).toBe(true)
     expect(extraBadge).toBeNull()
   })
+
+  it('ẩn cung mệnh, level và cost trên các thẻ Ban/Pick khi ở thể thức 3v3', () => {
+    const state = buildBoardState()
+    state.format = '3v3'
+    state.status = 'weapon_phase'
+    state.sides.blue.ownedCharacters = {
+      furina: { slug: 'furina', constellation: 4, level: 95 },
+      bennett: { slug: 'bennett', constellation: 6, level: 90 },
+    }
+    state.sides.blue.bans = ['bennett']
+    state.sides.blue.picks = [
+      {
+        slot: 0,
+        characterSlug: 'furina',
+        constellation: 4,
+        level: 95,
+        characterCost: 2,
+        weaponSlug: null,
+        refinement: 1,
+        weaponCost: 0,
+        weaponRefinementSeconds: 0,
+        totalSlotCost: 2,
+      },
+    ]
+
+    const { container } = render(
+      <DraftSlotsBoard state={state} canEditWeaponsForSide={() => false} />,
+    )
+
+    expect(container.querySelector('[data-slot-level]')).toBeNull()
+    expect(container.querySelector('[data-slot-cost]')).toBeNull()
+    expect(container.querySelector('[data-slot-extra]')).toBeNull()
+    const blueSlots = container.querySelector('[data-side-slots="blue"]')
+    expect(blueSlots?.textContent).toContain('Furina')
+    expect(blueSlots?.textContent).toContain('Bennett')
+    expect(blueSlots?.textContent).not.toMatch(/C4|C6|Lv95|Lv90/)
+    const pickTooltip = blueSlots?.querySelector('[title*="Furina"]')?.getAttribute('title')
+    expect(pickTooltip).toBe('PICK: Furina')
+    const banTooltip = blueSlots?.querySelector('[title*="Bennett"]')?.getAttribute('title')
+    expect(banTooltip).toBe('BAN: Bennett')
+  })
 })

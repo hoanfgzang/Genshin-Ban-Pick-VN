@@ -1035,6 +1035,37 @@ class RoomManager:
                                 side=raw_side,
                                 order=raw_order,
                             )
+                        elif action == "swap_3v3_rooms":
+                            raw_side = payload.get("side")
+                            if raw_side not in ("blue", "red"):
+                                raise AppError(
+                                    400,
+                                    "INVALID_SIDE",
+                                    "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
+                                    error_key="error.match.invalidSide",
+                                )
+                            from_room = payload.get("fromRoom")
+                            to_room = payload.get("toRoom")
+                            if (
+                                not isinstance(from_room, int)
+                                or isinstance(from_room, bool)
+                                or not isinstance(to_room, int)
+                                or isinstance(to_room, bool)
+                            ):
+                                raise AppError(
+                                    400,
+                                    "INVALID_LINEUP",
+                                    "Thứ tự vị trí đội hình không hợp lệ.",
+                                    error_key="error.match.invalidLineup",
+                                )
+                            next_state = draft_engine.swap_3v3_rooms(
+                                state,
+                                user_id=user.id,
+                                user_role=user.role,
+                                side=raw_side,
+                                from_room=from_room,
+                                to_room=to_room,
+                            )
                         elif action == "lock_weapons":
                             next_state = draft_engine.lock_weapons(state, user_id=user.id)
                         elif action == "use_signora":

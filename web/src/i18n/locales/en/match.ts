@@ -245,6 +245,7 @@ export const enMatch: Record<keyof typeof viMatch, string> = {
   'match.teams.redBadge': 'Red Team · Right',
   'match.teams.adminReorder': 'Admin: Edit order',
   'match.teams.reorderHint': 'Drag or click to swap slots',
+  'match.teams.dragRoomHint': 'Drag player name to another room to swap (moves all 8 characters together)',
   'match.teams.swapHalves': 'Swap Half 1 ↔ Half 2',
   'match.teams.half1': 'Half 1',
   'match.teams.half2': 'Half 2',

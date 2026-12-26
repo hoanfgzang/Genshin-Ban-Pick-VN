@@ -28,6 +28,7 @@ interface Props {
   canEditWeaponsForSide: (side: MatchSide) => boolean
   canEditWeaponSlot?: (side: MatchSide, pick: MatchPickSlot) => boolean
   onReorderLineup: (side: MatchSide, order: number[]) => void
+  onSwap3v3Rooms?: (side: MatchSide, fromRoom: number, toRoom: number) => void
   onSelectWeaponSlot: (side: MatchSide, pick: MatchPickSlot) => void
   onLockWeapons: () => void
   onRefreshInventory?: () => void
@@ -47,6 +48,7 @@ export function PostDraftTeamsStage({
   canEditWeaponsForSide,
   canEditWeaponSlot,
   onReorderLineup,
+  onSwap3v3Rooms,
   onSelectWeaponSlot,
   onLockWeapons,
   onRefreshInventory,
@@ -62,6 +64,11 @@ export function PostDraftTeamsStage({
     side: MatchSide
     fromIndex: number
     overIndex: number | null
+  } | null>(null)
+  const [roomDragState, setRoomDragState] = useState<{
+    side: MatchSide
+    fromRoom: number
+    overRoom: number | null
   } | null>(null)
   const [showRosters, setShowRosters] = useState(false)
   const [revealDone, setRevealDone] = useState(false)
@@ -132,13 +139,44 @@ export function PostDraftTeamsStage({
             const topSlots = roomOrder.slice(0, 4)
             const botSlots = roomOrder.slice(4, 8)
             const ownedForRoom = member?.ownedCharacters ?? sideState.ownedCharacters
+            const isCaptainMember = Boolean(
+              member?.player &&
+                sideState.player &&
+                member.player.userId === sideState.player.userId,
+            )
+            const canDragRoom = Boolean(canReorder && onSwap3v3Rooms && member?.player)
+            const isRoomDragSource =
+              roomDragState?.side === side && roomDragState.fromRoom === roomIdx
+            const isRoomDropTarget =
+              roomDragState?.side === side &&
+              roomDragState.overRoom === roomIdx &&
+              roomDragState.fromRoom !== roomIdx
 
             return (
               <div
                 key={`${side}-room-${roomIdx}`}
+                onDragOver={(e) => {
+                  if (!roomDragState || roomDragState.side !== side) return
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  if (roomDragState.overRoom !== roomIdx) {
+                    setRoomDragState((cur) => (cur ? { ...cur, overRoom: roomIdx } : null))
+                  }
+                }}
+                onDrop={(e) => {
+                  if (!roomDragState || roomDragState.side !== side) return
+                  e.preventDefault()
+                  const fromRoom = roomDragState.fromRoom
+                  setRoomDragState(null)
+                  if (fromRoom !== roomIdx) {
+                    onSwap3v3Rooms?.(side, fromRoom, roomIdx)
+                  }
+                }}
                 className={cn(
-                  'rounded-xl border bg-bg/45 p-2.5 sm:p-3',
+                  'rounded-xl border bg-bg/45 p-2.5 transition-colors sm:p-3',
                   missingCount > 0 ? 'border-danger/55' : 'border-line/70',
+                  isRoomDragSource && 'opacity-60',
+                  isRoomDropTarget && 'border-gold bg-gold/10 ring-2 ring-gold/80',
                 )}
               >
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line/50 pb-2">
@@ -146,16 +184,45 @@ export function PostDraftTeamsStage({
                     <span
                       className={cn(
                         'shrink-0 rounded px-2 py-0.5 text-[11px] font-extrabold uppercase',
-                        roomIdx === 0
+                        isCaptainMember
                           ? 'bg-gold/20 text-gold-strong'
                           : 'bg-panel-2 text-text',
                       )}
                     >
                       {t('match.teams.roomLabel', { n: roomIdx + 1 })}
-                      {roomIdx === 0 ? ` · ${t('match.teams.captainShort')}` : ''}
+                      {isCaptainMember ? ` · ${t('match.teams.captainShort')}` : ''}
                     </span>
                     {member?.player && (
-                      <div className="flex min-w-0 items-center gap-1.5">
+                      <div
+                        draggable={canDragRoom}
+                        title={canDragRoom ? t('match.teams.dragRoomHint') : undefined}
+                        onDragStart={
+                          canDragRoom
+                            ? (e) => {
+                                e.stopPropagation()
+                                e.dataTransfer.effectAllowed = 'move'
+                                e.dataTransfer.setData('text/plain', `room:${side}:${roomIdx}`)
+                                setSwapSource(null)
+                                setDragState(null)
+                                setRoomDragState({ side, fromRoom: roomIdx, overRoom: null })
+                              }
+                            : undefined
+                        }
+                        onDragEnd={canDragRoom ? () => setRoomDragState(null) : undefined}
+                        className={cn(
+                          'flex min-w-0 items-center gap-1.5',
+                          canDragRoom &&
+                            'cursor-grab rounded-md border border-line/70 bg-panel-2/80 px-2 py-0.5 transition-colors hover:border-gold/70 active:cursor-grabbing',
+                        )}
+                      >
+                        {canDragRoom && (
+                          <span
+                            aria-hidden="true"
+                            className="shrink-0 text-[11px] leading-none text-muted select-none"
+                          >
+                            ⋮⋮
+                          </span>
+                        )}
                         <UserAvatar
                           displayName={member.player.displayName}
                           avatarUrl={member.player.avatarUrl}
@@ -251,6 +318,7 @@ export function PostDraftTeamsStage({
                                 e.dataTransfer.effectAllowed = 'move'
                                 e.dataTransfer.setData('text/plain', `${side}:${lineupIndex}`)
                                 setSwapSource(null)
+                                setRoomDragState(null)
                                 setDragState({ side, fromIndex: lineupIndex, overIndex: null })
                               }}
                               onDragOver={(e) => {

@@ -243,6 +243,7 @@ export const koMatch: Record<keyof typeof viMatch, string> = {
   'match.teams.redBadge': '레드 팀 · 우',
   'match.teams.adminReorder': '관리자: 배치 편집',
   'match.teams.reorderHint': '드래그하거나 클릭해 위치 교환',
+  'match.teams.dragRoomHint': '플레이어 이름을 다른 방으로 드래그해 위치 교체 (캐릭터 8명 함께 이동)',
   'match.teams.swapHalves': '전반 ↔ 후반 교체',
   'match.teams.half1': '전반',
   'match.teams.half2': '후반',

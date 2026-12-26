@@ -367,3 +367,115 @@ def test_3v3_invites_up_to_six_and_participant_history(test_client: TestClient) 
     assert len(found["bluePlayers"]) == 3
     assert len(found["redPlayers"]) == 3
     assert host_id == found["bluePlayer"]["userId"]
+
+
+def test_3v3_swap_rooms_moves_player_and_characters() -> None:
+    state = draft_engine.create_initial_match_state(
+        code="T3SWAP",
+        ruleset_id="rs-1",
+        ruleset_name="Standard",
+        ruleset=default_ruleset_config(),
+        host_user_id="b0",
+        match_format="3v3",
+    )
+    for side, prefix in (("blue", "b"), ("red", "r")):
+        for idx in range(3):
+            uid = f"{prefix}{idx}"
+            state = draft_engine.select_side(
+                state,
+                user_id=uid,
+                uid=f"82000000{prefix}{idx}",
+                display_name=uid.upper(),
+                owned_characters={},
+                side=side,  # type: ignore[arg-type]
+                member_index=idx,
+            )
+    for uid in ("b0", "b1", "b2", "r0", "r1", "r2"):
+        state = draft_engine.set_ready(state, user_id=uid, ready=True)
+
+    slugs = _non_traveler_slugs(50)
+    idx = 0
+    while state.status == "drafting":
+        step = draft_engine.get_current_step(state)
+        assert step is not None
+        actor = "b0" if step.side == "blue" else "r0"
+        state = draft_engine.apply_draft_action(state, user_id=actor, character_slug=slugs[idx])
+        idx += 1
+
+    assert state.status == "weapon_phase"
+    orig_lineup = list(state.sides["blue"].lineup)
+    room0_orig = orig_lineup[0:8]
+    room1_orig = orig_lineup[8:16]
+    room2_orig = orig_lineup[16:24]
+
+    # Non-captain cannot swap rooms
+    try:
+        draft_engine.swap_3v3_rooms(state, user_id="b1", side="blue", from_room=1, to_room=2)
+        raise AssertionError("Expected 403 for non-captain")
+    except AppError as err:
+        assert err.status_code == 403
+        assert err.error_key == "error.match.onlyCaptainAction"
+
+    # Captain swaps Room 2 (b1) <-> Room 3 (b2)
+    state = draft_engine.swap_3v3_rooms(state, user_id="b0", side="blue", from_room=1, to_room=2)
+    blue = state.sides["blue"]
+    assert [m.player.user_id for m in blue.members if m.player] == ["b0", "b2", "b1"]
+    assert [m.slot_index for m in blue.members] == [0, 1, 2]
+    assert blue.lineup[0:8] == room0_orig
+    assert blue.lineup[8:16] == room2_orig
+    assert blue.lineup[16:24] == room1_orig
+    assert all(blue.picks[p].assigned_member_index == 1 for p in room2_orig)
+    assert all(blue.picks[p].assigned_member_index == 2 for p in room1_orig)
+    assert blue.player is not None and blue.player.user_id == "b0"
+
+    # Captain swaps themselves: Room 1 (b0) <-> Room 2 (b2)
+    state = draft_engine.swap_3v3_rooms(state, user_id="b0", side="blue", from_room=0, to_room=1)
+    blue = state.sides["blue"]
+    assert [m.player.user_id for m in blue.members if m.player] == ["b2", "b0", "b1"]
+    assert [m.slot_index for m in blue.members] == [0, 1, 2]
+    assert blue.lineup[0:8] == room2_orig
+    assert blue.lineup[8:16] == room0_orig
+    assert blue.lineup[16:24] == room1_orig
+    # Captain identity preserved
+    assert blue.player is not None and blue.player.user_id == "b0"
+
+    # b2 (now at index 0) is still NOT Captain
+    try:
+        draft_engine.swap_3v3_rooms(state, user_id="b2", side="blue", from_room=0, to_room=1)
+        raise AssertionError("Expected 403 for non-captain seated at room 1")
+    except AppError as err:
+        assert err.status_code == 403
+        assert err.error_key == "error.match.onlyCaptainAction"
+
+    # Original captain b0 (now at index 1) can still reorder rooms and lock weapons
+    state = draft_engine.swap_3v3_rooms(state, user_id="b0", side="blue", from_room=1, to_room=0)
+    assert [m.player.user_id for m in state.sides["blue"].members if m.player] == ["b0", "b2", "b1"]
+    state = draft_engine.lock_weapons(state, user_id="b0")
+    state = draft_engine.lock_weapons(state, user_id="r0")
+    assert state.status == "scoring"
+
+    # Draft chambers swap along with rooms
+    state = draft_engine.update_chamber_draft(
+        state,
+        user_id="b2",
+        chambers=[
+            {"minutes": "1", "seconds": "0"},
+            {"minutes": "7", "seconds": "20"},
+            {"minutes": "1", "seconds": "0"},
+        ],
+    )
+    state = draft_engine.update_chamber_draft(
+        state,
+        user_id="b1",
+        chambers=[
+            {"minutes": "1", "seconds": "0"},
+            {"minutes": "1", "seconds": "0"},
+            {"minutes": "8", "seconds": "45"},
+        ],
+    )
+    state = draft_engine.swap_3v3_rooms(state, user_id="b0", side="blue", from_room=1, to_room=2)
+    draft = state.sides["blue"].draft_chambers
+    assert draft is not None
+    assert (draft[1].minutes, draft[1].seconds) == ("8", "45")
+    assert (draft[2].minutes, draft[2].seconds) == ("7", "20")
+

@@ -93,7 +93,12 @@ export function MatchPage() {
       mySide = 'red'
     }
   }
-  const isCaptain = !is3v3 ? mySide !== null : myMemberIndex === 0
+  const isCaptain = !is3v3
+    ? mySide !== null
+    : mySide !== null &&
+      (state.sides[mySide].player?.userId
+        ? state.sides[mySide].player?.userId === user?.id
+        : myMemberIndex === 0)
 
   const seatedUserIds: string[] = is3v3
     ? (['blue', 'red'] as const).flatMap((sKey) =>
@@ -398,6 +403,9 @@ export function MatchPage() {
               onReorderLineup={(side, order) =>
                 sendAction({ action: 'reorder_lineup', side, order })
               }
+              onSwap3v3Rooms={(side, fromRoom, toRoom) =>
+                sendAction({ action: 'swap_3v3_rooms', side, fromRoom, toRoom })
+              }
               onSelectWeaponSlot={(side, pick) => setWeaponTarget({ side, slot: pick.slot })}
               onLockWeapons={() => sendAction({ action: 'lock_weapons' })}
               onRefreshInventory={() => sendAction({ action: 'refresh_inventory' })}
@@ -436,6 +444,9 @@ export function MatchPage() {
                   canEditWeaponSlot={canEditWeaponSlot}
                   onReorderLineup={(side, order) =>
                     sendAction({ action: 'reorder_lineup', side, order })
+                  }
+                  onSwap3v3Rooms={(side, fromRoom, toRoom) =>
+                    sendAction({ action: 'swap_3v3_rooms', side, fromRoom, toRoom })
                   }
                   onSelectWeaponSlot={(side, pick) => setWeaponTarget({ side, slot: pick.slot })}
                   onLockWeapons={() => sendAction({ action: 'lock_weapons' })}

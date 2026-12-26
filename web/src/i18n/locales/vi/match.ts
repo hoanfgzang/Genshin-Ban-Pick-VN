@@ -243,6 +243,7 @@ export const viMatch = {
   'match.teams.redBadge': 'Đội Đỏ · Phải',
   'match.teams.adminReorder': 'Admin: Sửa vị trí',
   'match.teams.reorderHint': 'Kéo thả hoặc bấm để đổi vị trí',
+  'match.teams.dragRoomHint': 'Kéo tên người chơi sang phòng khác để đổi chỗ (mang theo cả 8 nhân vật)',
   'match.teams.swapHalves': 'Đổi Half 1 ↔ Half 2',
   'match.teams.half1': 'Half 1',
   'match.teams.half2': 'Half 2',

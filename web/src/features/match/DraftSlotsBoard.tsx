@@ -52,6 +52,7 @@ export function DraftSlotsBoard({
   const [showFullBoardMobile, setShowFullBoardMobile] = useState(false)
   const [showMobileStats, setShowMobileStats] = useState(false)
   const isPostDraft = state.status !== 'drafting'
+  const is3v3Format = state.format === '3v3'
   const activeStep =
     state.status === 'drafting' ? state.ruleset.draftSteps[state.currentStepIndex] ?? null : null
   const useReserveTime = Boolean(state.ruleset.useReserveTime)
@@ -204,7 +205,7 @@ export function DraftSlotsBoard({
     state.format === '3v3' ||
     board.blue.pickRows.reduce((s, r) => s + r.length, 0) > 12 ||
     board.red.pickRows.reduce((s, r) => s + r.length, 0) > 12
-  const pickChunkSize = is3v3Board ? 8 : 4
+  const pickChunkSize = is3v3Board ? 6 : 4
 
   const { maxPickCols, maxBanCols } = useMemo(() => {
     const pickLens = [
@@ -222,15 +223,16 @@ export function DraftSlotsBoard({
   }, [board, pickChunkSize])
 
   const pickSlotSizeCls = is3v3Board
-    ? '[--slot-w:2.5rem] md:[--slot-w:2.5rem] lg:[--slot-w:2.75rem] xl:[--slot-w:2.875rem] 2xl:[--slot-w:3.5rem] min-[1680px]:[--slot-w:4rem]'
+    ? '[--slot-w:3.5rem] md:[--slot-w:3.5rem] lg:[--slot-w:3.75rem] xl:[--slot-w:4rem] 2xl:[--slot-w:4.75rem] min-[1680px]:[--slot-w:5.5rem]'
     : maxBanCols >= 3
       ? '[--slot-w:2.75rem] md:[--slot-w:2.75rem] lg:[--slot-w:3.5rem] xl:[--slot-w:3.25rem] 2xl:[--slot-w:4rem] min-[1680px]:[--slot-w:4.75rem]'
       : maxPickCols <= 3
         ? '[--slot-w:3rem] md:[--slot-w:3.75rem] lg:[--slot-w:4.75rem] xl:[--slot-w:4.5rem] 2xl:[--slot-w:5.5rem] min-[1680px]:[--slot-w:6.25rem]'
         : '[--slot-w:2.75rem] md:[--slot-w:3rem] lg:[--slot-w:4.25rem] xl:[--slot-w:3.75rem] 2xl:[--slot-w:4.75rem] min-[1680px]:[--slot-w:5.5rem]'
 
-  const banSlotSizeCls =
-    maxBanCols >= 3
+  const banSlotSizeCls = is3v3Board
+    ? 'md:[--slot-w:3.25rem] lg:[--slot-w:4rem] xl:[--slot-w:4.5rem] 2xl:[--slot-w:5.25rem] min-[1680px]:[--slot-w:6rem]'
+    : maxBanCols >= 3
       ? 'md:[--slot-w:2.25rem] lg:[--slot-w:2.875rem] xl:[--slot-w:2.75rem] 2xl:[--slot-w:3.375rem] min-[1680px]:[--slot-w:3.875rem]'
       : maxPickCols <= 3
         ? 'md:[--slot-w:3.125rem] lg:[--slot-w:4rem] xl:[--slot-w:3.625rem] 2xl:[--slot-w:4.5rem] min-[1680px]:[--slot-w:5rem]'
@@ -350,8 +352,12 @@ export function DraftSlotsBoard({
       <div
         className={cn(
           'relative flex shrink-0 flex-col overflow-hidden border transition',
-          isBan ? 'aspect-[3/4]' : 'aspect-[3/4.5]',
-          fluidMobile ? 'w-full md:w-[var(--slot-w)]' : 'w-[var(--slot-w)]',
+          isBan || is3v3Format ? 'aspect-[3/4]' : 'aspect-[3/4.5]',
+          fluidMobile
+            ? is3v3Board
+              ? 'w-full xl:w-[var(--slot-w)]'
+              : 'w-full md:w-[var(--slot-w)]'
+            : 'w-[var(--slot-w)]',
           roundingCls,
           isActive
             ? 'draft-slot-active-ring z-20 border-gold-strong/60 bg-gold/20 shadow-[0_0_16px_rgba(244,223,168,0.5)]'
@@ -372,16 +378,18 @@ export function DraftSlotsBoard({
         )}
         title={
           char && charName
-            ? `${isBan ? 'BAN' : 'PICK'}${isActive ? t('match.board.pickingTag') : ''}: ${charName}${constellation !== null ? ` (C${constellation})` : ''}${
-                pickInfo
-                  ? `${t('match.board.pickCostDetail', {
-                      level: pickInfo.level,
-                      total: formatCost(pickInfo.totalCost),
-                      char: formatCost(pickInfo.characterCost),
-                      weapon: formatCost(pickInfo.weaponCost),
-                    })}${pickInfo.extraSeconds > 0 ? ` · +${formatSeconds(pickInfo.extraSeconds)}` : ''}`
-                  : ''
-              }`
+            ? is3v3Format
+              ? `${isBan ? 'BAN' : 'PICK'}${isActive ? t('match.board.pickingTag') : ''}: ${charName}`
+              : `${isBan ? 'BAN' : 'PICK'}${isActive ? t('match.board.pickingTag') : ''}: ${charName}${constellation !== null ? ` (C${constellation})` : ''}${
+                  pickInfo
+                    ? `${t('match.board.pickCostDetail', {
+                        level: pickInfo.level,
+                        total: formatCost(pickInfo.totalCost),
+                        char: formatCost(pickInfo.characterCost),
+                        weapon: formatCost(pickInfo.weaponCost),
+                      })}${pickInfo.extraSeconds > 0 ? ` · +${formatSeconds(pickInfo.extraSeconds)}` : ''}`
+                    : ''
+                }`
             : cell.status === 'done' && isBan
               ? t('match.board.skipBan')
               : `${t('match.board.stepTitle', {
@@ -426,7 +434,7 @@ export function DraftSlotsBoard({
                   {t('match.board.selectingBadge')}
                 </span>
               )}
-              {pickInfo && (
+              {!is3v3Format && pickInfo && (
                 <span
                   data-slot-level
                   className={cn(
@@ -441,7 +449,7 @@ export function DraftSlotsBoard({
                   Lv{pickInfo.level}
                 </span>
               )}
-              {constellation !== null && (
+              {!is3v3Format && constellation !== null && (
                 <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 py-0.5 font-mono text-[9px] font-extrabold leading-none text-gold-strong lg:text-[10px] 2xl:text-[11px]">
                   C{constellation}
                 </span>
@@ -464,7 +472,7 @@ export function DraftSlotsBoard({
             <div className="truncate bg-white px-1 py-0.5 text-center text-[9px] font-bold leading-tight text-black lg:text-[10px] 2xl:py-1 2xl:text-xs">
               {charName}
             </div>
-            {pickInfo && (
+            {!is3v3Format && pickInfo && (
               <div className="flex flex-wrap items-center justify-center gap-x-1 bg-black/85 px-1 py-0.5 font-mono text-[9px] font-bold leading-tight lg:text-[10px] 2xl:py-1 2xl:text-xs">
                 <span data-slot-cost className="text-gold-strong">
                   {formatCost(pickInfo.totalCost)}
@@ -547,11 +555,11 @@ export function DraftSlotsBoard({
           className={cn(
             spaced
               ? cn(
-                  'grid w-full gap-1 sm:gap-1.5 md:w-auto',
+                  'grid w-full gap-1 sm:gap-1.5',
                   is3v3Board
-                    ? 'grid-cols-4 md:grid-cols-6 xl:flex xl:flex-nowrap xl:items-center xl:gap-1 2xl:gap-1.5'
+                    ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-6 xl:flex xl:w-auto xl:flex-nowrap xl:items-center xl:gap-1 2xl:gap-1.5'
                     : cn(
-                        'md:flex md:flex-nowrap md:items-center md:gap-1.5 lg:gap-2 2xl:gap-2.5',
+                        'md:flex md:w-auto md:flex-nowrap md:items-center md:gap-1.5 lg:gap-2 2xl:gap-2.5',
                         maxPickCols <= 3 ? 'grid-cols-3' : 'grid-cols-4',
                       ),
                 )
@@ -578,7 +586,14 @@ export function DraftSlotsBoard({
     const flatBans = rows.flat()
     if (flatBans.length === 0) return null
     return (
-      <div className="flex flex-wrap items-center justify-center gap-1 [--slot-w:2.75rem] sm:[--slot-w:3.25rem]">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-center gap-1',
+          is3v3Board
+            ? '[--slot-w:3.5rem] sm:[--slot-w:4.25rem]'
+            : '[--slot-w:2.75rem] sm:[--slot-w:3.25rem]',
+        )}
+      >
         {flatBans.map((cell) => renderCell(cell, 'single', false))}
       </div>
     )

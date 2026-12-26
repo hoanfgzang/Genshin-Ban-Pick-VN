@@ -127,7 +127,10 @@ def _find_user_side(state: MatchState, user_id: str) -> SideName | None:
 def _is_side_captain(state: MatchState, user_id: str, side: SideName) -> bool:
     if not _is_3v3(state):
         return _find_user_side(state, user_id) == side
-    members = state.sides[side].members
+    side_state = state.sides[side]
+    if side_state.player is not None:
+        return side_state.player.user_id == user_id
+    members = side_state.members
     if not members or members[0].player is None:
         return False
     return members[0].player.user_id == user_id
@@ -1964,6 +1967,107 @@ def reorder_lineup(
         _sync_3v3_side_member_assignments(next_side, next_state.ruleset)
         if next_side.score_submitted and next_side.chamber_total_seconds is not None:
             next_side.final_score = _compute_final_score(next_side)
+    return next_state
+
+
+def swap_3v3_rooms(
+    state: MatchState,
+    *,
+    user_id: str,
+    user_role: str = "player",
+    side: SideName,
+    from_room: int,
+    to_room: int,
+) -> MatchState:
+    if not _is_3v3(state):
+        raise bad_request(
+            "INVALID_FORMAT",
+            "Chỉ hỗ trợ đổi phòng ở thể thức 3v3.",
+        )
+
+    is_admin = user_role == "admin"
+    allowed_phases = (
+        ("weapon_phase", "scoring", "finished") if is_admin else ("weapon_phase", "scoring")
+    )
+    if state.status not in allowed_phases:
+        raise bad_request(
+            "INVALID_PHASE",
+            "Chỉ có thể sắp xếp đội hình sau khi hoàn tất Ban/Pick.",
+            error_key="error.match.reorderPhaseOnly",
+        )
+
+    if not is_admin:
+        actor_side = _find_user_side(state, user_id)
+        if actor_side != side:
+            raise forbidden(
+                "Bạn chỉ có thể điều chỉnh vị trí đội hình bên đội của mình.",
+                error_key="error.match.reorderOwnSideOnly",
+            )
+        if not _is_side_captain(state, user_id, side):
+            raise forbidden(
+                "Chỉ Đội trưởng (Phòng 1) mới có thể sắp xếp lại 24 nhân vật của đội.",
+                error_key="error.match.onlyCaptainAction",
+            )
+
+    side_state = state.sides[side]
+    room_count = len(side_state.members)
+    if (
+        isinstance(from_room, bool)
+        or isinstance(to_room, bool)
+        or not isinstance(from_room, int)
+        or not isinstance(to_room, int)
+        or from_room not in range(room_count)
+        or to_room not in range(room_count)
+    ):
+        raise bad_request(
+            "INVALID_LINEUP",
+            "Thứ tự vị trí đội hình không hợp lệ.",
+            error_key="error.match.invalidLineup",
+        )
+
+    if from_room == to_room:
+        return state
+
+    next_state = state.model_copy(deep=True)
+    next_side = next_state.sides[side]
+    _ensure_lineup(next_side)
+
+    next_side.members[from_room], next_side.members[to_room] = (
+        next_side.members[to_room],
+        next_side.members[from_room],
+    )
+    next_side.members[from_room].slot_index = from_room
+    next_side.members[to_room].slot_index = to_room
+
+    if len(next_side.lineup) >= max(from_room, to_room) * 8 + 8:
+        a_start, a_end = from_room * 8, from_room * 8 + 8
+        b_start, b_end = to_room * 8, to_room * 8 + 8
+        slice_a = list(next_side.lineup[a_start:a_end])
+        slice_b = list(next_side.lineup[b_start:b_end])
+        next_side.lineup[a_start:a_end] = slice_b
+        next_side.lineup[b_start:b_end] = slice_a
+
+    if next_side.chambers is not None and len(next_side.chambers) == 3:
+        next_side.chambers[from_room], next_side.chambers[to_room] = (
+            next_side.chambers[to_room],
+            next_side.chambers[from_room],
+        )
+
+    if next_side.chamber_diffs is not None and len(next_side.chamber_diffs) == 3:
+        next_side.chamber_diffs[from_room], next_side.chamber_diffs[to_room] = (
+            next_side.chamber_diffs[to_room],
+            next_side.chamber_diffs[from_room],
+        )
+
+    if next_side.draft_chambers is not None and len(next_side.draft_chambers) == 3:
+        next_side.draft_chambers[from_room], next_side.draft_chambers[to_room] = (
+            next_side.draft_chambers[to_room],
+            next_side.draft_chambers[from_room],
+        )
+
+    _sync_3v3_side_member_assignments(next_side, next_state.ruleset)
+    if next_side.score_submitted and next_side.chamber_total_seconds is not None:
+        next_side.final_score = _compute_final_score(next_side)
     return next_state
 
 
