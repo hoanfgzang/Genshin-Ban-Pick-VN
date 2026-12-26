@@ -530,4 +530,11 @@ export const enCommon: Record<CommonTranslationKey, string> = {
   'error.invite.matchFull': 'The match room already has 2 players.',
   'error.invite.cooldown': 'You recently invited this player. Please wait {{seconds}}s.',
   'error.invite.notFound': 'Notification not found.',
+  'error.match.invalidSeat': 'Seat index must be between Room 1 and Room 3.',
+  'error.match.seatTaken': 'This seat is already taken.',
+  'error.match.onlyCaptainDraft': 'Only the Captain (Room 1) can Ban/Pick for the team.',
+  'error.match.onlyCaptainAction': 'Only the Captain (Room 1) can perform this action.',
+  'error.match.onlyCaptainSubmitScores': 'Only the Captain (Room 1) or Admin can submit all 3 room scores.',
+  'error.match.onlyOwnRoomWeapon': 'You can only edit weapons for characters assigned to your room.',
+  'error.match.travelerMax3v3': 'Each team can pick at most 3 different Traveler elements (1 per member).',
 }

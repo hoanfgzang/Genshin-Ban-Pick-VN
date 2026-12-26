@@ -74,11 +74,37 @@ export function MatchPage() {
   }
 
   const isAdmin = Boolean(user && !user.isGuest && user.role === 'admin')
+  const is3v3 = state.format === '3v3'
   let mySide: MatchSide | null = null
+  let myMemberIndex: number | null = null
   if (user && !user.isGuest) {
-    if (state.sides.blue.player?.userId === user.id) mySide = 'blue'
-    else if (state.sides.red.player?.userId === user.id) mySide = 'red'
+    if (is3v3) {
+      for (const sKey of ['blue', 'red'] as const) {
+        const hit = (state.sides[sKey].members ?? []).find((m) => m.player?.userId === user.id)
+        if (hit) {
+          mySide = sKey
+          myMemberIndex = hit.slotIndex
+          break
+        }
+      }
+    } else if (state.sides.blue.player?.userId === user.id) {
+      mySide = 'blue'
+    } else if (state.sides.red.player?.userId === user.id) {
+      mySide = 'red'
+    }
   }
+  const isCaptain = !is3v3 ? mySide !== null : myMemberIndex === 0
+
+  const seatedUserIds: string[] = is3v3
+    ? (['blue', 'red'] as const).flatMap((sKey) =>
+        (state.sides[sKey].members ?? [])
+          .map((m) => m.player?.userId)
+          .filter((id): id is string => Boolean(id)),
+      )
+    : ([state.sides.blue.player?.userId, state.sides.red.player?.userId].filter(
+        Boolean,
+      ) as string[])
+  const hasEmptySeat = is3v3 ? seatedUserIds.length < 6 : seatedUserIds.length < 2
 
   const copyInviteLink = async () => {
     try {
@@ -100,8 +126,29 @@ export function MatchPage() {
     return (
       (state.status === 'drafting' || state.status === 'weapon_phase') &&
       mySide === side &&
-      !state.sides[side].weaponsLocked
+      !state.sides[side].weaponsLocked &&
+      (!is3v3 || isCaptain)
     )
+  }
+
+  const canEditWeaponSlot = (side: MatchSide, pick: MatchPickSlot): boolean => {
+    if (isAdmin) {
+      return (
+        state.status === 'drafting' ||
+        state.status === 'weapon_phase' ||
+        state.status === 'scoring'
+      )
+    }
+    if (
+      (state.status !== 'drafting' && state.status !== 'weapon_phase') ||
+      mySide !== side ||
+      state.sides[side].weaponsLocked
+    ) {
+      return false
+    }
+    if (!is3v3) return true
+    if (isCaptain) return true
+    return pick.assignedMemberIndex === myMemberIndex
   }
 
   const canReorderSide = (side: MatchSide): boolean => {
@@ -112,18 +159,25 @@ export function MatchPage() {
         state.status === 'finished'
       )
     }
-    return (state.status === 'weapon_phase' || state.status === 'scoring') && mySide === side
+    return (
+      (state.status === 'weapon_phase' || state.status === 'scoring') &&
+      mySide === side &&
+      isCaptain
+    )
   }
 
   const activePick: MatchPickSlot | null = weaponTarget
     ? (state.sides[weaponTarget.side].picks[weaponTarget.slot] ?? null)
     : null
+  const activeOwnedMapForModal =
+    activePick && weaponTarget
+      ? is3v3 && activePick.assignedMemberIndex !== null && activePick.assignedMemberIndex !== undefined
+        ? state.sides[weaponTarget.side].members?.[activePick.assignedMemberIndex]?.ownedCharacters
+        : state.sides[weaponTarget.side].ownedCharacters
+      : undefined
   const weaponModalCharacter =
     activePick && weaponTarget
-      ? resolveCharacterForOwned(
-          activePick.characterSlug,
-          state.sides[weaponTarget.side].ownedCharacters,
-        ) ?? null
+      ? resolveCharacterForOwned(activePick.characterSlug, activeOwnedMapForModal) ?? null
       : null
   const isBo3 = state.format === 'bo3'
   const currentGame = state.currentGame ?? 1
@@ -168,15 +222,24 @@ export function MatchPage() {
           </Button>
           {state.status === 'lobby' &&
             Boolean(user && !user.isGuest) &&
-            !(state.sides.blue.player && state.sides.red.player) && (
+            hasEmptySeat && (
               <Button size="sm" variant="primary" onClick={() => setInviteOpen(true)}>
                 {t('invite.button')}
               </Button>
             )}
-          <span className="rounded-md border border-gold/40 bg-gold/10 px-2 py-0.5 text-[11px] font-extrabold text-gold-strong">
+          <span
+            className={cn(
+              'rounded-md border px-2 py-0.5 text-[11px] font-extrabold',
+              is3v3
+                ? 'border-amber-400/50 bg-amber-500/15 text-amber-300'
+                : 'border-gold/40 bg-gold/10 text-gold-strong',
+            )}
+          >
             {isBo3
               ? t('match.bo3GameBadge', { current: currentGame, max: state.maxGames ?? 3 })
-              : 'BO1'}
+              : is3v3
+                ? t('match.format3v3Badge')
+                : 'BO1'}
           </span>
           <span className="text-xs text-muted">
             {t('match.rulesetLabel')} <strong className="text-text">{state.rulesetName}</strong>
@@ -209,7 +272,14 @@ export function MatchPage() {
           state={state}
           user={user}
           mySide={mySide}
-          onSelectSide={(side) => sendAction({ action: 'select_side', side })}
+          myMemberIndex={myMemberIndex}
+          onSelectSide={(side, memberIndex) =>
+            sendAction({
+              action: 'select_side',
+              side,
+              ...(memberIndex !== undefined ? { memberIndex } : {}),
+            })
+          }
           onSetReady={(ready) => sendAction({ action: 'set_ready', ready })}
           onRefreshInventory={() => sendAction({ action: 'refresh_inventory' })}
           onOpenInvite={() => setInviteOpen(true)}
@@ -301,6 +371,7 @@ export function MatchPage() {
               key={`draft-g${currentGame}`}
               state={state}
               mySide={mySide}
+              isCaptain={isCaptain}
               isAdmin={isAdmin}
               countdown={countdown}
               selectedSlug={effectiveHoverSlug}
@@ -318,14 +389,18 @@ export function MatchPage() {
               key={`teams-g${currentGame}`}
               state={state}
               mySide={mySide}
+              myMemberIndex={myMemberIndex}
+              isCaptain={isCaptain}
               isAdmin={isAdmin}
               canReorderSide={canReorderSide}
               canEditWeaponsForSide={canEditWeaponsForSide}
+              canEditWeaponSlot={canEditWeaponSlot}
               onReorderLineup={(side, order) =>
                 sendAction({ action: 'reorder_lineup', side, order })
               }
               onSelectWeaponSlot={(side, pick) => setWeaponTarget({ side, slot: pick.slot })}
               onLockWeapons={() => sendAction({ action: 'lock_weapons' })}
+              onRefreshInventory={() => sendAction({ action: 'refresh_inventory' })}
               onRequestWeaponUnlock={() => sendAction({ action: 'request_weapon_unlock' })}
               onUseSignora={() => sendAction({ action: 'use_signora' })}
               onUndoStep={() => sendAction({ action: 'undo_draft_step' })}
@@ -335,9 +410,11 @@ export function MatchPage() {
             <>
               <div className="order-1 xl:order-2">
                 <MatchScoringPhase
-                  key={`scoring-g${currentGame}-${mySide ?? 'spec'}`}
+                  key={`scoring-g${currentGame}-${mySide ?? 'spec'}-${myMemberIndex ?? 'cap'}`}
                   state={state}
                   mySide={mySide}
+                  myMemberIndex={myMemberIndex}
+                  isCaptain={isCaptain}
                   isAdmin={isAdmin}
                   onSubmitScores={(side, chambers) => sendAction({ action: 'submit_scores', side, chambers })}
                   onUpdateChamberDraft={(side, chambers) =>
@@ -351,14 +428,18 @@ export function MatchPage() {
                   key={`teams-g${currentGame}`}
                   state={state}
                   mySide={mySide}
+                  myMemberIndex={myMemberIndex}
+                  isCaptain={isCaptain}
                   isAdmin={isAdmin}
                   canReorderSide={canReorderSide}
                   canEditWeaponsForSide={canEditWeaponsForSide}
+                  canEditWeaponSlot={canEditWeaponSlot}
                   onReorderLineup={(side, order) =>
                     sendAction({ action: 'reorder_lineup', side, order })
                   }
                   onSelectWeaponSlot={(side, pick) => setWeaponTarget({ side, slot: pick.slot })}
                   onLockWeapons={() => sendAction({ action: 'lock_weapons' })}
+                  onRefreshInventory={() => sendAction({ action: 'refresh_inventory' })}
                   onRequestWeaponUnlock={() => sendAction({ action: 'request_weapon_unlock' })}
                   onUseSignora={() => sendAction({ action: 'use_signora' })}
                   onUndoStep={() => sendAction({ action: 'undo_draft_step' })}
@@ -416,11 +497,7 @@ export function MatchPage() {
           open={inviteOpen}
           onOpenChange={setInviteOpen}
           matchCode={state.code}
-          excludeUserIds={
-            [state.sides.blue.player?.userId, state.sides.red.player?.userId].filter(
-              Boolean,
-            ) as string[]
-          }
+          excludeUserIds={seatedUserIds}
         />
       )}
     </div>

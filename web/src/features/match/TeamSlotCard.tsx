@@ -78,6 +78,7 @@ export function TeamSlotCard({
   const isWeaponSignatureActive = Boolean(
     activeWeaponCustom && getWeaponCustomCostMode(activeWeaponCustom) === 'signature',
   )
+  const isUnownedByMember = pick.isOwnedByMember === false
 
   const cardInner = (
     <>
@@ -85,10 +86,14 @@ export function TeamSlotCard({
       <div
         className={cn(
           'relative min-h-0 flex-1 overflow-hidden bg-gradient-to-b',
-          char?.rarity === 5 ? 'from-r5-from/85 via-bg/70 to-r5-to/90' : 'from-r4-from/85 via-bg/70 to-r4-to/90',
+          isUnownedByMember
+            ? 'from-bg via-bg/80 to-bg'
+            : char?.rarity === 5
+              ? 'from-r5-from/85 via-bg/70 to-r5-to/90'
+              : 'from-r4-from/85 via-bg/70 to-r4-to/90',
         )}
       >
-        {char?.element && (
+        {char?.element && !isUnownedByMember && (
           <div
             aria-hidden="true"
             className={cn('pointer-events-none absolute inset-0 bg-gradient-to-t', ELEMENT_GLOW[char.element])}
@@ -104,9 +109,18 @@ export function TeamSlotCard({
             className={cn(
               'absolute inset-0 size-full select-none transition-transform duration-200',
               char.card ? 'object-cover object-center' : 'object-contain p-2',
+              isUnownedByMember && 'opacity-60 grayscale contrast-110',
               canReorder && 'group-hover:scale-105',
             )}
           />
+        )}
+
+        {isUnownedByMember && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 px-1">
+            <span className="rounded border border-danger/70 bg-black/85 px-1.5 py-0.5 text-center text-[10px] font-black tracking-wide text-danger uppercase shadow">
+              {t('match.slot.notOwned')}
+            </span>
+          </div>
         )}
 
         {/* Số thứ tự vị trí trong team (1..4) & badge Custom Cost */}
@@ -139,18 +153,24 @@ export function TeamSlotCard({
 
         {/* Lv | C{n} & cost nổi bật trên đáy ảnh chân dung */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-1 pt-4 pb-1 sm:px-1.5">
-          <span
-            className={cn(
-              'rounded px-1 py-0.5 font-mono text-[9px] font-black leading-none sm:text-[10.3px]',
-              pick.level === 100
-                ? 'bg-gradient-to-r from-gold-strong to-geo text-bg'
-                : pick.level === 95
-                  ? 'bg-hydro text-bg'
-                  : 'bg-black/75 text-white',
-            )}
-          >
-            {pick.level}|C{pick.constellation}
-          </span>
+          {isUnownedByMember ? (
+            <span className="rounded bg-danger/20 px-1 py-0.5 font-mono text-[9px] font-black leading-none text-danger sm:text-[10.3px]">
+              {t('match.slot.notOwned')}
+            </span>
+          ) : (
+            <span
+              className={cn(
+                'rounded px-1 py-0.5 font-mono text-[9px] font-black leading-none sm:text-[10.3px]',
+                pick.level === 100
+                  ? 'bg-gradient-to-r from-gold-strong to-geo text-bg'
+                  : pick.level === 95
+                    ? 'bg-hydro text-bg'
+                    : 'bg-black/75 text-white',
+              )}
+            >
+              {pick.level}|C{pick.constellation}
+            </span>
+          )}
           {pick.characterCost > 0 && (
             <span className="rounded bg-black/80 px-1 py-0.5 text-[9px] font-bold leading-none text-gold-strong sm:text-[10.3px]">
               +{formatCost(pick.characterCost)}
@@ -192,7 +212,9 @@ export function TeamSlotCard({
               ? 'border-gold-strong ring-2 ring-gold-strong shadow-[0_0_18px_rgba(244,223,168,0.45)]'
               : isDropTarget
                 ? 'scale-[1.03] border-gold-strong ring-2 ring-gold'
-                : 'border-line/80 hover:-translate-y-0.5 hover:border-gold',
+                : isUnownedByMember
+                  ? 'border-danger/80 hover:-translate-y-0.5 hover:border-danger'
+                  : 'border-line/80 hover:-translate-y-0.5 hover:border-gold',
           )}
         >
           {cardInner}
@@ -200,7 +222,10 @@ export function TeamSlotCard({
       ) : (
         <div
           title={charTitle}
-          className="relative flex aspect-[2/3.5] min-h-28 w-full flex-col overflow-hidden rounded-lg border border-line/80 sm:aspect-[2/4.1] sm:min-h-36 xl:aspect-[2/4.6] xl:min-h-48"
+          className={cn(
+            'relative flex aspect-[2/3.5] min-h-28 w-full flex-col overflow-hidden rounded-lg border sm:aspect-[2/4.1] sm:min-h-36 xl:aspect-[2/4.6] xl:min-h-48',
+            isUnownedByMember ? 'border-danger/80' : 'border-line/80',
+          )}
         >
           {cardInner}
         </div>

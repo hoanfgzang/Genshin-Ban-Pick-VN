@@ -432,4 +432,33 @@ export const koMatch: Record<keyof typeof viMatch, string> = {
   'match.winReason.fewer_4star': '4★ 캐릭터가 더 적어 타이브레이크 승리',
   'match.winReason.forfeit_timeout': '상대 제한 시간 초과로 기권승',
   'match.winReason.draw': '동점 무승부 (타이브레이크 적용 후)',
+
+  // 3v3 BETA Tournament Format
+  'lobby.format3v3': '3v3 · BETA (6인)',
+  'lobby.desc3v3Lead': '3v3 토너먼트 (BETA):',
+  'lobby.desc3v3Body':
+    '2팀 × 3명(1번 방 팀장이 밴픽 대표). 전체 캐릭터 풀에서 1밴 · 24픽 스네이크 드래프트(남/여 여행자 통합, 다른 원소 중복 허용). 드래프트 후 24명을 3개 방(각 8명)에 드래그 배정하고 계정 돌파 수치를 자동 연동하며, 상한 없는 1코스트 = 5초 단일 배율을 적용합니다.',
+  'match.format3v3Badge': '3v3 · BETA',
+  'match.lobby.roomCaptainSeat': '{{n}}번 방 · 팀장',
+  'match.lobby.roomSeat': '{{n}}번 방',
+  'match.lobby.captainRoleHint': '밴픽 대표',
+  'match.lobby.takeSeat': '자리 선택',
+  'match.lobby.banner3v3Lead': '3v3 모드 (BETA):',
+  'match.lobby.banner3v3Body':
+    '6명(블루 3 / 레드 3). 팀장(1번 방)이 전체 캐릭터 풀에서 밴픽합니다. 드래프트 후 24명을 3개 방×8명으로 배정하며 계정 돌파가 자동 적용됩니다.',
+  'match.lobby.readyProgress3v3': '{{count}}/6 준비',
+  'match.draft.captainDraftNotice':
+    '팀장(1번 방)이 팀을 대표해 밴픽 중입니다. 실시간으로 지켜보며 방 배정을 준비하세요.',
+  'match.roster3v3.title': '전체 게임 캐릭터 풀',
+  'match.roster3v3.poolHint': '팀당 1밴 + 24픽 (스네이크 드래프트) · 여행자 다른 원소 동시 선택 가능',
+  'match.roster3v3.ownedLegend': '보유',
+  'match.roster3v3.missingLegend': '미보유',
+  'match.roster3v3.searchPlaceholder': '전체 캐릭터 검색…',
+  'match.roster3v3.roomTab': 'R{{n}}',
+  'match.slot.notOwned': '미보유',
+  'match.teams.roomLabel': '{{n}}번 방',
+  'match.teams.captainShort': '팀장',
+  'match.teams.missingCountBadge': '미보유 {{count}}명',
+  'match.teams.missingWarningLock': '경고: 미보유 캐릭터 {{count}}명 포함',
+  'match.teams.waitingCaptainLock': '팀장이 무기를 잠글 때까지 대기 중…',
 }

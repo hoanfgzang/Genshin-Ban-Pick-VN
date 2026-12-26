@@ -66,6 +66,10 @@ def ensure_legacy_schema_columns(sync_conn: Connection) -> None:
         notif_cols = {col["name"] for col in inspector.get_columns("notifications")}
         if "payload_json" not in notif_cols:
             sync_conn.execute(text("ALTER TABLE notifications ADD COLUMN payload_json JSON"))
+    if inspector.has_table("matches"):
+        match_cols = {col["name"] for col in inspector.get_columns("matches")}
+        if "participant_user_ids" not in match_cols:
+            sync_conn.execute(text("ALTER TABLE matches ADD COLUMN participant_user_ids TEXT"))
 
 
 async def seed_initial_data(session_factory: async_sessionmaker[AsyncSession]) -> None:
@@ -135,8 +139,9 @@ def create_app(
                     await sync_task
                 except asyncio.CancelledError:
                     pass
-            room_manager.cancel_all_timers()
+            await room_manager.shutdown()
             notification_manager.clear_all()
+            await db_engine.dispose()
 
     application = FastAPI(
         title="Genshin Ban/Pick VN API",

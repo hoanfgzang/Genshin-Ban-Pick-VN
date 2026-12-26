@@ -24,11 +24,11 @@ import {
 } from './lineup'
 import { formatLocalizedMilestoneSummary } from './series'
 
-function chunkMaxFour(row: DraftBoardCell[]): DraftBoardCell[][] {
-  if (row.length <= 4) return [row]
+function chunkRows(row: DraftBoardCell[], maxPerRow = 4): DraftBoardCell[][] {
+  if (row.length <= maxPerRow) return [row]
   const chunks: DraftBoardCell[][] = []
-  for (let i = 0; i < row.length; i += 4) {
-    chunks.push(row.slice(i, i + 4))
+  for (let i = 0; i < row.length; i += maxPerRow) {
+    chunks.push(row.slice(i, i + maxPerRow))
   }
   return chunks
 }
@@ -200,23 +200,30 @@ export function DraftSlotsBoard({
     [state.ruleset.draftSteps, state.sides, state.currentStepIndex, state.status],
   )
 
+  const is3v3Board =
+    state.format === '3v3' ||
+    board.blue.pickRows.reduce((s, r) => s + r.length, 0) > 12 ||
+    board.red.pickRows.reduce((s, r) => s + r.length, 0) > 12
+  const pickChunkSize = is3v3Board ? 8 : 4
+
   const { maxPickCols, maxBanCols } = useMemo(() => {
     const pickLens = [
-      ...board.blue.pickRows.flatMap(chunkMaxFour).map((r) => r.length),
-      ...board.red.pickRows.flatMap(chunkMaxFour).map((r) => r.length),
+      ...board.blue.pickRows.flatMap((r) => chunkRows(r, pickChunkSize)).map((r) => r.length),
+      ...board.red.pickRows.flatMap((r) => chunkRows(r, pickChunkSize)).map((r) => r.length),
     ]
     const banLens = [
-      ...board.blue.banRows.flatMap(chunkMaxFour).map((r) => r.length),
-      ...board.red.banRows.flatMap(chunkMaxFour).map((r) => r.length),
+      ...board.blue.banRows.flatMap((r) => chunkRows(r, 4)).map((r) => r.length),
+      ...board.red.banRows.flatMap((r) => chunkRows(r, 4)).map((r) => r.length),
     ]
     return {
       maxPickCols: Math.max(1, ...pickLens),
       maxBanCols: Math.max(1, ...banLens),
     }
-  }, [board])
+  }, [board, pickChunkSize])
 
-  const pickSlotSizeCls =
-    maxBanCols >= 3
+  const pickSlotSizeCls = is3v3Board
+    ? '[--slot-w:2.5rem] md:[--slot-w:2.5rem] lg:[--slot-w:2.75rem] xl:[--slot-w:2.875rem] 2xl:[--slot-w:3.5rem] min-[1680px]:[--slot-w:4rem]'
+    : maxBanCols >= 3
       ? '[--slot-w:2.75rem] md:[--slot-w:2.75rem] lg:[--slot-w:3.5rem] xl:[--slot-w:3.25rem] 2xl:[--slot-w:4rem] min-[1680px]:[--slot-w:4.75rem]'
       : maxPickCols <= 3
         ? '[--slot-w:3rem] md:[--slot-w:3.75rem] lg:[--slot-w:4.75rem] xl:[--slot-w:4.5rem] 2xl:[--slot-w:5.5rem] min-[1680px]:[--slot-w:6.25rem]'
@@ -533,15 +540,20 @@ export function DraftSlotsBoard({
 
   const renderRows = (rows: DraftBoardCell[][], align: 'end' | 'start', spaced = false) =>
     rows
-      .flatMap((row) => chunkMaxFour(row))
+      .flatMap((row) => chunkRows(row, spaced ? pickChunkSize : 4))
       .map((row, rIdx) => (
         <div
           key={rIdx}
           className={cn(
             spaced
               ? cn(
-                  'grid w-full gap-1 sm:gap-1.5 md:flex md:w-auto md:flex-nowrap md:items-center md:gap-1.5 lg:gap-2 2xl:gap-2.5',
-                  maxPickCols <= 3 ? 'grid-cols-3' : 'grid-cols-4',
+                  'grid w-full gap-1 sm:gap-1.5 md:w-auto',
+                  is3v3Board
+                    ? 'grid-cols-4 md:grid-cols-6 xl:flex xl:flex-nowrap xl:items-center xl:gap-1 2xl:gap-1.5'
+                    : cn(
+                        'md:flex md:flex-nowrap md:items-center md:gap-1.5 lg:gap-2 2xl:gap-2.5',
+                        maxPickCols <= 3 ? 'grid-cols-3' : 'grid-cols-4',
+                      ),
                 )
               : 'flex flex-nowrap items-center justify-center gap-0',
             align === 'end' ? 'md:justify-end' : 'md:justify-start',

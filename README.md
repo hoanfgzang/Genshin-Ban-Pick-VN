@@ -18,7 +18,8 @@
   - Mặc định 1 bộ luật chuẩn (**mỗi bên 3 Ban + 8 Pick**, đội Xanh Dương bên trái Ban trước & Pick trước).
   - Cost mặc định: nhân vật 5★ `C0 = 1 cost` (`+1` mỗi cung mệnh), vũ khí 5★ `1 cost` (tinh luyện `R2–R5` cộng thẳng `+5s/bậc` vào điểm tổng), nhân vật 4★ có thể gán Cost riêng (hỗ trợ số lẻ như `0.5`).
   - Cost sử dụng quy đổi thành **giây cộng thêm (điểm)** theo mốc do Admin cài đặt.
-- **Phòng đấu 1v1 Realtime (`/lobby`, `/match/:code`)**:
+- **Phòng đấu Realtime (`/lobby`, `/match/:code`)**:
+  - Hỗ trợ 3 thể thức: **1v1 BO1**, **1v1 BO3**, và **3v3 · BETA** (2 đội × 3 thành viên, Snake Draft 1 Ban + 24 Pick/đội từ toàn bộ game với luật Nhà Lữ Hành khác hệ, kéo thả chia 3 phòng × 8 NV tự động đồng bộ C0–C6 từ kho & báo đỏ `"Không có"` khi thiếu, tính phẳng `1 cost = 5s` không giới hạn mốc).
   - Tạo phòng theo bộ luật, mời đối thủ qua link/mã 6 ký tự, chọn bên **Xanh Dương (Trái)** hoặc **Đỏ (Phải)**.
   - Tự động gắn cung mệnh & level từ kho khi Pick nhân vật; cho phép điền **Vũ khí (`R1–R5`)** ngay cạnh nhân vật lúc đang Pick hoặc trong khoảng thời gian trống sau khi Ban/Pick xong.
   - Nhập thời gian hoàn thành 3 ải (`Phút : Giây`), hệ thống lấy `10:00 − thời gian nhập` ở mỗi ải cộng vào điểm Cost — **bên có tổng điểm thấp nhất thắng**.

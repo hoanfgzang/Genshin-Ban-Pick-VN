@@ -123,7 +123,7 @@ sequenceDiagram
 | `users` | `id` UUID, `uid` unique, `email` unique nullable | `role` ∈ player/admin; `avatar` (`char:<slug>` hoặc Data URL), `is_inventory_public` (mặc định `1`, tự nâng cấp qua `ensure_legacy_schema_columns`) |
 | `user_characters` | PK `(user_id, character_slug)`; CHECK C 0..6, level ∈ 90/95/100 | `PUT inventory` xóa-rồi-chèn |
 | `rulesets` | `id` UUID | `config_json`; luôn còn ≥1 bộ; đúng 1 default (xử lý trong router) |
-| `matches` | `id` UUID, `code` unique | `state_json` (toàn bộ `MatchState`), `ruleset_snapshot`, `host/blue/red_user_id` (không FK) |
+| `matches` | `id` UUID, `code` unique | `state_json` (toàn bộ `MatchState`), `ruleset_snapshot`, `host/blue/red_user_id`, `participant_user_ids` (dạng `,id1,...,id6,` cho 3v3, tự thêm qua `ensure_legacy_schema_columns`) |
 | `feedbacks` | `id` UUID, `user_id` indexed | `title`, `content`, `status` ∈ `new/read/acknowledged`; cooldown 60s theo `created_at` |
 | `notifications` | `id` UUID, `recipient_user_id` & `sender_user_id` indexed | `kind` = `match_invite` \| `new_characters`, `match_code`, `payload_json`, `status` ∈ `pending/accepted/declined/added/dismissed`, `is_read`; cooldown 60s mỗi cặp `(match_code, target)` |
 | `discovered_characters` | `slug` PK, `char_id` unique indexed | Lưu metadata 3 ngôn ngữ nhân vật mới phát hiện từ `gi.yatta.moe`, ghép động với `characters.json` |

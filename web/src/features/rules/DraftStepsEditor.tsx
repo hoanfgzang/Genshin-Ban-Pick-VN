@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/Button'
 import {
+  createDefault3v3DraftSteps,
   createDefaultDraftSteps,
   findInvalidDraftPhases,
   splitDraftIntoPhases,
@@ -94,6 +95,9 @@ export function DraftStepsEditor({ steps, banSeconds, pickSeconds, onChange }: P
           </Button>
           <Button size="sm" variant="ghost" onClick={() => onChange(createDefaultDraftSteps())}>
             {t('rules.steps.loadDefault')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => onChange(createDefault3v3DraftSteps())}>
+            {t('rules.steps.load3v3')}
           </Button>
         </div>
       </div>

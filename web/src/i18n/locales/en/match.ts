@@ -435,4 +435,33 @@ export const enMatch: Record<keyof typeof viMatch, string> = {
   'match.winReason.fewer_4star': 'Won tie-breaker with fewer 4★ characters',
   'match.winReason.forfeit_timeout': 'Won by opponent timeout (forfeit)',
   'match.winReason.draw': 'Draw (even after tie-breakers)',
+
+  // 3v3 BETA Tournament Format
+  'lobby.format3v3': '3v3 · BETA (6 players)',
+  'lobby.desc3v3Lead': '3v3 Tournament (BETA):',
+  'lobby.desc3v3Body':
+    '2 teams × 3 members (Room 1 is Captain for Ban/Pick). 1 Ban – 24 Picks/team via Snake Draft from the full game roster (male/female Traveler count as 1, teams may pick different elements). Drag 24 characters across 3 rooms (8 each) with auto constellation sync and flat 1 cost = 5s (no cap).',
+  'match.format3v3Badge': '3v3 · BETA',
+  'match.lobby.roomCaptainSeat': 'Room {{n}} · Captain',
+  'match.lobby.roomSeat': 'Room {{n}}',
+  'match.lobby.captainRoleHint': 'Ban/Pick leader',
+  'match.lobby.takeSeat': 'Take seat',
+  'match.lobby.banner3v3Lead': '3v3 Mode (BETA):',
+  'match.lobby.banner3v3Body':
+    '6 players (3 Blue / 3 Red). Captain (Room 1) drafts from the full game roster. After Draft, assign 24 characters across 3 rooms × 8 with automatic account constellation sync.',
+  'match.lobby.readyProgress3v3': '{{count}}/6 ready',
+  'match.draft.captainDraftNotice':
+    'Captain (Room 1) is drafting for the team. You can watch live and prepare for room assignment.',
+  'match.roster3v3.title': 'Full Game Character Pool',
+  'match.roster3v3.poolHint': '1 Ban + 24 Picks/team (Snake Draft) · Different Traveler elements allowed',
+  'match.roster3v3.ownedLegend': 'Owned',
+  'match.roster3v3.missingLegend': 'Missing',
+  'match.roster3v3.searchPlaceholder': 'Search any character in the game…',
+  'match.roster3v3.roomTab': 'R{{n}}',
+  'match.slot.notOwned': 'Not Owned',
+  'match.teams.roomLabel': 'Room {{n}}',
+  'match.teams.captainShort': 'Captain',
+  'match.teams.missingCountBadge': '{{count}} missing',
+  'match.teams.missingWarningLock': 'Warning: {{count}} unassigned/missing character(s)',
+  'match.teams.waitingCaptainLock': 'Waiting for Captain to lock weapons…',
 }

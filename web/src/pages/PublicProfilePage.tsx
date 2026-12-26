@@ -277,6 +277,11 @@ export function PublicProfilePage() {
                             BO3
                           </span>
                         )}
+                        {m.format === '3v3' && (
+                          <span className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                            3v3 · BETA
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-3 py-2 text-xs text-hydro">
@@ -287,6 +292,9 @@ export function PublicProfilePage() {
                       ) : (
                         '—'
                       )}
+                      {m.format === '3v3' && (m.bluePlayers?.length ?? 0) > 1
+                        ? ` (+${(m.bluePlayers?.length ?? 1) - 1})`
+                        : ''}
                       {m.blueFinalScore !== null ? ` (${m.blueFinalScore}s)` : ''}
                     </td>
                     <td className="px-3 py-2 text-xs text-danger">
@@ -297,6 +305,9 @@ export function PublicProfilePage() {
                       ) : (
                         '—'
                       )}
+                      {m.format === '3v3' && (m.redPlayers?.length ?? 0) > 1
+                        ? ` (+${(m.redPlayers?.length ?? 1) - 1})`
+                        : ''}
                       {m.redFinalScore !== null ? ` (${m.redFinalScore}s)` : ''}
                     </td>
                     <td className="px-3 py-2 text-xs">

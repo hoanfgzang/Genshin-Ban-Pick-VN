@@ -518,4 +518,11 @@ export const koCommon: Record<CommonTranslationKey, string> = {
   'error.invite.matchFull': '방에 이미 2명의 플레이어가 있습니다.',
   'error.invite.cooldown': '방금 초대를 보냈습니다. {{seconds}}초 후에 다시 시도하세요.',
   'error.invite.notFound': '알림을 찾을 수 없습니다.',
+  'error.match.invalidSeat': '자리 위치는 1번 방~3번 방 사이여야 합니다.',
+  'error.match.seatTaken': '이미 다른 플레이어가 선택한 자리입니다.',
+  'error.match.onlyCaptainDraft': '팀장(1번 방)만 팀을 대표해 밴/픽할 수 있습니다.',
+  'error.match.onlyCaptainAction': '팀장(1번 방)만 이 작업을 수행할 수 있습니다.',
+  'error.match.onlyCaptainSubmitScores': '팀장(1번 방) 또는 관리자만 3개 방 점수를 최종 제출할 수 있습니다.',
+  'error.match.onlyOwnRoomWeapon': '자신의 방에 배정된 캐릭터의 무기만 수정할 수 있습니다.',
+  'error.match.travelerMax3v3': '팀당 서로 다른 원소의 여행자를 최대 3명까지 선택할 수 있습니다.',
 }

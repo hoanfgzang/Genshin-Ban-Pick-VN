@@ -127,6 +127,7 @@ async def get_public_user_profile(
                 Match.host_user_id == target.id,
                 Match.blue_user_id == target.id,
                 Match.red_user_id == target.id,
+                Match.participant_user_ids.contains(f",{target.id},"),
             )
         )
         .order_by(Match.created_at.desc())

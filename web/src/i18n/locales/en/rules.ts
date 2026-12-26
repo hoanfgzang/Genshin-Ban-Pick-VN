@@ -147,6 +147,7 @@ export const enRules: Record<RulesTranslationKey, string> = {
   'rules.steps.addBluePick': '+ Blue Pick',
   'rules.steps.addRedPick': '+ Red Pick',
   'rules.steps.loadDefault': 'Load Standard (3 Ban · 8 Pick)',
+  'rules.steps.load3v3': '3v3 BETA Preset (1 Ban · 24 Pick)',
   'rules.steps.phaseSplit': 'Phase Split:',
   'rules.steps.phaseInvalidTitle':
     'Invalid Phase structure (both sides must have equal Ban counts within each Phase):',
@@ -178,6 +179,7 @@ export const enRules: Record<RulesTranslationKey, string> = {
   'rules.milestones.sectionDesc':
     'Within tier [Min Cost, Max Cost), penalty = Total Cost × Sec/Cost (+ flat tier bonus). Example: 0–6 at 5s/cost; 6–12 at 8s/cost (6 Cost = 48s, 8 Cost = 64s); 12+ at 12s/cost.',
   'rules.milestones.addBtn': '+ Add Tier',
+  'rules.milestones.flat3v3Btn': 'Flat 3v3 BETA (1 cost = 5s)',
   'rules.milestones.empty': 'No tiers configured — using base rate ({{rate}} / cost).',
   'rules.milestones.minCost': 'Min Cost',
   'rules.milestones.maxCost': 'Max Cost (blank = ∞)',

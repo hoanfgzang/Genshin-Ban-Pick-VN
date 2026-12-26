@@ -316,6 +316,45 @@ def default_draft_steps() -> list[DraftStep]:
     return [DraftStep(step=idx + 1, side=side, action=action) for idx, (side, action) in enumerate(pattern)]
 
 
+def default_3v3_draft_steps() -> list[DraftStep]:
+    # Mỗi đội 1 Ban + 24 Pick (tổng 50 bước) theo Snake Draft:
+    # Ban: Xanh 1 -> Đỏ 1. Pick: Xanh 1 -> Đỏ 2 -> (Xanh 2 -> Đỏ 2) x 11 -> Xanh 1.
+    pattern: list[tuple[Literal["blue", "red"], Literal["ban", "pick"]]] = [
+        ("blue", "ban"),
+        ("red", "ban"),
+        ("blue", "pick"),
+        ("red", "pick"),
+        ("red", "pick"),
+    ]
+    for _ in range(11):
+        pattern.extend(
+            [
+                ("blue", "pick"),
+                ("blue", "pick"),
+                ("red", "pick"),
+                ("red", "pick"),
+            ]
+        )
+    pattern.append(("blue", "pick"))
+    return [DraftStep(step=idx + 1, side=side, action=action) for idx, (side, action) in enumerate(pattern)]
+
+
+def apply_3v3_ruleset_defaults(config: RuleSetConfig) -> RuleSetConfig:
+    next_cfg = config.model_copy(deep=True)
+    blue_picks = sum(1 for s in next_cfg.draft_steps if s.side == "blue" and s.action == "pick")
+    red_picks = sum(1 for s in next_cfg.draft_steps if s.side == "red" and s.action == "pick")
+    is_already_24 = blue_picks == 24 and red_picks == 24
+    if not is_already_24:
+        next_cfg.draft_steps = default_3v3_draft_steps()
+        next_cfg.enable_supachai = False
+        if 0 < next_cfg.weapon_phase_seconds <= 120:
+            next_cfg.weapon_phase_seconds = 240
+    if next_cfg.cost_rules.milestones:
+        next_cfg.cost_rules.milestones = []
+        next_cfg.cost_rules.base_seconds_per_cost = 5.0
+    return next_cfg
+
+
 class RuleSetConfig(CamelModel):
     draft_steps: list[DraftStep] = Field(default_factory=default_draft_steps)
     allow_duplicate_pick: bool = False

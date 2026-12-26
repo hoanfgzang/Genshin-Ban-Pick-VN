@@ -34,6 +34,8 @@ class RoomManager:
         self._session_factory: async_sessionmaker[AsyncSession] | None = None
         self._server_epoch: str = uuid4().hex
         self._state_versions: dict[str, int] = {}
+        self._room_meta: dict[str, tuple[str, str]] = {}
+        self._shutting_down: bool = False
 
     def _connected_user_ids(self, code: str) -> set[str]:
         conns = self._connections.get(code.upper(), set())
@@ -50,22 +52,65 @@ class RoomManager:
         next_state = state.model_copy(deep=True)
         for side_key in ("blue", "red"):
             side_obj = next_state.sides[side_key]  # type: ignore[index]
-            is_online = bool(side_obj.player and side_obj.player.user_id in online_ids)
+            if next_state.format == "3v3" and side_obj.members:
+                for member in side_obj.members:
+                    m_online = bool(member.player and member.player.user_id in online_ids)
+                    if member.online != m_online:
+                        member.online = m_online
+                        changed = True
+                is_online = side_obj.members[0].online
+            else:
+                is_online = bool(side_obj.player and side_obj.player.user_id in online_ids)
             if side_obj.online != is_online:
                 side_obj.online = is_online
                 changed = True
         return (next_state, changed)
 
     def bind_session_factory(self, factory: async_sessionmaker[AsyncSession]) -> None:
+        self.cancel_all_timers()
+        self._connections.clear()
+        self._ws_users.clear()
+        self._locks.clear()
         self._session_factory = factory
         self._server_epoch = uuid4().hex
         self._state_versions.clear()
+        self._room_meta.clear()
+        self._shutting_down = False
+
+    async def shutdown(self) -> None:
+        self._shutting_down = True
+        self.cancel_all_timers()
+        for lock in list(self._locks.values()):
+            async with lock:
+                pass
 
     def get_room_meta(self, code: str) -> tuple[str, int]:
         return (self._server_epoch, self._state_versions.get(code.upper(), 0))
 
     def _with_live_presence(self, code: str, state: MatchState) -> MatchState:
         online_ids = self._connected_user_ids(code)
+        if state.format == "3v3":
+            changed = False
+            next_state = state.model_copy(deep=True)
+            for side_key in ("blue", "red"):
+                side_obj = next_state.sides[side_key]  # type: ignore[index]
+                if side_obj.members:
+                    for member in side_obj.members:
+                        m_online = bool(member.player and member.player.user_id in online_ids)
+                        if member.online != m_online:
+                            member.online = m_online
+                            changed = True
+                    cap_online = side_obj.members[0].online
+                    if side_obj.online != cap_online:
+                        side_obj.online = cap_online
+                        changed = True
+                else:
+                    is_online = bool(side_obj.player and side_obj.player.user_id in online_ids)
+                    if side_obj.online != is_online:
+                        side_obj.online = is_online
+                        changed = True
+            return next_state if changed else state
+
         blue_online = bool(state.sides["blue"].player and state.sides["blue"].player.user_id in online_ids)
         red_online = bool(state.sides["red"].player and state.sides["red"].player.user_id in online_ids)
         if state.sides["blue"].online == blue_online and state.sides["red"].online == red_online:
@@ -239,6 +284,8 @@ class RoomManager:
         next_version: int | None = None
 
         async with lock:
+            if self._shutting_down:
+                return
             async with self._session_factory() as db:
                 match = await self._load_match_model(db, code)
                 if not match:
@@ -284,6 +331,8 @@ class RoomManager:
         notice: dict[str, Any] | None = None
 
         async with lock:
+            if self._shutting_down:
+                return
             async with self._session_factory() as db:
                 match = await self._load_match_model(db, code)
                 if not match:
@@ -370,6 +419,8 @@ class RoomManager:
         code = code.upper()
         lock = self._get_lock(code)
         async with lock:
+            if self._shutting_down:
+                return
             async with self._session_factory() as db:
                 match = await self._load_match_model(db, code)
                 if not match:
@@ -378,14 +429,17 @@ class RoomManager:
                 self._ws_users[ws] = user_id
                 state = MatchState.model_validate(match.state_json)
                 state, catchup_notice = await self._catchup_timeout_locked(db, match, state)
+                self._room_meta[code] = (state.status, state.format)
                 online_ids = self._connected_user_ids(code)
                 blue_player = state.sides["blue"].player
                 red_player = state.sides["red"].player
-                is_player_connect = bool(
-                    user_id
-                    and (
-                        (blue_player and blue_player.user_id == user_id)
-                        or (red_player and red_player.user_id == user_id)
+                is_3v3_member_connect = bool(
+                    state.format == "3v3"
+                    and user_id
+                    and any(
+                        m.player and m.player.user_id == user_id
+                        for s_key in ("blue", "red")
+                        for m in state.sides[s_key].members  # type: ignore[index]
                     )
                 )
 
@@ -429,7 +483,7 @@ class RoomManager:
                 else:
                     version = self._state_versions.get(code, 0)
                 notice = resumed_notice or catchup_notice
-                should_broadcast = pause_changed or (catchup_notice is not None)
+                should_broadcast = pause_changed or (catchup_notice is not None) or is_3v3_member_connect
                 return (state, version, notice, should_broadcast)
 
     def disconnect(self, code: str, ws: WebSocket) -> str | None:
@@ -445,17 +499,25 @@ class RoomManager:
     async def disconnect_and_notify(self, code: str, ws: WebSocket) -> None:
         code = code.upper()
         user_id = self.disconnect(code, ws)
-        if not self._session_factory or not user_id:
+        if self._shutting_down or not self._session_factory or not user_id:
             return
         # If the user still has another tab/connection open in this room, nothing changed
         if user_id in self._connected_user_ids(code):
             return
+        meta = self._room_meta.get(code)
+        if meta is not None:
+            room_status, room_format = meta
+            has_remaining = bool(self._connections.get(code))
+            if room_status != "drafting" and (not has_remaining or room_format != "3v3"):
+                return
         lock = self._get_lock(code)
         next_state: MatchState | None = None
         next_version: int | None = None
         notice: dict[str, Any] | None = None
 
         async with lock:
+            if self._shutting_down:
+                return
             async with self._session_factory() as db:
                 match = await self._load_match_model(db, code)
                 if not match:
@@ -463,17 +525,26 @@ class RoomManager:
                 state = MatchState.model_validate(match.state_json)
                 blue_player = state.sides["blue"].player
                 red_player = state.sides["red"].player
-                is_player = bool(
+                is_captain = bool(
                     (blue_player and blue_player.user_id == user_id)
                     or (red_player and red_player.user_id == user_id)
                 )
-                if not is_player:
+                is_3v3_member = bool(
+                    state.format == "3v3"
+                    and any(
+                        m.player and m.player.user_id == user_id
+                        for s_key in ("blue", "red")
+                        for m in state.sides[s_key].members  # type: ignore[index]
+                    )
+                )
+                if not is_captain and not is_3v3_member:
                     return
 
                 online_ids = self._connected_user_ids(code)
                 pause_changed = False
                 if (
-                    state.status == "drafting"
+                    is_captain
+                    and state.status == "drafting"
                     and blue_player is not None
                     and red_player is not None
                 ):
@@ -511,6 +582,9 @@ class RoomManager:
                 if pause_changed:
                     next_version = await self._save_match_state(db, match, state)
                     next_state = state
+                elif is_3v3_member:
+                    next_state = state
+                    next_version = self._state_versions.get(code, 0)
 
         if next_state is not None and self._connections.get(code):
             await self.broadcast_state(
@@ -579,12 +653,27 @@ class RoomManager:
         match.status = state.status
         match.blue_user_id = state.sides["blue"].player.user_id if state.sides["blue"].player else None
         match.red_user_id = state.sides["red"].player.user_id if state.sides["red"].player else None
+        participant_ids: set[str] = set()
+        if state.host_user_id:
+            participant_ids.add(state.host_user_id)
+        for s_key in ("blue", "red"):
+            s_obj = state.sides[s_key]  # type: ignore[index]
+            if state.format == "3v3" and s_obj.members:
+                for member in s_obj.members:
+                    if member.player:
+                        participant_ids.add(member.player.user_id)
+            elif s_obj.player:
+                participant_ids.add(s_obj.player.user_id)
+        match.participant_user_ids = (
+            "," + ",".join(sorted(participant_ids)) + "," if participant_ids else None
+        )
         match.winner_side = state.winner_side
         match.state_json = state.model_dump(by_alias=True)
         if state.finished_at and not match.finished_at:
             match.finished_at = datetime.fromisoformat(state.finished_at)
         await db.commit()
         code = match.code.upper()
+        self._room_meta[code] = (state.status, state.format)
         next_version = self._state_versions.get(code, 0) + 1
         self._state_versions[code] = next_version
         return next_version
@@ -712,6 +801,17 @@ class RoomManager:
                                     "Bên chọn phải là Xanh (blue) hoặc Đỏ (red).",
                                     error_key="error.match.invalidSide",
                                 )
+                            raw_member_idx = payload.get("memberIndex")
+                            member_index: int | None = None
+                            if raw_member_idx is not None:
+                                if isinstance(raw_member_idx, bool) or not isinstance(raw_member_idx, int):
+                                    raise AppError(
+                                        400,
+                                        "INVALID_SEAT",
+                                        "Vị trí ghế không hợp lệ.",
+                                        error_key="error.match.invalidSeat",
+                                    )
+                                member_index = raw_member_idx
                             inv = await self._load_user_inventory(db, user.id)
                             user_avatar_url = resolve_avatar_url(user.uid, user.avatar)
                             next_state = draft_engine.select_side(
@@ -722,6 +822,7 @@ class RoomManager:
                                 owned_characters=inv,
                                 side=side,
                                 avatar_url=user_avatar_url,
+                                member_index=member_index,
                             )
                         elif action == "refresh_inventory":
                             inv = await self._load_user_inventory(db, user.id)

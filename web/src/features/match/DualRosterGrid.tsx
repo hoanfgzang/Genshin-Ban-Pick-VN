@@ -89,11 +89,14 @@ function SideRosterPanel({
   const [showWeaponFilters, setShowWeaponFilters] = useState(false)
   const [showUnownedForBan, setShowUnownedForBan] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [memberTab, setMemberTab] = useState(0)
 
   const sideState = state.sides[side]
+  const is3v3Readonly = mode === 'readonly' && state.format === '3v3' && (sideState.members?.length ?? 0) > 0
+  const activeMember = is3v3Readonly ? sideState.members?.[memberTab] : undefined
   const isBlue = side === 'blue'
   const sideLabel = isBlue ? t('match.board.blueShort') : t('match.board.redShort')
-  const ownedMap = sideState.ownedCharacters
+  const ownedMap = activeMember ? activeMember.ownedCharacters : sideState.ownedCharacters
   const ownPickedSet = new Set(sideState.picks.map((p) => p.characterSlug))
   const lockedByPriorGame = getLockedCharactersByUser(
     state.gameHistory,
@@ -244,13 +247,33 @@ function SideRosterPanel({
           </span>
           <h3 className="text-sm font-bold text-text">
             {t('match.roster.title', {
-              name: sideState.player?.displayName ?? t('match.scoreboard.empty'),
+              name: (activeMember?.player ?? sideState.player)?.displayName ?? t('match.scoreboard.empty'),
             })}
           </h3>
           <span className="text-xs text-muted">
             {t('match.roster.count', { count: Object.keys(ownedMap).length })}
           </span>
         </div>
+
+        {is3v3Readonly && (
+          <div className="flex items-center gap-1">
+            {(sideState.members ?? []).map((m) => (
+              <button
+                key={m.slotIndex}
+                type="button"
+                onClick={() => setMemberTab(m.slotIndex)}
+                className={cn(
+                  'cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition',
+                  memberTab === m.slotIndex
+                    ? 'bg-gold text-bg'
+                    : 'bg-panel-2 text-muted hover:text-text',
+                )}
+              >
+                {t('match.roster3v3.roomTab', { n: m.slotIndex + 1 })}
+              </button>
+            ))}
+          </div>
+        )}
 
         {mode === 'interactive' && isPickTurnForThisSide && (
           <span className="rounded bg-gold/20 px-2 py-0.5 text-[11px] font-bold text-gold-strong">

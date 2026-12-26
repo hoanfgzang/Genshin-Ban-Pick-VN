@@ -143,6 +143,7 @@ export const viRules = {
   'rules.steps.addBluePick': '+ Xanh Pick',
   'rules.steps.addRedPick': '+ Đỏ Pick',
   'rules.steps.loadDefault': 'Nạp mẫu chuẩn (3 Ban · 8 Pick)',
+  'rules.steps.load3v3': 'Mẫu 3v3 · BETA (1 Ban · 24 Pick)',
   'rules.steps.phaseSplit': 'Phân chia Phase:',
   'rules.steps.phaseInvalidTitle':
     'Quy tắc Phase chưa hợp lệ (số lượt Ban 2 bên trong cùng 1 Phase phải bằng nhau):',
@@ -174,6 +175,7 @@ export const viRules = {
   'rules.milestones.sectionDesc':
     'Khi đạt mốc [Từ Cost, Đến Cost), tổng thời gian = Tổng Cost × Giây/Cost (+ giây cố định của mốc). Ví dụ: 0–6 tính 5s/cost; chạm 6–12 tính 8s/cost (6 Cost = 48s, 8 Cost = 64s); từ 12 trở lên tính 12s/cost.',
   'rules.milestones.addBtn': '+ Thêm mốc',
+  'rules.milestones.flat3v3Btn': 'Không mốc · 3v3 BETA (1 cost = 5s)',
   'rules.milestones.empty': 'Chưa có mốc Cost — đang dùng hệ số cơ bản ({{rate}} / cost).',
   'rules.milestones.minCost': 'Từ Cost (Min)',
   'rules.milestones.maxCost': 'Đến Cost (để trống = ∞)',

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { MatchSide } from '@/domain/ruleset'
 import { getCharacter } from '@/domain/characters'
-import { formatCost } from '@/domain/cost'
+import { formatCost, round2 } from '@/domain/cost'
 import { getWeapon } from '@/domain/weapons'
 import { getCharacterName, getWeaponName, useT } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -20,12 +21,16 @@ import { TeamSlotCard } from './TeamSlotCard'
 interface Props {
   state: MatchState
   mySide: MatchSide | null
+  myMemberIndex?: number | null
+  isCaptain?: boolean
   isAdmin: boolean
   canReorderSide: (side: MatchSide) => boolean
   canEditWeaponsForSide: (side: MatchSide) => boolean
+  canEditWeaponSlot?: (side: MatchSide, pick: MatchPickSlot) => boolean
   onReorderLineup: (side: MatchSide, order: number[]) => void
   onSelectWeaponSlot: (side: MatchSide, pick: MatchPickSlot) => void
   onLockWeapons: () => void
+  onRefreshInventory?: () => void
   onRequestWeaponUnlock?: () => void
   onUseSignora?: () => void
   onUndoStep: () => void
@@ -35,18 +40,23 @@ interface Props {
 export function PostDraftTeamsStage({
   state,
   mySide,
+  myMemberIndex = null,
+  isCaptain = true,
   isAdmin,
   canReorderSide,
   canEditWeaponsForSide,
+  canEditWeaponSlot,
   onReorderLineup,
   onSelectWeaponSlot,
   onLockWeapons,
+  onRefreshInventory,
   onRequestWeaponUnlock,
   onUseSignora,
   onUndoStep,
   onRequestUndo,
 }: Props) {
   const { t, locale } = useT()
+  const is3v3 = state.format === '3v3'
   const [swapSource, setSwapSource] = useState<{ side: MatchSide; lineupIndex: number } | null>(null)
   const [dragState, setDragState] = useState<{
     side: MatchSide
@@ -105,6 +115,182 @@ export function PostDraftTeamsStage({
     const useStagger = teams.length === 2
     const visibleMobile = mobileTeamTab === 'both' || mobileTeamTab === side
 
+    const render3v3Rooms = () => {
+      const members = sideState.members ?? []
+      return (
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2].map((roomIdx) => {
+            const member = members[roomIdx]
+            const roomStart = roomIdx * 8
+            const roomOrder = order.slice(roomStart, roomStart + 8)
+            const roomPicks = roomOrder
+              .map((idx) => sideState.picks[idx])
+              .filter((p): p is MatchPickSlot => Boolean(p))
+            const roomCost = round2(roomPicks.reduce((sum, p) => sum + p.totalSlotCost, 0))
+            const missingCount = roomPicks.filter((p) => p.isOwnedByMember === false).length
+            const isMyRoom = mySide === side && myMemberIndex === roomIdx
+            const topSlots = roomOrder.slice(0, 4)
+            const botSlots = roomOrder.slice(4, 8)
+            const ownedForRoom = member?.ownedCharacters ?? sideState.ownedCharacters
+
+            return (
+              <div
+                key={`${side}-room-${roomIdx}`}
+                className={cn(
+                  'rounded-xl border bg-bg/45 p-2.5 sm:p-3',
+                  missingCount > 0 ? 'border-danger/55' : 'border-line/70',
+                )}
+              >
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line/50 pb-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={cn(
+                        'shrink-0 rounded px-2 py-0.5 text-[11px] font-extrabold uppercase',
+                        roomIdx === 0
+                          ? 'bg-gold/20 text-gold-strong'
+                          : 'bg-panel-2 text-text',
+                      )}
+                    >
+                      {t('match.teams.roomLabel', { n: roomIdx + 1 })}
+                      {roomIdx === 0 ? ` · ${t('match.teams.captainShort')}` : ''}
+                    </span>
+                    {member?.player && (
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <UserAvatar
+                          displayName={member.player.displayName}
+                          avatarUrl={member.player.avatarUrl}
+                          size="xs"
+                        />
+                        <span className="truncate text-xs font-bold text-text">
+                          {member.player.displayName}
+                        </span>
+                      </div>
+                    )}
+                    <span className="rounded bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] font-bold text-gold-strong">
+                      {formatCost(roomCost)} cost
+                    </span>
+                    {missingCount > 0 && (
+                      <span className="rounded border border-danger/50 bg-danger/15 px-1.5 py-0.5 text-[10px] font-bold text-danger">
+                        {t('match.teams.missingCountBadge', { count: missingCount })}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {state.status === 'weapon_phase' &&
+                      isMyRoom &&
+                      !sideState.weaponsLocked &&
+                      onRefreshInventory && (
+                        <Button size="sm" variant="ghost" onClick={onRefreshInventory}>
+                          {t('match.lobby.syncInventory')}
+                        </Button>
+                      )}
+                    {canReorder && roomOrder.length > 4 && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setSwapSource(null)
+                          onReorderLineup(
+                            side,
+                            swapTeams(order, roomIdx * 2, roomIdx * 2 + 1, TEAM_SIZE),
+                          )
+                        }}
+                      >
+                        {t('match.teams.swapHalves')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                  {[
+                    { label: t('match.teams.half1'), slots: topSlots, offset: 0 },
+                    { label: t('match.teams.half2'), slots: botSlots, offset: 4 },
+                  ].map((half, halfIdx) => (
+                    <div key={halfIdx} className="flex flex-col gap-1.5">
+                      <div
+                        className={cn(
+                          'flex items-center justify-between text-[11px] font-bold tracking-wider uppercase',
+                          isBlue ? 'text-hydro' : 'text-danger',
+                        )}
+                      >
+                        <span>{half.label}</span>
+                        <span className="text-[10px] font-medium text-muted">
+                          {t('match.teams.charCount', { count: half.slots.length })}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+                        {half.slots.map((pickIndex, posInHalf) => {
+                          const lineupIndex = roomStart + half.offset + posInHalf
+                          const pick = sideState.picks[pickIndex]
+                          if (!pick) return null
+                          const slotCanEdit = canEditWeaponSlot
+                            ? canEditWeaponSlot(side, pick)
+                            : canEditWeapon
+                          const isSelectedForSwap =
+                            swapSource?.side === side && swapSource.lineupIndex === lineupIndex
+                          const isDropTarget =
+                            dragState?.side === side &&
+                            dragState.overIndex === lineupIndex &&
+                            dragState.fromIndex !== lineupIndex
+
+                          return (
+                            <TeamSlotCard
+                              key={pick.slot}
+                              pick={pick}
+                              slotInTeam={posInHalf + 1}
+                              ownedCharacters={ownedForRoom}
+                              costRules={state.ruleset.costRules}
+                              canReorder={canReorder}
+                              canEditWeapon={slotCanEdit}
+                              isSelectedForSwap={isSelectedForSwap}
+                              isDropTarget={isDropTarget}
+                              onClickCharacter={() => handleCharacterClick(side, lineupIndex, order)}
+                              onDragStart={(e) => {
+                                e.dataTransfer.effectAllowed = 'move'
+                                e.dataTransfer.setData('text/plain', `${side}:${lineupIndex}`)
+                                setSwapSource(null)
+                                setDragState({ side, fromIndex: lineupIndex, overIndex: null })
+                              }}
+                              onDragOver={(e) => {
+                                if (!dragState || dragState.side !== side) return
+                                e.preventDefault()
+                                e.dataTransfer.dropEffect = 'move'
+                                if (dragState.overIndex !== lineupIndex) {
+                                  setDragState((cur) =>
+                                    cur ? { ...cur, overIndex: lineupIndex } : null,
+                                  )
+                                }
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault()
+                                if (!dragState || dragState.side !== side) return
+                                const fromIdx = dragState.fromIndex
+                                setDragState(null)
+                                if (fromIdx !== lineupIndex) {
+                                  onReorderLineup(
+                                    side,
+                                    swapLineupPositions(order, fromIdx, lineupIndex),
+                                  )
+                                }
+                              }}
+                              onDragEnd={() => setDragState(null)}
+                              onClickWeapon={() => onSelectWeaponSlot(side, pick)}
+                            />
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )
+    }
+
     return (
       <section
         className={cn(
@@ -134,7 +320,7 @@ export function PostDraftTeamsStage({
             )}
           </div>
 
-          {canReorder && teams.length >= 2 && (
+          {!is3v3 && canReorder && teams.length >= 2 && (
             <Button
               size="sm"
               variant="secondary"
@@ -148,12 +334,15 @@ export function PostDraftTeamsStage({
           )}
         </div>
 
-        <div
-          className={cn(
-            'grid gap-4',
-            teams.length >= 2 ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1',
-          )}
-        >
+        {is3v3 ? (
+          render3v3Rooms()
+        ) : (
+          <div
+            className={cn(
+              'grid gap-4',
+              teams.length >= 2 ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1',
+            )}
+          >
           {teams.map((teamSlots, teamIdx) => {
             const label =
               teamIdx === 0
@@ -248,7 +437,8 @@ export function PostDraftTeamsStage({
               </div>
             )
           })}
-        </div>
+          </div>
+        )}
 
         {sideState.picks.some((p) => p.characterCustomCostNote || p.weaponCustomCostNote) && (
           <div className="rounded-lg border border-hydro/35 bg-hydro/5 px-3 py-2 text-[11px]">
@@ -295,7 +485,11 @@ export function PostDraftTeamsStage({
   const mySideState = mySide ? state.sides[mySide] : null
   const totalPicks = mySideState?.picks.length ?? 0
   const filledWeapons = mySideState?.picks.filter((p) => Boolean(p.weaponSlug)).length ?? 0
-  const canLock = Boolean(mySideState && !mySideState.weaponsLocked)
+  const canLock = Boolean(mySideState && !mySideState.weaponsLocked && (!is3v3 || isCaptain))
+  const myMissingCount =
+    is3v3 && mySideState
+      ? mySideState.picks.filter((p) => p.isOwnedByMember === false).length
+      : 0
   const myUserId = mySideState?.player?.userId
   const signoraUsedByMe = Boolean(
     mySideState?.signoraUsedThisGame ||
@@ -305,6 +499,7 @@ export function PostDraftTeamsStage({
     state.status === 'weapon_phase' &&
       state.ruleset.enableSignora &&
       mySideState &&
+      (!is3v3 || isCaptain) &&
       !mySideState.weaponsLocked &&
       !signoraUsedByMe &&
       onUseSignora,
@@ -367,7 +562,7 @@ export function PostDraftTeamsStage({
               {t('match.teams.adminUndoToDraft')}
             </Button>
           )}
-          {state.status === 'weapon_phase' && !isAdmin && mySide && (
+          {state.status === 'weapon_phase' && !isAdmin && mySide && (!is3v3 || isCaptain) && (
             <Button
               size="sm"
               variant="secondary"
@@ -378,6 +573,11 @@ export function PostDraftTeamsStage({
                 ? t('match.draft.waitingUndo')
                 : t('match.draft.requestUndo')}
             </Button>
+          )}
+          {state.status === 'weapon_phase' && myMissingCount > 0 && (
+            <span className="rounded-lg border border-danger/55 bg-danger/10 px-2.5 py-1 text-xs font-bold text-danger">
+              {t('match.teams.missingWarningLock', { count: myMissingCount })}
+            </span>
           )}
           {state.status === 'weapon_phase' && canActivateSignora && (
             <Button size="sm" variant="secondary" onClick={onUseSignora}>
@@ -395,7 +595,7 @@ export function PostDraftTeamsStage({
                 <span className="rounded-lg border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-bold text-success">
                   {t('match.teams.weaponsLockedWaiting')}
                 </span>
-                {onRequestWeaponUnlock && (
+                {onRequestWeaponUnlock && (!is3v3 || isCaptain) && (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -408,10 +608,14 @@ export function PostDraftTeamsStage({
                   </Button>
                 )}
               </div>
-            ) : (
+            ) : !is3v3 || isCaptain ? (
               <Button size="sm" variant="primary" disabled={!canLock} onClick={onLockWeapons}>
                 {t('match.teams.lockAndScore')}
               </Button>
+            ) : (
+              <span className="rounded-lg border border-line bg-bg/60 px-2.5 py-1 text-xs text-muted">
+                {t('match.teams.waitingCaptainLock')}
+              </span>
             )
           )}
 

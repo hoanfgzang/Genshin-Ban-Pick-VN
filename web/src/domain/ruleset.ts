@@ -217,6 +217,40 @@ export function createDefaultDraftSteps(): DraftStep[] {
   }))
 }
 
+export function createDefault3v3DraftSteps(): DraftStep[] {
+  const pattern: Array<readonly [MatchSide, DraftActionType]> = [
+    ['blue', 'ban'],
+    ['red', 'ban'],
+    ['blue', 'pick'],
+    ['red', 'pick'],
+    ['red', 'pick'],
+  ]
+  for (let i = 0; i < 11; i += 1) {
+    pattern.push(['blue', 'pick'], ['blue', 'pick'], ['red', 'pick'], ['red', 'pick'])
+  }
+  pattern.push(['blue', 'pick'])
+  return pattern.map(([side, action], idx) => ({
+    step: idx + 1,
+    side,
+    action,
+  }))
+}
+
+export function createDefault3v3RuleSetConfig(): RuleSetConfig {
+  const base = createDefaultRuleSetConfig()
+  return {
+    ...base,
+    draftSteps: createDefault3v3DraftSteps(),
+    enableSupachai: false,
+    weaponPhaseSeconds: 240,
+    costRules: {
+      ...base.costRules,
+      baseSecondsPerCost: 5,
+      milestones: [],
+    },
+  }
+}
+
 export function createDefaultRuleSetConfig(): RuleSetConfig {
   return {
     draftSteps: createDefaultDraftSteps(),

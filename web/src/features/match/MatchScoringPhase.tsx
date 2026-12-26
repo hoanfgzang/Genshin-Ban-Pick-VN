@@ -26,6 +26,8 @@ import {
 interface Props {
   state: MatchState
   mySide: MatchSide | null
+  myMemberIndex?: number | null
+  isCaptain?: boolean
   isAdmin?: boolean
   onSubmitScores: (side: MatchSide, chambers: ChamberTimeInput[]) => void
   onUpdateChamberDraft?: (side: MatchSide, chambers: ChamberDraftInput[]) => void
@@ -65,6 +67,9 @@ interface SideScoreFormProps {
   side: MatchSide
   state: MatchState
   isMySide: boolean
+  myMemberIndex: number | null
+  isCaptain: boolean
+  isAdmin: boolean
   onSubmitScores: (side: MatchSide, chambers: ChamberTimeInput[]) => void
   onUpdateChamberDraft?: (side: MatchSide, chambers: ChamberDraftInput[]) => void
 }
@@ -73,11 +78,28 @@ function SideScoreForm({
   side,
   state,
   isMySide,
+  myMemberIndex,
+  isCaptain,
+  isAdmin,
   onSubmitScores,
   onUpdateChamberDraft,
 }: SideScoreFormProps) {
   const { t, locale } = useT()
+  const is3v3 = state.format === '3v3'
   const sideState = state.sides[side]
+  const members = sideState.members ?? []
+  const canSubmitTeam = !is3v3 || isAdmin || (isMySide && isCaptain)
+  const roomCost = (idx: number): number => {
+    if (!is3v3) return 0
+    const order =
+      sideState.lineup && sideState.lineup.length === sideState.picks.length
+        ? sideState.lineup
+        : sideState.picks.map((_, i) => i)
+    const slice = order.slice(idx * 8, idx * 8 + 8)
+    return round2(
+      slice.reduce((sum, pickIdx) => sum + (sideState.picks[pickIdx]?.totalSlotCost ?? 0), 0),
+    )
+  }
   const isBlue = side === 'blue'
   const [rawChambers, setRawChambers] = useState<ChamberDraftInput[]>(() =>
     toDraftStrings(sideState.draftChambers, sideState.chambers),
@@ -181,6 +203,9 @@ function SideScoreForm({
           {rawChambers.map((ch, idx) => {
             const diff = diffs[idx]
             const invalid = diff === null
+            const canEditRoom =
+              !is3v3 || isAdmin || (isMySide && (isCaptain || myMemberIndex === idx))
+            const roomMember = is3v3 ? members[idx] : undefined
             return (
               <div
                 key={idx}
@@ -189,20 +214,30 @@ function SideScoreForm({
                   invalid ? 'border-danger/70' : 'border-line',
                 )}
               >
-                <span className="min-w-12 text-xs font-bold text-text sm:min-w-16">
-                  {t('match.scoring.chamberLabel', { n: idx + 1 })}
-                </span>
+                <div className="min-w-12 sm:min-w-20">
+                  <div className="text-xs font-bold text-text">
+                    {is3v3
+                      ? t('match.teams.roomLabel', { n: idx + 1 })
+                      : t('match.scoring.chamberLabel', { n: idx + 1 })}
+                  </div>
+                  {is3v3 && (
+                    <div className="truncate text-[10px] text-muted">
+                      {roomMember?.player?.displayName ?? '—'} · {formatCost(roomCost(idx))}c
+                    </div>
+                  )}
+                </div>
                 <div className="flex items-center gap-1.5">
                   <label className="flex items-center gap-1 text-[11px] text-muted">
                     <span>{t('match.scoring.minutes')}</span>
                     <input
                       type="text"
                       inputMode="numeric"
+                      disabled={!canEditRoom}
                       aria-label={t('match.scoring.minutesAria', { n: idx + 1 })}
                       value={ch.minutes}
                       onChange={(e) => handleTimeChange(idx, 'minutes', e.target.value)}
                       className={cn(
-                        'h-10 w-14 rounded-lg border bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-8 xl:px-2',
+                        'h-10 w-14 rounded-lg border bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none disabled:opacity-50 sm:text-sm xl:h-8 xl:px-2',
                         invalid ? 'border-danger' : 'border-line',
                       )}
                     />
@@ -213,11 +248,12 @@ function SideScoreForm({
                     <input
                       type="text"
                       inputMode="numeric"
+                      disabled={!canEditRoom}
                       aria-label={t('match.scoring.secondsAria', { n: idx + 1 })}
                       value={ch.seconds}
                       onChange={(e) => handleTimeChange(idx, 'seconds', e.target.value)}
                       className={cn(
-                        'h-10 w-14 rounded-lg border bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none sm:text-sm xl:h-8 xl:px-2',
+                        'h-10 w-14 rounded-lg border bg-panel px-1.5 text-center font-mono text-base text-text focus:border-gold focus:outline-none disabled:opacity-50 sm:text-sm xl:h-8 xl:px-2',
                         invalid ? 'border-danger' : 'border-line',
                       )}
                     />
@@ -316,7 +352,7 @@ function SideScoreForm({
             <strong className="text-gold-strong">{formatSeconds(projectedTotal)}</strong>
           </div>
         </div>
-        <Button variant="primary" size="sm" disabled={!allValid} onClick={handleSubmit}>
+        <Button variant="primary" size="sm" disabled={!allValid || !canSubmitTeam} onClick={handleSubmit}>
           {sideState.scoreSubmitted
             ? isBlue
               ? t('match.scoring.updateBlue')
@@ -333,16 +369,20 @@ function SideScoreForm({
 export function MatchScoringPhase({
   state,
   mySide,
+  myMemberIndex = null,
+  isCaptain = true,
   isAdmin = false,
   onSubmitScores,
   onUpdateChamberDraft,
   onRequestWeaponUnlock,
 }: Props) {
   const { t, locale } = useT()
+  const is3v3 = state.format === '3v3'
   const canSubmitScores = state.status === 'scoring' && (isAdmin || mySide !== null)
   const canRequestUnlockInScoring = Boolean(
     state.status === 'scoring' &&
       mySide &&
+      (!is3v3 || isCaptain) &&
       state.sides[mySide].weaponsLocked &&
       !state.sides.blue.scoreSubmitted &&
       !state.sides.red.scoreSubmitted &&
@@ -521,7 +561,11 @@ export function MatchScoringPhase({
       {state.status === 'finished' && (
         <section className="panel border-gold/50 bg-gradient-to-r from-gold/15 via-panel to-gold/15 p-5 text-center">
           <div className="text-xs font-bold uppercase tracking-widest text-gold">
-            {isBo3 ? t('match.scoring.finalResultBo3') : t('match.scoring.finalResult')}
+            {isBo3
+              ? t('match.scoring.finalResultBo3')
+              : is3v3
+                ? `${t('match.scoring.finalResult')} · ${t('match.format3v3Badge')}`
+                : t('match.scoring.finalResult')}
           </div>
           <h2 className="mt-1 text-2xl font-extrabold text-gold-strong sm:text-3xl">
             {state.winnerSide === 'blue'
@@ -677,6 +721,9 @@ export function MatchScoringPhase({
                 side={side}
                 state={state}
                 isMySide={mySide === side}
+                myMemberIndex={myMemberIndex}
+                isCaptain={isCaptain}
+                isAdmin={isAdmin}
                 onSubmitScores={onSubmitScores}
                 onUpdateChamberDraft={onUpdateChamberDraft}
               />

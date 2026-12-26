@@ -158,21 +158,28 @@ async def send_match_invite(
             error_key="error.invite.matchNotInLobby",
         )
 
-    blue_player = state.sides["blue"].player
-    red_player = state.sides["red"].player
-    if (blue_player and blue_player.user_id == target.id) or (
-        red_player and red_player.user_id == target.id
-    ):
+    seated_user_ids: set[str] = set()
+    for s_key in ("blue", "red"):
+        side_obj = state.sides[s_key]  # type: ignore[index]
+        if state.format == "3v3" and side_obj.members:
+            for member in side_obj.members:
+                if member.player:
+                    seated_user_ids.add(member.player.user_id)
+        elif side_obj.player:
+            seated_user_ids.add(side_obj.player.user_id)
+
+    if target.id in seated_user_ids:
         raise bad_request(
             "ALREADY_IN_MATCH",
             "Người chơi này đã có mặt trong phòng đấu.",
             error_key="error.invite.alreadyInMatch",
         )
 
-    if blue_player is not None and red_player is not None:
+    capacity = 6 if state.format == "3v3" else 2
+    if len(seated_user_ids) >= capacity:
         raise bad_request(
             "MATCH_FULL",
-            "Phòng đấu đã đủ 2 người chơi.",
+            f"Phòng đấu đã đủ {capacity} người chơi.",
             error_key="error.invite.matchFull",
         )
 

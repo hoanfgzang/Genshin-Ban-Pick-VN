@@ -97,9 +97,14 @@ export function InvitePlayerDialog({
         setRulesets(rsList)
         const def = rsList.find((r) => r.isDefault) ?? rsList[0]
         if (def) setSelectedRuleId(def.id)
-        const lobbies = myMatches.filter(
-          (m) => m.status === 'lobby' && !(m.bluePlayer && m.redPlayer),
-        )
+        const lobbies = myMatches.filter((m) => {
+          if (m.status !== 'lobby') return false
+          if (m.format === '3v3') {
+            const totalSeated = (m.bluePlayers?.length ?? 0) + (m.redPlayers?.length ?? 0)
+            return totalSeated < 6
+          }
+          return !(m.bluePlayer && m.redPlayer)
+        })
         setOpenLobbies(lobbies)
       } catch (err) {
         if (mounted) toast.error(errorMessage(err))
@@ -194,7 +199,7 @@ export function InvitePlayerDialog({
                             {room.code}
                           </span>
                           <span className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold text-gold-strong uppercase">
-                            {room.format ?? 'bo1'}
+                            {room.format === '3v3' ? '3v3 BETA' : (room.format ?? 'bo1')}
                           </span>
                         </div>
                         <div className="truncate text-xs text-muted">{room.rulesetName}</div>
@@ -224,6 +229,7 @@ export function InvitePlayerDialog({
                 options={[
                   { value: 'bo1', label: t('lobby.formatBo1') },
                   { value: 'bo3', label: t('lobby.formatBo3') },
+                  { value: '3v3', label: t('lobby.format3v3') },
                 ]}
               />
               <div className="flex max-h-44 flex-col gap-1.5 overflow-y-auto">

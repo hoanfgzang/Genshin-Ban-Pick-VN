@@ -27,6 +27,7 @@ interface Props {
   allowDuplicatePick: boolean
   useSupachai?: boolean
   sideHasPickedTraveler: boolean
+  sideTravelerLimitReached?: boolean
   currentSelectedSlug: string | null
   autoSubmit: boolean
   onSelectElement: (slug: TravelerElementSlug) => void
@@ -47,6 +48,7 @@ export function TravelerElementDialog({
   allowDuplicatePick,
   useSupachai = false,
   sideHasPickedTraveler,
+  sideTravelerLimitReached,
   currentSelectedSlug,
   autoSubmit,
   onSelectElement,
@@ -57,6 +59,7 @@ export function TravelerElementDialog({
   const { t, locale } = useT()
   const media = resolveTravelerMedia(genderSlug)
   const isBan = action === 'ban'
+  const pickLimitReached = sideTravelerLimitReached ?? sideHasPickedTraveler
 
   return (
     <Dialog
@@ -66,7 +69,7 @@ export function TravelerElementDialog({
       description={
         isBan
           ? t('match.travelerDialog.descBan')
-          : sideHasPickedTraveler
+          : pickLimitReached
             ? t('match.travelerDialog.descAlreadyPicked')
             : t('match.travelerDialog.descPick')
       }
@@ -103,7 +106,7 @@ export function TravelerElementDialog({
 
           const selectable = isBan
             ? !isBanned && !isPicked
-            : !sideHasPickedTraveler &&
+            : !pickLimitReached &&
               (useSupachai ||
                 (!isBanned &&
                   lockedInGame === null &&

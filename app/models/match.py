@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, JSON, String
+from sqlalchemy import DateTime, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..core.database import Base
@@ -21,6 +21,7 @@ class Match(Base):
     host_user_id: Mapped[str] = mapped_column(String(36), nullable=False)
     blue_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     red_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    participant_user_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
     state_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     winner_side: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

@@ -21,6 +21,7 @@ Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ng
 | Kho nhân vật cá nhân (C0–C6, Lv 90/95/100), chỉnh Avatar & ẩn/hiện kho | ✅ Xong | `routers/inventory.py`, `routers/auth.py`, `services/avatar.py`, `features/inventory/`, `features/profile/` |
 | Bộ luật & Cost (CRUD, CSV, custom cost & vũ khí trấn C0–C6, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
 | Phòng đấu 1v1 realtime, BO1/BO3 | ✅ Xong | `services/draft_engine.py`, `room_manager.py`, `features/match/` |
+| Thể thức Giải Đấu 3v3 (BETA — 6 người, Snake Draft 50 bước, chia 3 phòng × 8 NV) | 🧪 BETA | `services/draft_engine.py`, `Team3v3RosterGrid.tsx`, `PostDraftTeamsStage.tsx` |
 | Timer lượt, reserve time, overtime/forfeit, undo | ✅ Xong | `draft_engine.py`, `room_manager.py` |
 | Chọn vũ khí + tinh luyện, xin mở khóa vũ khí, nhập 3 ải realtime, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `PostDraftTeamsStage.tsx`, `MatchScoringPhase.tsx` |
 | Luật đặc biệt Signora (-3 Cost) & Supachai (BO3 chọn lại 1 NV) | ✅ Xong | `schemas/ruleset.py`, `draft_engine.py`, `RuleSetEditor.tsx`, `DraftStage.tsx` |

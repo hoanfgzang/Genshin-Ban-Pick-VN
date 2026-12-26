@@ -155,6 +155,17 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Bộ luật cũ không bị ảnh hưởng; cả 2 tính năng Signora/Supachai đều do backend kiểm soát giới hạn 1 lần/trận/bên và tính điểm authoritatively.
 - **Bằng chứng / liên kết:** `app/schemas/ruleset.py`, `app/schemas/match.py`, `app/services/draft_engine.py`, `app/services/room_manager.py`, `web/src/features/match/MatchScoringPhase.tsx`, `web/src/features/match/PostDraftTeamsStage.tsx`, `web/src/features/match/DraftStage.tsx`, `web/src/features/inventory/InventoryFilters.tsx`
 
+### ADR-023: Thể thức Giải Đấu 3v3 (BETA) — 6 người chơi, Snake Draft 50 bước, phân bổ 3 phòng × 8 NV & Cost phẳng 5s
+- 2026-12-26 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2, gắn nhãn BETA)
+- **Bối cảnh:** Bên cạnh thể thức 1v1 (`BO1` / `BO3`), giải đấu cần thể thức `3v3` (2 đội × 3 thành viên, 24 nhân vật/đội, 3 phòng thi đấu gồm nửa trên/dưới, không giới hạn trần mốc Cost, mặc định `1 cost = 5s`).
+- **Quyết định:** Thiết kế hoàn toàn cộng thêm (additive), tương thích ngược 100% với `BO1`/`BO3` và gắn nhãn **`BETA`** trên toàn bộ UI hiển thị thể thức `3v3`:
+  - **Model & Schema:** Thêm cột tùy chọn `matches.participant_user_ids` (tự nâng cấp qua `ensure_legacy_schema_columns`) để cả 6 người chơi thấy trận trong lịch sử. Mở rộng `MatchFormat = Literal["bo1", "bo3", "3v3"]`, thêm `TeamMemberSlot`, `SideState.members`, `MatchPickSlot.{assigned_member_index, is_owned_by_member}`, `MatchSummaryResponse.{blue_players, red_players}`.
+  - **Snapshot 3v3:** `apply_3v3_ruleset_defaults` giữ nguyên bảng Cost từng NV/VK và Custom Cost/Trấn từ bộ luật được chọn; tự nạp Snake Draft 50 bước (`B: Xanh 1 → Đỏ 1`, `P: Xanh 1 → Đỏ 2 → (Xanh 2 → Đỏ 2)×11 → Xanh 1`), xóa `milestones` về `[]` và đặt `base_seconds_per_cost = 5.0`, nâng `weapon_phase_seconds` lên `240s` nếu bộ luật gốc ≤ 120s.
+  - **Quyền hạn & Bể Draft:** 6 ghế thật (Phòng 1 là Đội trưởng). Chỉ Đội trưởng thực hiện Ban/Pick, Hover, Undo, sắp xếp lại 24 NV, Khóa vũ khí, Signora và nộp điểm 3 phòng. Draft từ toàn bộ nhân vật game; Nhà Lữ Hành nam/nữ tính là 1 (gộp theo nguyên tố), 2 đội được chọn chung nếu khác hệ, mỗi đội tối đa 3 hệ Main khác nhau.
+  - **Chia phòng & Chấm điểm:** Trong `weapon_phase`, kéo thả tự do giữa 24 slot → ánh xạ `0..7 → Phòng 1`, `8..15 → Phòng 2`, `16..23 → Phòng 3`, tự đồng bộ cung mệnh C0–C6, level, `is_owned_by_member`, Cost nhân vật và **Cost vũ khí trấn** theo kho tài khoản thành viên nhận phòng; nhân vật không sở hữu hiển thị xám + chữ đỏ `"Không có"`. Trong `scoring`, thành viên ghế 2/3 sửa nháp độc lập từng phòng (`draft_chambers` merge theo `slot_index`), tổng điểm đội = `(Tổng Cost × 5s) + Tinh luyện + Overtime + Tổng 3 phòng` (thấp hơn thắng).
+- **Hệ quả / đánh đổi:** Không ảnh hưởng bất kỳ trận `BO1`/`BO3` cũ/mới; `Pause on disconnect` trong `drafting` chỉ kích hoạt khi Đội trưởng mất kết nối để tránh gián đoạn do thành viên ghế 2/3 rớt mạng tạm thời.
+- **Bằng chứng / liên kết:** `app/models/match.py`, `app/schemas/ruleset.py`, `app/schemas/match.py`, `app/services/draft_engine.py`, `app/services/room_manager.py`, `app/routers/{matches,users,notifications}.py`, `web/src/features/match/Team3v3RosterGrid.tsx`, `web/src/features/match/PostDraftTeamsStage.tsx`, `web/src/features/match/MatchLobbyPhase.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |

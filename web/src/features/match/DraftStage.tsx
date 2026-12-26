@@ -13,11 +13,13 @@ import { cn } from '@/lib/cn'
 import type { MatchPickSlot, MatchState } from '@/services'
 import { DualRosterGrid } from './DualRosterGrid'
 import { getLockedCharactersByUser } from './series'
+import { Team3v3RosterGrid } from './Team3v3RosterGrid'
 import { TravelerElementDialog } from './TravelerElementDialog'
 
 interface Props {
   state: MatchState
   mySide: MatchSide | null
+  isCaptain?: boolean
   isAdmin: boolean
   countdown?: number | null
   selectedSlug: string | null
@@ -31,6 +33,7 @@ interface Props {
 export function DraftStage({
   state,
   mySide,
+  isCaptain = true,
   isAdmin,
   countdown = null,
   selectedSlug,
@@ -48,8 +51,9 @@ export function DraftStage({
     autoSubmit: boolean
   } | null>(null)
 
+  const is3v3 = state.format === '3v3'
   const currentStep = state.ruleset.draftSteps[state.currentStepIndex] ?? null
-  const isMyTurn = Boolean(currentStep && mySide === currentStep.side)
+  const isMyTurn = Boolean(currentStep && mySide === currentStep.side && (!is3v3 || isCaptain))
   const mySideState = mySide ? state.sides[mySide] : null
   const myPlayerId = mySideState?.player?.userId
   const canUseSupachai = Boolean(
@@ -116,7 +120,7 @@ export function DraftStage({
 
   const weaponEditableSides: MatchSide[] = isAdmin
     ? ['blue', 'red']
-    : mySide && !state.sides[mySide].weaponsLocked
+    : mySide && !state.sides[mySide].weaponsLocked && (!is3v3 || isCaptain)
       ? [mySide]
       : []
 
@@ -125,7 +129,7 @@ export function DraftStage({
     mySide &&
       state.ruleset.draftSteps.slice(0, state.currentStepIndex).some((s) => s.side === mySide),
   )
-  const showRequestUndo = Boolean(mySide && !isMyTurn && !isAdmin)
+  const showRequestUndo = Boolean(mySide && (!is3v3 || isCaptain) && !isMyTurn && !isAdmin)
 
   return (
     <div className="flex flex-col gap-2.5 sm:gap-3">
@@ -303,25 +307,55 @@ export function DraftStage({
         </div>
       )}
 
-      {/* 2 kho nhân vật đặt song song kèm tìm kiếm, filter hệ và sort */}
-      <DualRosterGrid
-        state={state}
-        mode="interactive"
-        selectedSlug={selectedSlug}
-        useSupachai={activeSupachai}
-        onSelectCharacter={(slug) => {
-          if (!isMyTurn) return
-          onSelectSlug(selectedSlug === slug ? null : slug)
-        }}
-        onDoubleClickCharacter={(slug) => {
-          if (!isMyTurn) return
-          submitSlug(slug)
-        }}
-        onRequestTravelerElement={(side, autoSubmit) => {
-          if (!isMyTurn) return
-          setTravelerDialog({ side, autoSubmit })
-        }}
-      />
+      {is3v3 && mySide && !isCaptain && (
+        <div
+          role="status"
+          className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs text-gold-strong"
+        >
+          {t('match.draft.captainDraftNotice')}
+        </div>
+      )}
+
+      {/* Bể nhân vật */}
+      {is3v3 ? (
+        <Team3v3RosterGrid
+          state={state}
+          mySide={mySide}
+          isCaptain={isCaptain}
+          selectedSlug={selectedSlug}
+          onSelectCharacter={(slug) => {
+            if (!isMyTurn) return
+            onSelectSlug(selectedSlug === slug ? null : slug)
+          }}
+          onDoubleClickCharacter={(slug) => {
+            if (!isMyTurn) return
+            submitSlug(slug)
+          }}
+          onRequestTravelerElement={(side, autoSubmit) => {
+            if (!isMyTurn) return
+            setTravelerDialog({ side, autoSubmit })
+          }}
+        />
+      ) : (
+        <DualRosterGrid
+          state={state}
+          mode="interactive"
+          selectedSlug={selectedSlug}
+          useSupachai={activeSupachai}
+          onSelectCharacter={(slug) => {
+            if (!isMyTurn) return
+            onSelectSlug(selectedSlug === slug ? null : slug)
+          }}
+          onDoubleClickCharacter={(slug) => {
+            if (!isMyTurn) return
+            submitSlug(slug)
+          }}
+          onRequestTravelerElement={(side, autoSubmit) => {
+            if (!isMyTurn) return
+            setTravelerDialog({ side, autoSubmit })
+          }}
+        />
+      )}
 
       {travelerDialog && currentStep && isMyTurn && (() => {
         const dialogSideState = state.sides[travelerDialog.side]
@@ -329,8 +363,9 @@ export function DraftStage({
         const dialogGender = dialogOwnedTraveler?.slug ?? 'traveler-boy'
         const actorSideState = state.sides[currentStep.side]
         const actorOwnedTraveler = getOwnedTraveler(actorSideState.ownedCharacters)
-        const constellationForDialog =
-          currentStep.action === 'pick'
+        const constellationForDialog = is3v3
+          ? 0
+          : currentStep.action === 'pick'
             ? (actorOwnedTraveler?.entry.constellation ?? null)
             : (dialogOwnedTraveler?.entry.constellation ?? null)
         const lockedByPriorGame = getLockedCharactersByUser(
@@ -338,9 +373,11 @@ export function DraftStage({
           actorSideState.player?.userId,
           state.currentGame,
         )
-        const sideHasPickedTraveler = actorSideState.picks.some((p) =>
+        const sideTravelerCount = actorSideState.picks.filter((p) =>
           isTravelerElementSlug(p.characterSlug),
-        )
+        ).length
+        const sideHasPickedTraveler = sideTravelerCount > 0
+        const sideTravelerLimitReached = is3v3 ? sideTravelerCount >= 3 : sideHasPickedTraveler
 
         return (
           <TravelerElementDialog
@@ -355,6 +392,7 @@ export function DraftStage({
             allowDuplicatePick={state.ruleset.allowDuplicatePick}
             useSupachai={activeSupachai}
             sideHasPickedTraveler={sideHasPickedTraveler}
+            sideTravelerLimitReached={sideTravelerLimitReached}
             currentSelectedSlug={selectedSlug}
             autoSubmit={travelerDialog.autoSubmit}
             onSelectElement={(elSlug) => onSelectSlug(elSlug)}

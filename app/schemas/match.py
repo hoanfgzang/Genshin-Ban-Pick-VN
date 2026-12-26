@@ -9,7 +9,7 @@ from .auth import CamelModel
 from .ruleset import RuleSetConfig
 
 SideName = Literal["blue", "red"]
-MatchFormat = Literal["bo1", "bo3"]
+MatchFormat = Literal["bo1", "bo3", "3v3"]
 MatchStatus = Literal["lobby", "drafting", "weapon_phase", "scoring", "between_games", "finished"]
 WinnerSide = Literal["blue", "red", "draw"]
 WinReason = Literal["score", "lower_cost", "fewer_4star", "forfeit_timeout", "draw"]
@@ -64,6 +64,16 @@ class MatchPickSlot(CamelModel):
     weapon_custom_cost_id: str | None = None
     weapon_custom_cost_note: str | None = None
     total_slot_cost: float
+    assigned_member_index: int | None = None
+    is_owned_by_member: bool = True
+
+
+class TeamMemberSlot(CamelModel):
+    slot_index: int = Field(ge=0, le=2)
+    player: MatchPlayerInfo | None = None
+    ready: bool = False
+    online: bool = False
+    owned_characters: dict[str, SideOwnedChar] = Field(default_factory=dict)
 
 
 class SideOwnedChar(CamelModel):
@@ -84,6 +94,7 @@ class UndoRequest(CamelModel):
 
 class SideState(CamelModel):
     player: MatchPlayerInfo | None = None
+    members: list[TeamMemberSlot] = Field(default_factory=list)
     ready: bool = False
     online: bool = False
     owned_characters: dict[str, SideOwnedChar] = Field(default_factory=dict)
@@ -184,6 +195,8 @@ class MatchSummaryResponse(CamelModel):
     winner_side: WinnerSide | None
     blue_player: MatchPlayerInfo | None
     red_player: MatchPlayerInfo | None
+    blue_players: list[MatchPlayerInfo] = Field(default_factory=list)
+    red_players: list[MatchPlayerInfo] = Field(default_factory=list)
     blue_final_score: float | None
     red_final_score: float | None
     format: MatchFormat = "bo1"

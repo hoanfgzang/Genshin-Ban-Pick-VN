@@ -528,6 +528,13 @@ export const viCommon = {
   'error.invite.matchFull': 'Phòng đấu đã đủ 2 người chơi.',
   'error.invite.cooldown': 'Bạn vừa mời người chơi này. Vui lòng đợi {{seconds}}s trước khi mời lại.',
   'error.invite.notFound': 'Không tìm thấy thông báo.',
+  'error.match.invalidSeat': 'Vị trí ghế phải từ Phòng 1 đến Phòng 3.',
+  'error.match.seatTaken': 'Ghế này đã có người chơi khác chọn.',
+  'error.match.onlyCaptainDraft': 'Chỉ Đội trưởng (Phòng 1) mới có thể thực hiện Ban/Pick đại diện cho đội.',
+  'error.match.onlyCaptainAction': 'Chỉ Đội trưởng (Phòng 1) mới có thể thực hiện thao tác này.',
+  'error.match.onlyCaptainSubmitScores': 'Chỉ Đội trưởng (Phòng 1) hoặc Admin mới có thể xác nhận nộp điểm 3 phòng.',
+  'error.match.onlyOwnRoomWeapon': 'Bạn chỉ có thể chỉnh vũ khí cho nhân vật thuộc phòng của mình.',
+  'error.match.travelerMax3v3': 'Mỗi đội chỉ được Pick tối đa 3 Nhà Lữ Hành khác hệ (mỗi thành viên 1).',
 } as const
 
 export type CommonTranslationKey = keyof typeof viCommon

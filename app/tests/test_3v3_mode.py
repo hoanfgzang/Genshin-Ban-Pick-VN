@@ -1,0 +1,369 @@
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from app.core.errors import AppError
+from app.data_loader import get_character_map
+from app.schemas.ruleset import (
+    CostMilestone,
+    CostRules,
+    RuleSetConfig,
+    WeaponCustomCost,
+    default_3v3_draft_steps,
+    default_ruleset_config,
+)
+from app.services import draft_engine
+
+
+def _register_user(client: TestClient, uid: str, name: str) -> tuple[str, str]:
+    res = client.post(
+        "/api/auth/register",
+        json={"uid": uid, "displayName": name, "password": "Password123"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    return body["user"]["id"], body["token"]
+
+
+def _non_traveler_slugs(count: int) -> list[str]:
+    slugs = [
+        slug
+        for slug in get_character_map()
+        if not slug.startswith("traveler-")
+    ]
+    assert len(slugs) >= count
+    return slugs[:count]
+
+
+def test_default_3v3_draft_steps_snake_order() -> None:
+    steps = default_3v3_draft_steps()
+    assert len(steps) == 50
+    assert (steps[0].side, steps[0].action) == ("blue", "ban")
+    assert (steps[1].side, steps[1].action) == ("red", "ban")
+    assert (steps[2].side, steps[2].action) == ("blue", "pick")
+    assert (steps[3].side, steps[3].action) == ("red", "pick")
+    assert (steps[4].side, steps[4].action) == ("red", "pick")
+    assert (steps[-1].side, steps[-1].action) == ("blue", "pick")
+
+    blue_picks = sum(1 for s in steps if s.side == "blue" and s.action == "pick")
+    red_picks = sum(1 for s in steps if s.side == "red" and s.action == "pick")
+    assert blue_picks == 24
+    assert red_picks == 24
+
+
+def test_3v3_snapshot_defaults_and_full_flow_engine() -> None:
+    base_cfg = default_ruleset_config()
+    base_cfg.cost_rules.milestones = [
+        CostMilestone(min_cost=0.0, max_cost=6.0, seconds_per_cost=5.0),
+        CostMilestone(min_cost=6.0, max_cost=None, seconds_per_cost=12.0),
+    ]
+    base_cfg.cost_rules.character_overrides["arlecchino"] = [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    base_cfg.cost_rules.weapon_custom_costs["crimson-moon-s-semblance"] = [
+        WeaponCustomCost(
+            id="sig-arle",
+            mode="signature",
+            character_slug="arlecchino",
+            constellation_costs=[0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+            refinement_seconds=[0.0, 5.0, 10.0, 15.0, 20.0],
+            note="Trấn Arlecchino",
+        )
+    ]
+    base_cfg.enable_supachai = True
+    base_cfg.weapon_phase_seconds = 90
+
+    state = draft_engine.create_initial_match_state(
+        code="T3V301",
+        ruleset_id="rs-1",
+        ruleset_name="Standard",
+        ruleset=base_cfg,
+        host_user_id="b0",
+        match_format="3v3",
+    )
+    assert state.format == "3v3"
+    assert len(state.ruleset.draft_steps) == 50
+    assert state.ruleset.cost_rules.milestones == []
+    assert state.ruleset.cost_rules.base_seconds_per_cost == 5.0
+    assert state.ruleset.enable_supachai is False
+    assert state.ruleset.weapon_phase_seconds == 240
+    # Giữ nguyên bảng giá override & signature custom cost
+    assert state.ruleset.cost_rules.character_overrides["arlecchino"][0] == 2.0
+    assert "crimson-moon-s-semblance" in state.ruleset.cost_rules.weapon_custom_costs
+
+    # Seat 6 players: b0/b1/b2 and r0/r1/r2
+    inventories = {
+        "b0": {"arlecchino": {"constellation": 2, "level": 100}},
+        "b1": {"arlecchino": {"constellation": 0, "level": 90}},
+        "b2": {},  # does not own arlecchino
+        "r0": {"traveler-girl": {"constellation": 6, "level": 90}},
+        "r1": {},
+        "r2": {},
+    }
+    for side, prefix in (("blue", "b"), ("red", "r")):
+        for idx in range(3):
+            uid = f"{prefix}{idx}"
+            state = draft_engine.select_side(
+                state,
+                user_id=uid,
+                uid=f"80000000{prefix}{idx}",
+                display_name=uid.upper(),
+                owned_characters=inventories[uid],
+                side=side,  # type: ignore[arg-type]
+                member_index=idx,
+            )
+
+    # Seat taken error
+    try:
+        draft_engine.select_side(
+            state,
+            user_id="intruder",
+            uid="899999999",
+            display_name="Intruder",
+            owned_characters={},
+            side="blue",
+            member_index=0,
+        )
+        raise AssertionError("Expected SEAT_TAKEN")
+    except AppError as err:
+        assert err.code == "SEAT_TAKEN"
+        assert err.error_key == "error.match.seatTaken"
+
+    # Ready 5 players -> still lobby; 6th -> drafting
+    for uid in ("b0", "b1", "b2", "r0", "r1"):
+        state = draft_engine.set_ready(state, user_id=uid, ready=True)
+        assert state.status == "lobby"
+    state = draft_engine.set_ready(state, user_id="r2", ready=True)
+    assert state.status == "drafting"
+
+    # Non-captain cannot draft
+    try:
+        draft_engine.apply_draft_action(state, user_id="b1", character_slug=None)
+        raise AssertionError("Expected captain check")
+    except AppError as err:
+        assert err.error_key == "error.match.onlyCaptainDraft"
+
+    # Complete 2 bans + 48 picks (with arlecchino first for blue, Traveler pyro for red & dendro for blue)
+    pool = [s for s in _non_traveler_slugs(55) if s != "arlecchino"]
+    ban_blue, ban_red = pool[0], pool[1]
+    pick_pool = pool[2:]
+
+    state = draft_engine.apply_draft_action(state, user_id="b0", character_slug=ban_blue)
+    state = draft_engine.apply_draft_action(state, user_id="r0", character_slug=ban_red)
+
+    blue_pick_num = 0
+    red_pick_num = 0
+    pool_idx = 0
+    while state.status == "drafting":
+        step = draft_engine.get_current_step(state)
+        assert step is not None
+        actor = "b0" if step.side == "blue" else "r0"
+        if step.side == "blue" and blue_pick_num == 0:
+            slug = "arlecchino"
+            blue_pick_num += 1
+        elif step.side == "red" and red_pick_num == 0:
+            slug = "traveler-pyro"
+            red_pick_num += 1
+        elif step.side == "blue" and blue_pick_num == 1:
+            # Blue cannot pick traveler-pyro (male/female unified)
+            try:
+                draft_engine.apply_draft_action(state, user_id="b0", character_slug="traveler-pyro")
+                raise AssertionError("Expected duplicate traveler element rejection")
+            except AppError as err:
+                assert err.code == "ALREADY_PICKED"
+            # Blue CAN pick traveler-dendro
+            slug = "traveler-dendro"
+            blue_pick_num += 1
+        else:
+            slug = pick_pool[pool_idx]
+            pool_idx += 1
+            if step.side == "blue":
+                blue_pick_num += 1
+            else:
+                red_pick_num += 1
+        state = draft_engine.apply_draft_action(state, user_id=actor, character_slug=slug)
+
+    assert state.status == "weapon_phase"
+    assert len(state.sides["blue"].picks) == 24
+    assert len(state.sides["red"].picks) == 24
+
+    # Slot 0 (arlecchino) assigned to member 0 (b0: C2 Lv100 -> cost 4.0)
+    arle_pick = state.sides["blue"].picks[0]
+    assert arle_pick.assigned_member_index == 0
+    assert arle_pick.is_owned_by_member is True
+    assert arle_pick.constellation == 2
+    assert arle_pick.level == 100
+    assert arle_pick.character_cost == 4.0
+
+    # Equip signature weapon on arlecchino (C2 -> signature cost 2.0)
+    state = draft_engine.set_pick_weapon(
+        state,
+        user_id="b0",
+        slot=0,
+        weapon_slug="crimson-moon-s-semblance",
+        refinement=1,
+    )
+    assert state.sides["blue"].picks[0].weapon_cost == 2.0
+
+    # Member b1 cannot edit slot 0 (belongs to room 1 / b0)
+    try:
+        draft_engine.set_pick_weapon(
+            state,
+            user_id="b1",
+            slot=0,
+            weapon_slug=None,
+            refinement=1,
+        )
+        raise AssertionError("Expected room ownership check")
+    except AppError as err:
+        assert err.error_key == "error.match.onlyOwnRoomWeapon"
+
+    # Drag arlecchino from pos 0 (Room 1 / b0 C2) to pos 8 (Room 2 / b1 C0)
+    order = list(range(24))
+    order[0], order[8] = order[8], order[0]
+    state = draft_engine.reorder_lineup(state, user_id="b0", side="blue", order=order)
+    moved = state.sides["blue"].picks[0]
+    assert moved.assigned_member_index == 1
+    assert moved.is_owned_by_member is True
+    assert moved.constellation == 0
+    assert moved.level == 90
+    assert moved.character_cost == 2.0
+    # Signature weapon cost also recalculated for C0!
+    assert moved.weapon_cost == 0.5
+
+    # Drag arlecchino to pos 16 (Room 3 / b2 does NOT own it)
+    order2 = list(order)
+    order2[8], order2[16] = order2[16], order2[8]
+    state = draft_engine.reorder_lineup(state, user_id="b0", side="blue", order=order2)
+    unowned = state.sides["blue"].picks[0]
+    assert unowned.assigned_member_index == 2
+    assert unowned.is_owned_by_member is False
+    assert unowned.constellation == 0
+    assert unowned.character_cost == 2.0
+
+    # Refresh b2 inventory mid-weapon-phase to add arlecchino C6!
+    state = draft_engine.refresh_side_inventory(
+        state,
+        user_id="b2",
+        owned_characters={"arlecchino": {"constellation": 6, "level": 100}},
+    )
+    synced = state.sides["blue"].picks[0]
+    assert synced.is_owned_by_member is True
+    assert synced.constellation == 6
+    assert synced.character_cost == 8.0
+    assert synced.weapon_cost == 6.0
+
+    # Flat cost = total_cost * 5.0 (no milestones!)
+    assert state.sides["blue"].cost_penalty_seconds == round(state.sides["blue"].total_cost * 5.0, 2)
+
+    # Non-captain cannot lock weapons
+    try:
+        draft_engine.lock_weapons(state, user_id="b1")
+        raise AssertionError("Expected captain lock check")
+    except AppError as err:
+        assert err.error_key == "error.match.onlyCaptainAction"
+
+    state = draft_engine.lock_weapons(state, user_id="b0")
+    state = draft_engine.lock_weapons(state, user_id="r0")
+    assert state.status == "scoring"
+
+    # Concurrent chamber draft edits by b1 (index 1) and b2 (index 2) merge safely
+    state = draft_engine.update_chamber_draft(
+        state,
+        user_id="b1",
+        chambers=[
+            {"minutes": "1", "seconds": "0"},
+            {"minutes": "7", "seconds": "30"},
+            {"minutes": "1", "seconds": "0"},
+        ],
+    )
+    state = draft_engine.update_chamber_draft(
+        state,
+        user_id="b2",
+        chambers=[
+            {"minutes": "2", "seconds": "0"},
+            {"minutes": "2", "seconds": "0"},
+            {"minutes": "8", "seconds": "15"},
+        ],
+    )
+    assert state.sides["blue"].draft_chambers is not None
+    assert (state.sides["blue"].draft_chambers[1].minutes, state.sides["blue"].draft_chambers[1].seconds) == ("7", "30")
+    assert (state.sides["blue"].draft_chambers[2].minutes, state.sides["blue"].draft_chambers[2].seconds) == ("8", "15")
+
+    # Non-captain cannot finalize scores
+    try:
+        draft_engine.submit_chamber_times(
+            state,
+            user_id="b1",
+            chambers=[{"minutes": 8, "seconds": 0}] * 3,
+        )
+        raise AssertionError("Expected captain submit check")
+    except AppError as err:
+        assert err.error_key == "error.match.onlyCaptainSubmitScores"
+
+    state = draft_engine.submit_chamber_times(
+        state,
+        user_id="b0",
+        chambers=[
+            {"minutes": 9, "seconds": 0},
+            {"minutes": 9, "seconds": 0},
+            {"minutes": 9, "seconds": 0},
+        ],
+    )
+    state = draft_engine.submit_chamber_times(
+        state,
+        user_id="r0",
+        chambers=[
+            {"minutes": 5, "seconds": 0},
+            {"minutes": 5, "seconds": 0},
+            {"minutes": 5, "seconds": 0},
+        ],
+    )
+    assert state.status == "finished"
+    assert state.winner_side in ("blue", "red", "draw")
+
+
+def test_3v3_invites_up_to_six_and_participant_history(test_client: TestClient) -> None:
+    users = [_register_user(test_client, f"81000000{i}", f"P{i}") for i in range(7)]
+    host_id, host_tok = users[0]
+
+    rs_id = test_client.get("/api/rulesets").json()[0]["id"]
+    created = test_client.post(
+        "/api/matches",
+        headers={"Authorization": f"Bearer {host_tok}"},
+        json={"rulesetId": rs_id, "format": "3v3"},
+    )
+    assert created.status_code == 200, created.text
+    code = created.json()["code"]
+    assert created.json()["format"] == "3v3"
+    assert len(created.json()["ruleset"]["draftSteps"]) == 50
+
+    # Seat first 6 players via WS
+    for i in range(6):
+        side = "blue" if i < 3 else "red"
+        member_idx = i % 3
+        tok = users[i][1]
+        with test_client.websocket_connect(f"/ws/matches/{code}?token={tok}") as ws:
+            _ = ws.receive_json()
+            ws.send_json({"action": "select_side", "side": side, "memberIndex": member_idx})
+            joined = ws.receive_json()
+            assert joined["type"] == "match:state"
+
+    # Inviting 7th player now returns MATCH_FULL
+    inv = test_client.post(
+        f"/api/matches/{code}/invites",
+        headers={"Authorization": f"Bearer {host_tok}"},
+        json={"targetUid": "810000006"},
+    )
+    assert inv.status_code == 400
+    assert inv.json()["code"] == "MATCH_FULL"
+
+    # Non-captain player #2 (index 1) sees the match in /api/me/matches
+    my_matches = test_client.get(
+        "/api/me/matches",
+        headers={"Authorization": f"Bearer {users[1][1]}"},
+    )
+    assert my_matches.status_code == 200
+    found = next(m for m in my_matches.json() if m["code"] == code)
+    assert found["format"] == "3v3"
+    assert len(found["bluePlayers"]) == 3
+    assert len(found["redPlayers"]) == 3
+    assert host_id == found["bluePlayer"]["userId"]

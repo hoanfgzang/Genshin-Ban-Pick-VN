@@ -147,6 +147,7 @@ export const koRules: Record<RulesTranslationKey, string> = {
   'rules.steps.addBluePick': '+ 블루 픽',
   'rules.steps.addRedPick': '+ 레드 픽',
   'rules.steps.loadDefault': '표준 프리셋 불러오기 (3밴 · 8픽)',
+  'rules.steps.load3v3': '3v3 BETA 프리셋 (1밴 · 24픽)',
   'rules.steps.phaseSplit': '페이즈 구분:',
   'rules.steps.phaseInvalidTitle':
     '페이즈 규칙 오류 (같은 페이즈 내 양 진영의 밴 횟수가 같아야 합니다):',
@@ -178,6 +179,7 @@ export const koRules: Record<RulesTranslationKey, string> = {
   'rules.milestones.sectionDesc':
     '[최소 코스트, 최대 코스트) 구간에 도달하면 총 시간 = 총 코스트 × 초/코스트 (+ 구간 고정 초)로 계산됩니다. 예: 0–6은 5초/코스트, 6–12는 8초/코스트(6코스트 = 48초, 8코스트 = 64초), 12 이상은 12초/코스트.',
   'rules.milestones.addBtn': '+ 구간 추가',
+  'rules.milestones.flat3v3Btn': '단일 3v3 BETA (1코스트 = 5초)',
   'rules.milestones.empty': '설정된 구간이 없습니다 — 기본 배율({{rate}} / 코스트)이 적용됩니다.',
   'rules.milestones.minCost': '최소 코스트',
   'rules.milestones.maxCost': '최대 코스트 (비움 = ∞)',

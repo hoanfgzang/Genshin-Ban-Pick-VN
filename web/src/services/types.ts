@@ -58,7 +58,7 @@ export interface RuleSetUpsertInput {
   config: RuleSetConfig
 }
 
-export type MatchFormat = 'bo1' | 'bo3'
+export type MatchFormat = 'bo1' | 'bo3' | '3v3'
 export type MatchStatus =
   | 'lobby'
   | 'drafting'
@@ -107,6 +107,16 @@ export interface MatchPickSlot {
   weaponCustomCostId?: string | null
   weaponCustomCostNote?: string | null
   totalSlotCost: number
+  assignedMemberIndex?: number | null
+  isOwnedByMember?: boolean
+}
+
+export interface TeamMemberSlot {
+  slotIndex: number
+  player: MatchPlayerInfo | null
+  ready: boolean
+  online?: boolean
+  ownedCharacters: Record<string, SideOwnedChar>
 }
 
 export interface SideOwnedChar {
@@ -127,6 +137,7 @@ export interface UndoRequest {
 
 export interface SideState {
   player: MatchPlayerInfo | null
+  members?: TeamMemberSlot[]
   ready: boolean
   online?: boolean
   ownedCharacters: Record<string, SideOwnedChar>
@@ -227,6 +238,8 @@ export interface MatchSummary {
   winnerSide: WinnerSide | null
   bluePlayer: MatchPlayerInfo | null
   redPlayer: MatchPlayerInfo | null
+  bluePlayers?: MatchPlayerInfo[]
+  redPlayers?: MatchPlayerInfo[]
   blueFinalScore: number | null
   redFinalScore: number | null
   format?: MatchFormat

@@ -71,6 +71,7 @@ async def create_match(
         ruleset_snapshot=config.model_dump(by_alias=True),
         status=state.status,
         host_user_id=user.id,
+        participant_user_ids=f",{user.id},",
         state_json=state.model_dump(by_alias=True),
     )
     db.add(match)
@@ -103,6 +104,14 @@ def build_match_summary(row: Match) -> MatchSummaryResponse:
     st = MatchState.model_validate(row.state_json)
     b_player = st.sides["blue"].player
     r_player = st.sides["red"].player
+    if st.format == "3v3" and st.sides["blue"].members:
+        b_players = [m.player for m in st.sides["blue"].members if m.player is not None]
+    else:
+        b_players = [b_player] if b_player else []
+    if st.format == "3v3" and st.sides["red"].members:
+        r_players = [m.player for m in st.sides["red"].members if m.player is not None]
+    else:
+        r_players = [r_player] if r_player else []
     b_wins = st.series_scores.get(b_player.user_id, 0) if b_player else 0
     r_wins = st.series_scores.get(r_player.user_id, 0) if r_player else 0
     return MatchSummaryResponse(
@@ -113,6 +122,8 @@ def build_match_summary(row: Match) -> MatchSummaryResponse:
         winner_side=st.winner_side,
         blue_player=b_player,
         red_player=r_player,
+        blue_players=b_players,
+        red_players=r_players,
         blue_final_score=st.sides["blue"].final_score,
         red_final_score=st.sides["red"].final_score,
         format=st.format,
@@ -137,6 +148,7 @@ async def list_my_matches(
                 Match.host_user_id == user.id,
                 Match.blue_user_id == user.id,
                 Match.red_user_id == user.id,
+                Match.participant_user_ids.contains(f",{user.id},"),
             )
         )
         .order_by(Match.created_at.desc())

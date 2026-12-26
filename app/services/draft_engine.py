@@ -20,12 +20,13 @@ from ..schemas.match import (
     SideName,
     SideOwnedChar,
     SideState,
+    TeamMemberSlot,
     UndoRequest,
     WeaponUnlockRequest,
     WinReason,
     WinnerSide,
 )
-from ..schemas.ruleset import DraftStep, RuleSetConfig, TieBreakRule
+from ..schemas.ruleset import DraftStep, RuleSetConfig, TieBreakRule, apply_3v3_ruleset_defaults
 from .cost_engine import (
     calc_chamber_scores,
     calc_character_cost,
@@ -62,14 +63,24 @@ def create_initial_match_state(
     match_format: MatchFormat = "bo1",
 ) -> MatchState:
     is_bo3 = match_format == "bo3"
+    is_3v3 = match_format == "3v3"
+    effective_ruleset = apply_3v3_ruleset_defaults(ruleset) if is_3v3 else ruleset
+    sides: dict[SideName, SideState] = (
+        {
+            "blue": SideState(members=[TeamMemberSlot(slot_index=i) for i in range(3)]),
+            "red": SideState(members=[TeamMemberSlot(slot_index=i) for i in range(3)]),
+        }
+        if is_3v3
+        else {"blue": SideState(), "red": SideState()}
+    )
     return MatchState(
         code=code,
         status="lobby",
         ruleset_id=ruleset_id,
         ruleset_name=ruleset_name,
-        ruleset=ruleset,
+        ruleset=effective_ruleset,
         host_user_id=host_user_id,
-        sides={"blue": SideState(), "red": SideState()},
+        sides=sides,
         current_step_index=0,
         turn_deadline_at=None,
         undo_request=None,
@@ -88,13 +99,135 @@ def create_initial_match_state(
     )
 
 
-def _find_user_side(state: MatchState, user_id: str) -> SideName | None:
+def _is_3v3(state: MatchState) -> bool:
+    return state.format == "3v3"
+
+
+def _find_user_seat(state: MatchState, user_id: str) -> tuple[SideName, int | None] | None:
+    if _is_3v3(state):
+        for side_name in ("blue", "red"):
+            side_key: SideName = side_name
+            for member in state.sides[side_key].members:
+                if member.player and member.player.user_id == user_id:
+                    return (side_key, member.slot_index)
+        return None
     for side_name in ("blue", "red"):
         side_key: SideName = side_name
         p = state.sides[side_key].player
         if p and p.user_id == user_id:
-            return side_key
+            return (side_key, None)
     return None
+
+
+def _find_user_side(state: MatchState, user_id: str) -> SideName | None:
+    seat = _find_user_seat(state, user_id)
+    return seat[0] if seat is not None else None
+
+
+def _is_side_captain(state: MatchState, user_id: str, side: SideName) -> bool:
+    if not _is_3v3(state):
+        return _find_user_side(state, user_id) == side
+    members = state.sides[side].members
+    if not members or members[0].player is None:
+        return False
+    return members[0].player.user_id == user_id
+
+
+def _sync_3v3_side_mirrors(side_state: SideState) -> None:
+    if not side_state.members:
+        return
+    captain = side_state.members[0]
+    side_state.player = captain.player.model_copy(deep=True) if captain.player else None
+    side_state.owned_characters = {
+        k: v.model_copy(deep=True) for k, v in captain.owned_characters.items()
+    }
+    side_state.ready = all(m.player is not None and m.ready for m in side_state.members)
+    side_state.online = captain.online
+
+
+def _get_owned_traveler_from_map(
+    owned_map: dict[str, SideOwnedChar],
+) -> SideOwnedChar | None:
+    for gender_slug in TRAVELER_GENDER_SLUGS:
+        owned = owned_map.get(gender_slug)
+        if owned is not None:
+            return owned
+    return None
+
+
+def _count_side_travelers(side_state: SideState) -> int:
+    return sum(1 for p in side_state.picks if is_traveler_element_slug(p.character_slug))
+
+
+def _sync_3v3_side_member_assignments(side_state: SideState, ruleset: RuleSetConfig) -> None:
+    if not side_state.members:
+        return
+    _ensure_lineup(side_state)
+    for pos, pick_idx in enumerate(side_state.lineup):
+        if not (0 <= pick_idx < len(side_state.picks)):
+            continue
+        member_idx = min(len(side_state.members) - 1, pos // 8)
+        member = side_state.members[member_idx]
+        pick = side_state.picks[pick_idx]
+        pick.assigned_member_index = member_idx
+        owned = (
+            _get_owned_traveler_from_map(member.owned_characters)
+            if is_traveler_element_slug(pick.character_slug)
+            else member.owned_characters.get(pick.character_slug)
+        )
+        if owned is not None:
+            pick.is_owned_by_member = True
+            pick.constellation = owned.constellation
+            pick.level = owned.level
+        else:
+            pick.is_owned_by_member = False
+            pick.constellation = 0
+            pick.level = 90
+        pick.character_cost = calc_character_cost(
+            pick.character_slug,
+            pick.constellation,
+            ruleset.cost_rules,
+            pick.character_custom_cost_id,
+        )
+        if pick.weapon_slug:
+            pick.weapon_cost = calc_weapon_cost(
+                pick.weapon_slug,
+                ruleset.cost_rules,
+                pick.weapon_custom_cost_id,
+                constellation=pick.constellation,
+            )
+            pick.weapon_refinement_seconds = calc_weapon_refinement_seconds(
+                pick.weapon_slug,
+                pick.refinement,
+                ruleset.cost_rules,
+                pick.weapon_custom_cost_id,
+            )
+        else:
+            pick.weapon_cost = 0.0
+            pick.weapon_refinement_seconds = 0.0
+    _recalculate_side_costs(side_state, ruleset)
+
+
+def _reset_3v3_draft_assignments(side_state: SideState, ruleset: RuleSetConfig) -> None:
+    for pick in side_state.picks:
+        pick.assigned_member_index = None
+        pick.is_owned_by_member = True
+        pick.constellation = 0
+        pick.level = 90
+        pick.character_cost = calc_character_cost(
+            pick.character_slug,
+            0,
+            ruleset.cost_rules,
+            pick.character_custom_cost_id,
+        )
+        if pick.weapon_slug:
+            pick.weapon_cost = calc_weapon_cost(
+                pick.weapon_slug,
+                ruleset.cost_rules,
+                pick.weapon_custom_cost_id,
+                constellation=0,
+            )
+    _recalculate_side_costs(side_state, ruleset)
 
 
 def _required_picks_for_side(ruleset: RuleSetConfig, side: SideName) -> int:
@@ -310,6 +443,7 @@ def select_side(
     owned_characters: dict[str, dict[str, Any]],
     side: SideName | None,
     avatar_url: str | None = None,
+    member_index: int | None = None,
 ) -> MatchState:
     if state.status != "lobby":
         raise bad_request(
@@ -319,6 +453,66 @@ def select_side(
         )
 
     next_state = state.model_copy(deep=True)
+
+    if _is_3v3(next_state):
+        current_seat = _find_user_seat(next_state, user_id)
+        if side is None:
+            if current_seat and current_seat[1] is not None:
+                c_side, c_idx = current_seat
+                member = next_state.sides[c_side].members[c_idx]
+                member.player = None
+                member.ready = False
+                member.owned_characters = {}
+                _sync_3v3_side_mirrors(next_state.sides[c_side])
+            return next_state
+
+        target_idx = 0 if member_index is None else int(member_index)
+        if target_idx < 0 or target_idx > 2:
+            raise bad_request(
+                "INVALID_SEAT",
+                "Vị trí ghế phải từ Phòng 1 đến Phòng 3.",
+                error_key="error.match.invalidSeat",
+            )
+
+        target_member = next_state.sides[side].members[target_idx]
+        if target_member.player and target_member.player.user_id != user_id:
+            raise bad_request(
+                "SEAT_TAKEN",
+                "Ghế này đã có người chơi khác chọn.",
+                error_key="error.match.seatTaken",
+            )
+
+        if current_seat and current_seat != (side, target_idx) and current_seat[1] is not None:
+            c_side, c_idx = current_seat
+            old_member = next_state.sides[c_side].members[c_idx]
+            old_member.player = None
+            old_member.ready = False
+            old_member.owned_characters = {}
+            _sync_3v3_side_mirrors(next_state.sides[c_side])
+
+        normalized_owned = normalize_traveler_inventory_dict(owned_characters)
+        owned_map = {
+            slug: SideOwnedChar(
+                slug=slug,
+                constellation=int(item["constellation"]),
+                level=int(item["level"]),
+            )
+            for slug, item in normalized_owned.items()
+            if get_character(slug) is not None and not is_traveler_element_slug(slug)
+        }
+        target_member.player = MatchPlayerInfo(
+            user_id=user_id,
+            uid=uid,
+            display_name=display_name,
+            avatar_url=avatar_url,
+            owned_count=len(owned_map),
+        )
+        target_member.owned_characters = owned_map
+        if current_seat != (side, target_idx):
+            target_member.ready = False
+        _sync_3v3_side_mirrors(next_state.sides[side])
+        return next_state
+
     current_side = _find_user_side(next_state, user_id)
 
     if side is None:
@@ -372,6 +566,37 @@ def refresh_side_inventory(
     avatar_url: str | None = None,
     sync_avatar: bool = False,
 ) -> MatchState:
+    if _is_3v3(state):
+        if state.status not in ("lobby", "weapon_phase"):
+            return state
+        seat = _find_user_seat(state, user_id)
+        if not seat or seat[1] is None:
+            return state
+        side, m_idx = seat
+        if state.status == "weapon_phase" and state.sides[side].weapons_locked:
+            return state
+        next_state = state.model_copy(deep=True)
+        normalized_owned = normalize_traveler_inventory_dict(owned_characters)
+        owned_map = {
+            slug: SideOwnedChar(
+                slug=slug,
+                constellation=int(item["constellation"]),
+                level=int(item["level"]),
+            )
+            for slug, item in normalized_owned.items()
+            if get_character(slug) is not None and not is_traveler_element_slug(slug)
+        }
+        member = next_state.sides[side].members[m_idx]
+        member.owned_characters = owned_map
+        if member.player:
+            member.player.owned_count = len(owned_map)
+            if sync_avatar:
+                member.player.avatar_url = avatar_url
+        _sync_3v3_side_mirrors(next_state.sides[side])
+        if next_state.status == "weapon_phase":
+            _sync_3v3_side_member_assignments(next_state.sides[side], next_state.ruleset)
+        return next_state
+
     if state.status not in ("lobby", "between_games"):
         return state
     side = _find_user_side(state, user_id)
@@ -452,6 +677,34 @@ def choose_next_side(
 
 def set_ready(state: MatchState, *, user_id: str, ready: bool) -> MatchState:
     if state.status == "lobby":
+        if _is_3v3(state):
+            seat = _find_user_seat(state, user_id)
+            if not seat or seat[1] is None:
+                raise forbidden(
+                    "Bạn cần chọn bên Xanh hoặc Đỏ trước khi sẵn sàng.",
+                    error_key="error.match.selectSideBeforeReady",
+                )
+            side, m_idx = seat
+            next_state = state.model_copy(deep=True)
+            next_state.sides[side].members[m_idx].ready = ready
+            _sync_3v3_side_mirrors(next_state.sides[side])
+            if next_state.sides["blue"].ready and next_state.sides["red"].ready:
+                b_uid = next_state.sides["blue"].player.user_id if next_state.sides["blue"].player else ""
+                r_uid = next_state.sides["red"].player.user_id if next_state.sides["red"].player else ""
+                next_state.series_scores = {b_uid: 0, r_uid: 0}
+                reserve_init = (
+                    float(next_state.ruleset.reserve_time_seconds)
+                    if next_state.ruleset.use_reserve_time
+                    else 0.0
+                )
+                next_state.sides["blue"].reserve_remaining_seconds = reserve_init
+                next_state.sides["red"].reserve_remaining_seconds = reserve_init
+                next_state.status = "drafting"
+                next_state.current_step_index = 0
+                next_state.hover_character_slug = None
+                next_state.turn_deadline_at = _step_deadline_for_index(next_state, 0)
+            return next_state
+
         side = _find_user_side(state, user_id)
         if not side:
             raise forbidden(
@@ -627,11 +880,7 @@ def _all_picked_slugs(state: MatchState, side: SideName | None = None) -> set[st
 
 
 def _get_owned_traveler(side_state: SideState) -> SideOwnedChar | None:
-    for gender_slug in TRAVELER_GENDER_SLUGS:
-        owned = side_state.owned_characters.get(gender_slug)
-        if owned is not None:
-            return owned
-    return None
+    return _get_owned_traveler_from_map(side_state.owned_characters)
 
 
 def _side_has_picked_traveler(side_state: SideState) -> bool:
@@ -665,7 +914,7 @@ def _finalize_game_result(
         b_uid if game_winner_side == "blue" else (r_uid if game_winner_side == "red" else None)
     )
 
-    if next_state.format == "bo1":
+    if next_state.format in ("bo1", "3v3"):
         next_state.status = "finished"
         next_state.finished_at = utc_now().isoformat()
         next_state.winner_side = game_winner_side
@@ -824,9 +1073,16 @@ def apply_draft_action(
             error_key="error.match.draftComplete",
         )
 
-    actor_side = _find_user_side(state, user_id)
-    if actor_side != step.side:
-        raise forbidden("Chưa tới lượt của bạn.", error_key="error.match.notYourTurn")
+    if _is_3v3(state):
+        if not _is_side_captain(state, user_id, step.side):
+            raise forbidden(
+                "Chỉ Đội trưởng (Phòng 1) mới có thể thực hiện Ban/Pick đại diện cho đội.",
+                error_key="error.match.onlyCaptainDraft",
+            )
+    else:
+        actor_side = _find_user_side(state, user_id)
+        if actor_side != step.side:
+            raise forbidden("Chưa tới lượt của bạn.", error_key="error.match.notYourTurn")
 
     if is_draft_forfeit_expired(state, now):
         forfeited = forfeit_draft_timeout(state)
@@ -900,7 +1156,14 @@ def apply_draft_action(
                 error_key="error.match.characterBanned",
             )
         if is_traveler_element_slug(character_slug):
-            if _side_has_picked_traveler(side_state):
+            if _is_3v3(next_state):
+                if _count_side_travelers(side_state) >= 3:
+                    raise bad_request(
+                        "TRAVELER_MAX_3V3",
+                        "Mỗi đội chỉ được Pick tối đa 3 Nhà Lữ Hành khác hệ (mỗi thành viên 1).",
+                        error_key="error.match.travelerMax3v3",
+                    )
+            elif _side_has_picked_traveler(side_state):
                 raise bad_request(
                     "TRAVELER_ALREADY_PICKED_BY_SIDE",
                     "Mỗi bên chỉ được Pick tối đa 1 Nhà Lữ Hành trong 1 ván.",
@@ -926,17 +1189,23 @@ def apply_draft_action(
                 error_key="error.match.previouslyPicked",
             )
 
-        owned = (
-            _get_owned_traveler(side_state)
-            if is_traveler_element_slug(character_slug)
-            else side_state.owned_characters.get(character_slug)
-        )
-        if not owned:
-            raise bad_request(
-                "NOT_OWNED",
-                "Bạn không sở hữu nhân vật này trong kho tài khoản.",
-                error_key="error.match.notOwned",
+        if _is_3v3(next_state):
+            pick_constellation = 0
+            pick_level = 90
+        else:
+            owned = (
+                _get_owned_traveler(side_state)
+                if is_traveler_element_slug(character_slug)
+                else side_state.owned_characters.get(character_slug)
             )
+            if not owned:
+                raise bad_request(
+                    "NOT_OWNED",
+                    "Bạn không sở hữu nhân vật này trong kho tài khoản.",
+                    error_key="error.match.notOwned",
+                )
+            pick_constellation = owned.constellation
+            pick_level = owned.level
 
         if use_supachai:
             side_state.supachai_used_this_game = True
@@ -946,7 +1215,7 @@ def apply_draft_action(
 
         char_cost = calc_character_cost(
             character_slug,
-            owned.constellation,
+            pick_constellation,
             next_state.ruleset.cost_rules,
         )
         _ensure_lineup(side_state)
@@ -955,14 +1224,16 @@ def apply_draft_action(
             MatchPickSlot(
                 slot=slot_index,
                 character_slug=character_slug,
-                constellation=owned.constellation,
-                level=owned.level,
+                constellation=pick_constellation,
+                level=pick_level,
                 character_cost=char_cost,
                 weapon_slug=None,
                 refinement=1,
                 weapon_cost=0.0,
                 weapon_refinement_seconds=0.0,
                 total_slot_cost=char_cost,
+                assigned_member_index=None,
+                is_owned_by_member=True,
             )
         )
         side_state.lineup.append(slot_index)
@@ -971,6 +1242,9 @@ def apply_draft_action(
     next_state.current_step_index += 1
     if next_state.current_step_index >= len(next_state.ruleset.draft_steps):
         next_state.status = "weapon_phase"
+        if _is_3v3(next_state):
+            _sync_3v3_side_member_assignments(next_state.sides["blue"], next_state.ruleset)
+            _sync_3v3_side_member_assignments(next_state.sides["red"], next_state.ruleset)
         max_cost = max(next_state.sides["blue"].total_cost, next_state.sides["red"].total_cost)
         bonus = max_cost * next_state.ruleset.cost_rules.draft_bonus_seconds_per_cost
         next_state.turn_deadline_at = _compute_deadline(next_state.ruleset.weapon_phase_seconds, bonus)
@@ -991,6 +1265,9 @@ def _revert_last_completed_step(state: MatchState) -> None:
         state.status = "drafting"
         state.sides["blue"].weapons_locked = False
         state.sides["red"].weapons_locked = False
+        if _is_3v3(state):
+            _reset_3v3_draft_assignments(state.sides["blue"], state.ruleset)
+            _reset_3v3_draft_assignments(state.sides["red"], state.ruleset)
         target_idx = len(state.ruleset.draft_steps) - 1
     elif state.status == "drafting":
         if state.current_step_index <= 0:
@@ -1085,12 +1362,19 @@ def undo_draft_step(
                 error_key="error.match.cannotUndoEmpty",
             )
         current_step = get_current_step(state)
-        actor_side = _find_user_side(state, user_id)
-        if not current_step or actor_side != current_step.side:
-            raise forbidden(
-                "Chỉ người đang tới lượt hoặc Admin mới có thể lùi trực tiếp. Hãy dùng nút Xin lùi 1 hành động.",
-                error_key="error.match.undoDirectNotTurn",
-            )
+        if _is_3v3(state):
+            if not current_step or not _is_side_captain(state, user_id, current_step.side):
+                raise forbidden(
+                    "Chỉ Đội trưởng đang tới lượt hoặc Admin mới có thể lùi trực tiếp. Hãy dùng nút Xin lùi 1 hành động.",
+                    error_key="error.match.undoDirectNotTurn",
+                )
+        else:
+            actor_side = _find_user_side(state, user_id)
+            if not current_step or actor_side != current_step.side:
+                raise forbidden(
+                    "Chỉ người đang tới lượt hoặc Admin mới có thể lùi trực tiếp. Hãy dùng nút Xin lùi 1 hành động.",
+                    error_key="error.match.undoDirectNotTurn",
+                )
         next_state = state.model_copy(deep=True)
         _consume_draft_turn_overtime(
             next_state.sides[current_step.side],
@@ -1127,9 +1411,16 @@ def set_draft_hover(
             error_key="error.match.draftComplete",
         )
 
-    actor_side = _find_user_side(state, user_id)
-    if actor_side != step.side:
-        raise forbidden("Chưa tới lượt của bạn.", error_key="error.match.notYourTurn")
+    if _is_3v3(state):
+        if not _is_side_captain(state, user_id, step.side):
+            raise forbidden(
+                "Chỉ Đội trưởng (Phòng 1) mới có thể thực hiện Ban/Pick đại diện cho đội.",
+                error_key="error.match.onlyCaptainDraft",
+            )
+    else:
+        actor_side = _find_user_side(state, user_id)
+        if actor_side != step.side:
+            raise forbidden("Chưa tới lượt của bạn.", error_key="error.match.notYourTurn")
 
     if character_slug is not None:
         _validate_traveler_selection_slug(character_slug)
@@ -1158,7 +1449,14 @@ def set_draft_hover(
                     error_key="error.match.characterBanned",
                 )
             if is_traveler_element_slug(character_slug):
-                if _side_has_picked_traveler(side_state):
+                if _is_3v3(state):
+                    if _count_side_travelers(side_state) >= 3:
+                        raise bad_request(
+                            "TRAVELER_MAX_3V3",
+                            "Mỗi đội chỉ được Pick tối đa 3 Nhà Lữ Hành khác hệ (mỗi thành viên 1).",
+                            error_key="error.match.travelerMax3v3",
+                        )
+                elif _side_has_picked_traveler(side_state):
                     raise bad_request(
                         "TRAVELER_ALREADY_PICKED_BY_SIDE",
                         "Mỗi bên chỉ được Pick tối đa 1 Nhà Lữ Hành trong 1 ván.",
@@ -1183,17 +1481,18 @@ def set_draft_hover(
                     "Bạn đã Pick nhân vật này ở ván trước và không thể chọn lại trong chế độ BO3.",
                     error_key="error.match.previouslyPicked",
                 )
-            has_owned = (
-                _get_owned_traveler(side_state) is not None
-                if is_traveler_element_slug(character_slug)
-                else character_slug in side_state.owned_characters
-            )
-            if not has_owned:
-                raise bad_request(
-                    "NOT_OWNED",
-                    "Bạn không sở hữu nhân vật này trong kho tài khoản.",
-                    error_key="error.match.notOwned",
+            if not _is_3v3(state):
+                has_owned = (
+                    _get_owned_traveler(side_state) is not None
+                    if is_traveler_element_slug(character_slug)
+                    else character_slug in side_state.owned_characters
                 )
+                if not has_owned:
+                    raise bad_request(
+                        "NOT_OWNED",
+                        "Bạn không sở hữu nhân vật này trong kho tài khoản.",
+                        error_key="error.match.notOwned",
+                    )
 
     next_state = state.model_copy(deep=True)
     next_state.hover_character_slug = character_slug
@@ -1220,6 +1519,12 @@ def request_undo(state: MatchState, *, user_id: str) -> MatchState:
             "UNDO_REQUEST_PENDING",
             "Đang có một yêu cầu xin lùi đang chờ phản hồi.",
             error_key="error.match.undoRequestPending",
+        )
+
+    if _is_3v3(state) and not _is_side_captain(state, user_id, actor_side):
+        raise forbidden(
+            "Chỉ Đội trưởng (Phòng 1) mới có thể xin lùi đại diện cho đội.",
+            error_key="error.match.onlyCaptainAction",
         )
 
     completed_count = (
@@ -1279,7 +1584,10 @@ def respond_undo_request(
     opponent_side: SideName = "red" if req.requester_side == "blue" else "blue"
     actor_side = _find_user_side(state, user_id)
     is_admin = user_role == "admin"
-    if not is_admin and actor_side != opponent_side:
+    if not is_admin and (
+        actor_side != opponent_side
+        or (_is_3v3(state) and not _is_side_captain(state, user_id, opponent_side))
+    ):
         raise forbidden(
             "Chỉ đối phương hoặc Admin mới có thể phản hồi yêu cầu xin lùi.",
             error_key="error.match.undoRespondForbidden",
@@ -1324,7 +1632,13 @@ def cancel_undo_request(
         )
 
     actor_side = _find_user_side(state, user_id)
-    if user_role != "admin" and actor_side != state.undo_request.requester_side:
+    if user_role != "admin" and (
+        actor_side != state.undo_request.requester_side
+        or (
+            _is_3v3(state)
+            and not _is_side_captain(state, user_id, state.undo_request.requester_side)
+        )
+    ):
         raise forbidden(
             "Chỉ người gửi yêu cầu hoặc Admin mới có thể hủy yêu cầu xin lùi.",
             error_key="error.match.undoCancelForbidden",
@@ -1399,6 +1713,14 @@ def set_pick_weapon(
             "Vị trí nhân vật không hợp lệ.",
             error_key="error.match.invalidSlot",
         )
+
+    if _is_3v3(state) and not is_admin and not _is_side_captain(state, user_id, side):
+        seat = _find_user_seat(state, user_id)
+        if not seat or seat[0] != side or side_state.picks[slot].assigned_member_index != seat[1]:
+            raise forbidden(
+                "Bạn chỉ có thể chỉnh vũ khí cho nhân vật thuộc phòng của mình.",
+                error_key="error.match.onlyOwnRoomWeapon",
+            )
 
     cleaned_slug = weapon_slug.strip() if isinstance(weapon_slug, str) and weapon_slug.strip() else None
     if cleaned_slug is None:
@@ -1539,6 +1861,14 @@ def set_pick_character_custom_cost(
             error_key="error.match.invalidSlot",
         )
 
+    if _is_3v3(state) and not is_admin and not _is_side_captain(state, user_id, side):
+        seat = _find_user_seat(state, user_id)
+        if not seat or seat[0] != side or side_state.picks[slot].assigned_member_index != seat[1]:
+            raise forbidden(
+                "Bạn chỉ có thể chỉnh Custom Cost cho nhân vật thuộc phòng của mình.",
+                error_key="error.match.onlyOwnRoomWeapon",
+            )
+
     cid = (
         custom_cost_id.strip()
         if isinstance(custom_cost_id, str) and custom_cost_id.strip()
@@ -1608,6 +1938,11 @@ def reorder_lineup(
                 "Bạn chỉ có thể điều chỉnh vị trí đội hình bên đội của mình.",
                 error_key="error.match.reorderOwnSideOnly",
             )
+        if _is_3v3(state) and not _is_side_captain(state, user_id, side):
+            raise forbidden(
+                "Chỉ Đội trưởng (Phòng 1) mới có thể sắp xếp lại 24 nhân vật của đội.",
+                error_key="error.match.onlyCaptainAction",
+            )
 
     side_state = state.sides[side]
     n = len(side_state.picks)
@@ -1623,7 +1958,12 @@ def reorder_lineup(
         )
 
     next_state = state.model_copy(deep=True)
-    next_state.sides[side].lineup = list(order)
+    next_side = next_state.sides[side]
+    next_side.lineup = list(order)
+    if _is_3v3(next_state):
+        _sync_3v3_side_member_assignments(next_side, next_state.ruleset)
+        if next_side.score_submitted and next_side.chamber_total_seconds is not None:
+            next_side.final_score = _compute_final_score(next_side)
     return next_state
 
 
@@ -1645,6 +1985,11 @@ def lock_weapons(
         raise forbidden(
             "Bạn không phải người chơi trong trận này.",
             error_key="error.match.notPlayerInMatch",
+        )
+    if _is_3v3(state) and not _is_side_captain(state, user_id, side):
+        raise forbidden(
+            "Chỉ Đội trưởng (Phòng 1) mới có thể khóa vũ khí của đội.",
+            error_key="error.match.onlyCaptainAction",
         )
 
     if is_deadline_expired(state.turn_deadline_at, now):
@@ -1697,6 +2042,11 @@ def use_signora(
             "Bạn không phải người chơi trong trận này.",
             error_key="error.match.notPlayerInMatch",
         )
+    if _is_3v3(state) and not _is_side_captain(state, user_id, side):
+        raise forbidden(
+            "Chỉ Đội trưởng (Phòng 1) mới có thể kích hoạt Signora.",
+            error_key="error.match.onlyCaptainAction",
+        )
 
     side_state = state.sides[side]
     if side_state.weapons_locked:
@@ -1738,6 +2088,11 @@ def request_weapon_unlock(
         raise forbidden(
             "Bạn không phải người chơi trong trận này.",
             error_key="error.match.notPlayerInMatch",
+        )
+    if _is_3v3(state) and not _is_side_captain(state, user_id, side):
+        raise forbidden(
+            "Chỉ Đội trưởng (Phòng 1) mới có thể xin đổi lại vũ khí.",
+            error_key="error.match.onlyCaptainAction",
         )
     if not state.sides[side].weapons_locked:
         raise bad_request(
@@ -1784,7 +2139,11 @@ def respond_weapon_unlock(
         )
     is_admin = user_role == "admin"
     actor_side = _find_user_side(state, user_id)
-    if not is_admin and (actor_side is None or actor_side == req.requester_side):
+    if not is_admin and (
+        actor_side is None
+        or actor_side == req.requester_side
+        or (_is_3v3(state) and not _is_side_captain(state, user_id, actor_side))
+    ):
         raise forbidden(
             "Chỉ đối thủ hoặc Admin mới có thể phản hồi yêu cầu đổi lại vũ khí.",
             error_key="error.match.weaponUnlockRespondForbidden",
@@ -1827,7 +2186,10 @@ def cancel_weapon_unlock_request(
         )
     is_admin = user_role == "admin"
     actor_side = _find_user_side(state, user_id)
-    if not is_admin and actor_side != req.requester_side:
+    if not is_admin and (
+        actor_side != req.requester_side
+        or (_is_3v3(state) and not _is_side_captain(state, user_id, req.requester_side))
+    ):
         raise forbidden(
             "Chỉ người gửi yêu cầu hoặc Admin mới có thể hủy.",
             error_key="error.match.weaponUnlockCancelForbidden",
@@ -1887,13 +2249,39 @@ def update_chamber_draft(
         )
 
     next_state = state.model_copy(deep=True)
-    next_state.sides[side].draft_chambers = [
+    incoming = [
         ChamberDraftInput(
             minutes=str(c.get("minutes", ""))[:8],
             seconds=str(c.get("seconds", ""))[:8],
         )
         for c in chambers
     ]
+    if _is_3v3(next_state) and not is_admin and not _is_side_captain(next_state, user_id, side):
+        seat = _find_user_seat(next_state, user_id)
+        member_idx = seat[1] if seat and seat[0] == side else None
+        if member_idx is None or not (0 <= member_idx < 3):
+            raise forbidden(
+                "Bạn không thể sửa thời gian phòng khác.",
+                error_key="error.match.submitScoresForbidden",
+            )
+        existing = next_state.sides[side].draft_chambers
+        if existing and len(existing) == 3:
+            merged = [item.model_copy(deep=True) for item in existing]
+        elif next_state.sides[side].chambers and len(next_state.sides[side].chambers) == 3:
+            merged = [
+                ChamberDraftInput(minutes=str(c.minutes), seconds=str(c.seconds))
+                for c in next_state.sides[side].chambers
+            ]
+        else:
+            merged = [
+                ChamberDraftInput(minutes="8", seconds="0"),
+                ChamberDraftInput(minutes="8", seconds="0"),
+                ChamberDraftInput(minutes="8", seconds="0"),
+            ]
+        merged[member_idx] = incoming[member_idx]
+        next_state.sides[side].draft_chambers = merged
+    else:
+        next_state.sides[side].draft_chambers = incoming
     return next_state
 
 
@@ -1935,6 +2323,12 @@ def submit_chamber_times(
             "INVALID_SIDE",
             "Cần chỉ định bên Xanh (blue) hoặc Đỏ (red) khi nhập thời gian.",
             error_key="error.match.sideRequiredForScores",
+        )
+
+    if _is_3v3(state) and not is_admin and not _is_side_captain(state, user_id, side):
+        raise forbidden(
+            "Chỉ Đội trưởng (Phòng 1) hoặc Admin mới có thể xác nhận nộp điểm 3 phòng.",
+            error_key="error.match.onlyCaptainSubmitScores",
         )
 
     try:
@@ -1990,6 +2384,22 @@ def auto_handle_timeout(state: MatchState) -> MatchState | None:
         all_picked = _all_picked_slugs(state)
         own_picked = _all_picked_slugs(state, step.side)
         prev_picked = _previously_picked_slugs_for_user(state, user_id)
+        if _is_3v3(state):
+            side_traveler_count = _count_side_travelers(side_state)
+            candidates = [
+                slug
+                for slug in get_character_map()
+                if not is_traveler_gender_slug(slug)
+                and not (side_traveler_count >= 3 and is_traveler_element_slug(slug))
+                and slug not in banned
+                and slug not in own_picked
+                and (state.ruleset.allow_duplicate_pick or slug not in all_picked)
+            ]
+            if not candidates:
+                return None
+            chosen = random.choice(candidates)
+            return apply_draft_action(state, user_id=user_id, character_slug=chosen)
+
         side_has_traveler = _side_has_picked_traveler(side_state)
         candidates: list[str] = []
         for slug in side_state.owned_characters:

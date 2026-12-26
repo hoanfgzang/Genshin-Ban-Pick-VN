@@ -174,9 +174,20 @@ export function CostMilestonesEditor({ costRules, onChange }: Props) {
             <h4 className="text-sm font-bold text-text">{t('rules.milestones.sectionTitle')}</h4>
             <p className="text-xs text-muted">{t('rules.milestones.sectionDesc')}</p>
           </div>
-          <Button size="sm" variant="secondary" onClick={addMilestone}>
-            {t('rules.milestones.addBtn')}
-          </Button>
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                onChange({ ...costRules, milestones: [], baseSecondsPerCost: 5 })
+              }
+            >
+              {t('rules.milestones.flat3v3Btn')}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={addMilestone}>
+              {t('rules.milestones.addBtn')}
+            </Button>
+          </div>
         </div>
 
         {costRules.milestones.length === 0 ? (

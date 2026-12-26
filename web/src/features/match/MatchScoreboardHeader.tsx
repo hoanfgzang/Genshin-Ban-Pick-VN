@@ -157,9 +157,38 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
   const blueTotalOvertime = blueSavedOvertime + blueTiming.liveOvertime
   const redTotalOvertime = redSavedOvertime + redTiming.liveOvertime
   const isBo3 = state.format === 'bo3'
+  const is3v3 = state.format === '3v3'
   const winsToWin = state.winsToWin ?? 2
   const blueSeriesWins = getSeriesWinsForSide(state, 'blue')
   const redSeriesWins = getSeriesWinsForSide(state, 'red')
+
+  const render3v3MembersStrip = (side: MatchSide, alignEnd = false) => {
+    if (!is3v3) return null
+    const members = state.sides[side].members ?? []
+    if (members.length === 0) return null
+    return (
+      <div className={cn('mt-1 flex flex-wrap items-center gap-1', alignEnd && 'justify-end')}>
+        {members.map((m) => {
+          const online = m.online !== false
+          return (
+            <span
+              key={`${side}-m-${m.slotIndex}`}
+              className={cn(
+                'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                m.slotIndex === 0
+                  ? 'border-gold/45 bg-gold/10 text-gold-strong'
+                  : 'border-line bg-bg/60 text-muted',
+              )}
+            >
+              <span className={cn('size-1.5 rounded-full', online ? 'bg-success' : 'bg-danger')} />
+              <span>P{m.slotIndex + 1}</span>
+              <span className="max-w-20 truncate text-text">{m.player?.displayName ?? '—'}</span>
+            </span>
+          )
+        })}
+      </div>
+    )
+  }
 
   const getWaitingSideTurnSeconds = (side: MatchSide): number => {
     const nextSideStep = state.ruleset.draftSteps
@@ -380,6 +409,11 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 })}
               </div>
             )}
+            {is3v3 && (
+              <div className="text-[10px] font-black tracking-wider text-amber-300 uppercase">
+                {t('match.format3v3Badge')}
+              </div>
+            )}
             <div className="text-xs font-extrabold tracking-wider text-gold-strong sm:text-sm">
               {phaseTitle}
             </div>
@@ -536,6 +570,11 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                   current: state.currentGame ?? 1,
                   max: state.maxGames ?? 3,
                 })}
+              </div>
+            )}
+            {is3v3 && (
+              <div className="mb-0.5 text-[10px] font-black tracking-widest text-amber-300 uppercase">
+                {t('match.format3v3Badge')}
               </div>
             )}
             <div className="text-base font-black tracking-wider text-gold-strong lg:text-xl">
@@ -744,6 +783,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 </>
               )}
             </div>
+            {render3v3MembersStrip('blue', true)}
           </div>
         </div>
 
@@ -793,6 +833,11 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                   current: state.currentGame ?? 1,
                   max: state.maxGames ?? 3,
                 })}
+              </div>
+            )}
+            {is3v3 && (
+              <div className="mb-0.5 inline-block rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-black tracking-widest text-amber-300 uppercase">
+                {t('match.format3v3Badge')}
               </div>
             )}
             <div className="text-2xl font-black tracking-wider text-gold-strong">{phaseTitle}</div>
@@ -928,6 +973,7 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
                 </>
               )}
             </div>
+            {render3v3MembersStrip('red', false)}
           </div>
           <div>{renderStatusIcon('red', redReadyDone, redActive)}</div>
         </div>

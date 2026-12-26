@@ -139,6 +139,7 @@ export function LobbyPage() {
                     options={[
                       { value: 'bo1', label: t('lobby.formatBo1') },
                       { value: 'bo3', label: t('lobby.formatBo3') },
+                      { value: '3v3', label: t('lobby.format3v3') },
                     ]}
                   />
                   {matchFormat === 'bo3' && (
@@ -146,6 +147,17 @@ export function LobbyPage() {
                       <strong className="text-gold-strong">{t('lobby.bo3DescLead')}</strong>{' '}
                       {t('lobby.bo3DescBody')}
                     </p>
+                  )}
+                  {matchFormat === '3v3' && (
+                    <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-muted">
+                      <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                          BETA
+                        </span>
+                        <strong className="text-gold-strong">{t('lobby.desc3v3Lead')}</strong>
+                      </div>
+                      <p>{t('lobby.desc3v3Body')}</p>
+                    </div>
                   )}
                 </div>
 
@@ -255,6 +267,11 @@ export function LobbyPage() {
                               BO3
                             </span>
                           )}
+                          {m.format === '3v3' && (
+                            <span className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                              3v3 · BETA
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-3 py-2 text-xs text-hydro">
@@ -265,6 +282,9 @@ export function LobbyPage() {
                         ) : (
                           '—'
                         )}
+                        {m.format === '3v3' && (m.bluePlayers?.length ?? 0) > 1
+                          ? ` (+${(m.bluePlayers?.length ?? 1) - 1})`
+                          : ''}
                         {m.blueFinalScore !== null ? ` (${m.blueFinalScore}s)` : ''}
                       </td>
                       <td className="px-3 py-2 text-xs text-danger">
@@ -275,6 +295,9 @@ export function LobbyPage() {
                         ) : (
                           '—'
                         )}
+                        {m.format === '3v3' && (m.redPlayers?.length ?? 0) > 1
+                          ? ` (+${(m.redPlayers?.length ?? 1) - 1})`
+                          : ''}
                         {m.redFinalScore !== null ? ` (${m.redFinalScore}s)` : ''}
                       </td>
                       <td className="px-3 py-2 text-xs">

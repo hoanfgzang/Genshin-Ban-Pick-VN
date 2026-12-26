@@ -433,4 +433,33 @@ export const viMatch = {
   'match.winReason.fewer_4star': 'Thắng tie-break nhờ số nhân vật 4★ ít hơn',
   'match.winReason.forfeit_timeout': 'Thắng do đối thủ quá giới hạn thời gian (xử thua)',
   'match.winReason.draw': 'Hòa điểm (sau khi đã xét điều kiện phụ)',
+
+  // 3v3 BETA Tournament Format
+  'lobby.format3v3': '3v3 · BETA (6 người)',
+  'lobby.desc3v3Lead': 'Giải đấu 3v3 (BETA):',
+  'lobby.desc3v3Body':
+    '2 đội × 3 thành viên (Phòng 1 là Đội trưởng Ban/Pick). Cấm 1 – Chọn 24 NV/đội theo Snake Draft từ toàn bộ game (Main nam/nữ tính là 1, 2 bên chọn khác hệ). Kéo thả 24 NV về 3 phòng (8 NV/phòng), tự động lấy cung mệnh thật từ kho và tính phẳng 1 cost = 5s không giới hạn mốc.',
+  'match.format3v3Badge': '3v3 · BETA',
+  'match.lobby.roomCaptainSeat': 'Phòng {{n}} · Đội trưởng',
+  'match.lobby.roomSeat': 'Phòng {{n}}',
+  'match.lobby.captainRoleHint': 'Ban/Pick đại diện',
+  'match.lobby.takeSeat': 'Chọn ghế',
+  'match.lobby.banner3v3Lead': 'Chế độ 3v3 (BETA):',
+  'match.lobby.banner3v3Body':
+    '6 người chơi (3 Xanh / 3 Đỏ). Đội trưởng (Phòng 1) bấm Ban/Pick từ toàn bộ nhân vật game. Sau Draft sẽ kéo thả 24 NV chia 3 phòng × 8 NV và tự động lấy cung mệnh thật.',
+  'match.lobby.readyProgress3v3': '{{count}}/6 sẵn sàng',
+  'match.draft.captainDraftNotice':
+    'Đội trưởng (Phòng 1) đang đại diện đội thực hiện Ban/Pick. Bạn có thể theo dõi trực tiếp và chuẩn bị cho pha chia 3 phòng.',
+  'match.roster3v3.title': 'Bể chọn toàn bộ nhân vật game',
+  'match.roster3v3.poolHint': '1 Ban + 24 Pick/đội (Snake Draft) · Main khác hệ được chọn chung',
+  'match.roster3v3.ownedLegend': 'Có trong kho',
+  'match.roster3v3.missingLegend': 'Chưa có',
+  'match.roster3v3.searchPlaceholder': 'Tìm bất kỳ nhân vật nào trong game…',
+  'match.roster3v3.roomTab': 'P{{n}}',
+  'match.slot.notOwned': 'Không có',
+  'match.teams.roomLabel': 'Phòng {{n}}',
+  'match.teams.captainShort': 'Đội trưởng',
+  'match.teams.missingCountBadge': '{{count}} NV không có',
+  'match.teams.missingWarningLock': 'Cảnh báo: còn {{count}} NV thành viên chưa sở hữu',
+  'match.teams.waitingCaptainLock': 'Đang chờ Đội trưởng khóa vũ khí…',
 } as const
