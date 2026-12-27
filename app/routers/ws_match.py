@@ -63,6 +63,11 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                 state_version=initial_version,
             )
         )
+        history_payload = room_manager.get_team_chat_history_payload(
+            code, initial_state, user.id if user else None
+        )
+        if history_payload is not None:
+            await websocket.send_json(history_payload)
         if should_broadcast:
             await room_manager.broadcast_state(
                 code,
@@ -122,7 +127,10 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                         }
                     )
                     continue
-                await room_manager.handle_action(code, live_user, data)
+                if data.get("action") == "send_team_chat":
+                    await room_manager.handle_team_chat(code, live_user, data.get("content"))
+                else:
+                    await room_manager.handle_action(code, live_user, data)
             except AppError as err:
                 err_payload: dict[str, object] = {
                     "type": "match:error",

@@ -535,6 +535,12 @@ export const viCommon = {
   'error.match.onlyCaptainSubmitScores': 'Chỉ Đội trưởng (Phòng 1) hoặc Admin mới có thể xác nhận nộp điểm 3 phòng.',
   'error.match.onlyOwnRoomWeapon': 'Bạn chỉ có thể chỉnh vũ khí cho nhân vật thuộc phòng của mình.',
   'error.match.travelerMax3v3': 'Mỗi đội chỉ được Pick tối đa 3 Nhà Lữ Hành khác hệ (mỗi thành viên 1).',
+  'error.match.teamChat3v3Only': 'Chat nội bộ đội chỉ hỗ trợ trong thể thức 3v3.',
+  'error.match.teamChatMembersOnly': 'Chỉ thành viên đang ngồi ghế trong đội mới có thể dùng chat nội bộ.',
+  'error.match.teamChatFinished': 'Trận đấu đã kết thúc — chat nội bộ đã được đóng và dọn dẹp.',
+  'error.match.teamChatEmpty': 'Nội dung tin nhắn không được để trống.',
+  'error.match.teamChatTooLong': 'Tin nhắn quá dài (tối đa {{max}} ký tự).',
+  'error.match.teamChatRateLimited': 'Bạn gửi tin quá nhanh. Vui lòng chậm lại một chút.',
 } as const
 
 export type CommonTranslationKey = keyof typeof viCommon

@@ -119,6 +119,17 @@ export interface TeamMemberSlot {
   ownedCharacters: Record<string, SideOwnedChar>
 }
 
+export interface TeamChatMessage {
+  id: string
+  side: MatchSide
+  senderUserId: string
+  senderName: string
+  senderAvatarUrl?: string | null
+  senderMemberIndex: number
+  content: string
+  createdAt: string
+}
+
 export interface SideOwnedChar {
   slug: string
   constellation: number

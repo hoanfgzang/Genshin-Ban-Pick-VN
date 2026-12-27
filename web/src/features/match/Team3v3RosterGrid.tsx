@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
-import { Chip } from '@/components/ui/Chip'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ElementIcon } from '@/components/ui/ElementIcon'
+import { Chip } from '@/components/ui/Chip'
 import {
   ELEMENTS,
   WEAPONS,
@@ -10,11 +10,10 @@ import {
   type WeaponType,
 } from '@/domain/character'
 import { CHARACTER_BY_SLUG, CHARACTERS } from '@/domain/characters'
-import { calcCharacterCost, formatCost, getCharacterCustomCosts } from '@/domain/cost'
+import { calcCharacterCost } from '@/domain/cost'
 import type { DraftStep, MatchSide } from '@/domain/ruleset'
 import {
   getOwnedTraveler,
-  getTravelerElement,
   getTravelerElementSlug,
   isTravelerElementSlug,
   isTravelerGenderSlug,
@@ -33,6 +32,24 @@ import type { MatchState } from '@/services'
 
 type SortKey = 'cost' | 'name' | 'element'
 
+interface TeammateOwnership {
+  slotIndex: number
+  name: string
+  constellation: number | null
+}
+
+interface InspectedCard {
+  slug: string
+  displayName: string
+  lookupKey: string
+  rect: {
+    top: number
+    bottom: number
+    left: number
+    width: number
+  }
+}
+
 interface Props {
   state: MatchState
   mySide: MatchSide | null
@@ -44,6 +61,11 @@ interface Props {
 }
 
 const COMPACT_CHIP_CLS = 'h-7 px-2 text-[11px]'
+const LONG_PRESS_MS = 380
+const LONG_PRESS_MOVE_PX = 10
+const TRAVELER_KEY = '__traveler__'
+const POPOVER_WIDTH_PX = 216
+const POPOVER_EST_HEIGHT_PX = 128
 
 export function Team3v3RosterGrid({
   state,
@@ -63,6 +85,47 @@ export function Team3v3RosterGrid({
   const [sortBy, setSortBy] = useState<SortKey>('cost')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [showWeaponFilters, setShowWeaponFilters] = useState(false)
+  const [inspected, setInspected] = useState<InspectedCard | null>(null)
+
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const suppressNextClickRef = useRef(false)
+  const gridContainerRef = useRef<HTMLDivElement | null>(null)
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    touchStartRef.current = null
+  }
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        clearTimeout(longPressTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!inspected) return
+    const close = () => setInspected(null)
+    const onPointerDownOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null
+      if (gridContainerRef.current && target && !gridContainerRef.current.contains(target)) {
+        close()
+      }
+    }
+    window.addEventListener('scroll', close, { passive: true, capture: true })
+    window.addEventListener('resize', close, { passive: true })
+    document.addEventListener('pointerdown', onPointerDownOutside)
+    return () => {
+      window.removeEventListener('scroll', close, { capture: true })
+      window.removeEventListener('resize', close)
+      document.removeEventListener('pointerdown', onPointerDownOutside)
+    }
+  }, [inspected])
 
   const currentStep: DraftStep | null = state.ruleset.draftSteps[state.currentStepIndex] ?? null
   const isMyTurn = Boolean(currentStep && mySide === currentStep.side && isCaptain)
@@ -100,7 +163,61 @@ export function Team3v3RosterGrid({
   const sideTravelerCount = state.sides[activeSide].picks.filter((p) =>
     isTravelerElementSlug(p.characterSlug),
   ).length
-  const teamMembersForDots = mySide ? (state.sides[mySide].members ?? []) : []
+  const teamMembers = useMemo(
+    () => (mySide ? (state.sides[mySide].members ?? []) : []),
+    [mySide, state.sides],
+  )
+
+  // Precomputed O(1) teammate constellation lookup map
+  const ownershipBySlug = useMemo(() => {
+    const map = new Map<string, TeammateOwnership[]>()
+    if (teamMembers.length === 0) return map
+
+    const travelerEntries: TeammateOwnership[] = teamMembers.map((m) => {
+      const owned = getOwnedTraveler(m.ownedCharacters)?.entry
+      return {
+        slotIndex: m.slotIndex,
+        name: m.player?.displayName ?? `P${m.slotIndex + 1}`,
+        constellation: owned ? owned.constellation : null,
+      }
+    })
+    map.set(TRAVELER_KEY, travelerEntries)
+
+    const allSlugs = new Set<string>()
+    for (const m of teamMembers) {
+      for (const slug of Object.keys(m.ownedCharacters)) {
+        if (!isTravelerGenderSlug(slug) && !isTravelerElementSlug(slug)) {
+          allSlugs.add(slug)
+        }
+      }
+    }
+
+    for (const slug of allSlugs) {
+      map.set(
+        slug,
+        teamMembers.map((m) => {
+          const owned = m.ownedCharacters[slug]
+          return {
+            slotIndex: m.slotIndex,
+            name: m.player?.displayName ?? `P${m.slotIndex + 1}`,
+            constellation: owned ? owned.constellation : null,
+          }
+        }),
+      )
+    }
+
+    return map
+  }, [teamMembers])
+
+  const defaultOwnership = useMemo<TeammateOwnership[]>(
+    () =>
+      teamMembers.map((m) => ({
+        slotIndex: m.slotIndex,
+        name: m.player?.displayName ?? `P${m.slotIndex + 1}`,
+        constellation: null,
+      })),
+    [teamMembers],
+  )
 
   const trimmedQuery = query.trim()
   const hasActiveFilter = Boolean(trimmedQuery || element || weapon || rarity)
@@ -161,6 +278,47 @@ export function Team3v3RosterGrid({
     }
   }
 
+  const openInspector = (
+    el: HTMLElement,
+    slug: string,
+    displayName: string,
+    lookupKey: string,
+  ) => {
+    if (teamMembers.length === 0) return
+    const r = el.getBoundingClientRect()
+    setInspected({
+      slug,
+      displayName,
+      lookupKey,
+      rect: { top: r.top, bottom: r.bottom, left: r.left, width: r.width },
+    })
+  }
+
+  const inspectedRows = inspected
+    ? (ownershipBySlug.get(inspected.lookupKey) ?? defaultOwnership)
+    : []
+
+  const popoverStyle = (() => {
+    if (!inspected || typeof window === 'undefined') return undefined
+    const margin = 8
+    const centerX = inspected.rect.left + inspected.rect.width / 2
+    const clampedLeft = Math.min(
+      Math.max(margin, centerX - POPOVER_WIDTH_PX / 2),
+      Math.max(margin, window.innerWidth - POPOVER_WIDTH_PX - margin),
+    )
+    const spaceAbove = inspected.rect.top - margin
+    const showBelow = spaceAbove < POPOVER_EST_HEIGHT_PX && window.innerHeight - inspected.rect.bottom > spaceAbove
+    const top = showBelow
+      ? Math.min(inspected.rect.bottom + 6, Math.max(margin, window.innerHeight - POPOVER_EST_HEIGHT_PX - margin))
+      : Math.max(margin, inspected.rect.top - 6)
+    return {
+      left: `${clampedLeft}px`,
+      top: `${top}px`,
+      width: `${POPOVER_WIDTH_PX}px`,
+      transform: showBelow ? undefined : 'translateY(-100%)',
+    }
+  })()
+
   return (
     <section
       className={cn(
@@ -182,17 +340,10 @@ export function Team3v3RosterGrid({
             {t('match.roster3v3.poolHint')}
           </span>
         </div>
-        {mySide && teamMembersForDots.length > 0 && (
-          <div className="flex items-center gap-2 text-[11px] text-muted">
-            <span className="inline-flex items-center gap-1">
-              <span className="size-2 rounded-full bg-success" />
-              {t('match.roster3v3.ownedLegend')}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="size-2 rounded-full bg-line" />
-              {t('match.roster3v3.missingLegend')}
-            </span>
-          </div>
+        {mySide && teamMembers.length > 0 && (
+          <span className="text-[11px] font-medium text-muted">
+            {t('match.roster3v3.hoverHint')}
+          </span>
         )}
       </div>
 
@@ -294,8 +445,14 @@ export function Team3v3RosterGrid({
         </div>
       </div>
 
-      {/* Lưới toàn bộ nhân vật game */}
-      <div className="max-h-[34rem] overflow-y-auto pr-1">
+      {/* Lưới toàn bộ nhân vật game (tối giản: chỉ avatar + tên) */}
+      <div
+        ref={gridContainerRef}
+        className="max-h-[34rem] overflow-y-auto pr-1"
+        onScroll={() => {
+          if (inspected) setInspected(null)
+        }}
+      >
         <div className="grid grid-cols-4 items-start gap-1.5 min-[440px]:grid-cols-5 sm:grid-cols-7 md:grid-cols-9 lg:grid-cols-11 xl:grid-cols-12 2xl:grid-cols-14">
           {list.map((c) => {
             const isGenericTraveler = isTravelerGenderSlug(c.slug)
@@ -336,39 +493,56 @@ export function Team3v3RosterGrid({
             const isSelected =
               selectable &&
               (isGenericTraveler ? isTravelerElementSlug(selectedSlug) : selectedSlug === c.slug)
-            const selectedTravelerEl =
-              isSelected && isGenericTraveler ? getTravelerElement(selectedSlug) : null
-            const baseCost = calcCharacterCost(c.slug, 0, state.ruleset.costRules)
-            const hasCustom = !isGenericTraveler && getCharacterCustomCosts(c.slug, state.ruleset.costRules).length > 0
             const displayName = isGenericTraveler ? t('traveler.name') : getCharacterName(c, locale)
-
-            const memberStates = teamMembersForDots.map((m) => {
-              const owned =
-                isGenericTraveler || isElTraveler
-                  ? getOwnedTraveler(m.ownedCharacters)?.entry
-                  : m.ownedCharacters[c.slug]
-              return {
-                slotIndex: m.slotIndex,
-                name: m.player?.displayName ?? `P${m.slotIndex + 1}`,
-                owned,
-              }
-            })
-            const ownershipTooltip = memberStates.length
-              ? '\n' +
-                memberStates
-                  .map(
-                    (ms) =>
-                      `P${ms.slotIndex + 1} (${ms.name}): ${ms.owned ? `C${ms.owned.constellation}` : t('match.slot.notOwned')}`,
-                  )
-                  .join(' · ')
-              : ''
+            const lookupKey = isGenericTraveler || isElTraveler ? TRAVELER_KEY : c.slug
 
             return (
               <button
                 key={c.slug}
                 type="button"
-                disabled={!selectable}
+                aria-disabled={!selectable}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') {
+                    openInspector(e.currentTarget, c.slug, displayName, lookupKey)
+                  }
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === 'mouse') {
+                    setInspected((cur) => (cur?.slug === c.slug ? null : cur))
+                  }
+                }}
+                onPointerDown={(e) => {
+                  if (e.pointerType === 'mouse' || teamMembers.length === 0) return
+                  clearLongPress()
+                  suppressNextClickRef.current = false
+                  touchStartRef.current = { x: e.clientX, y: e.clientY }
+                  const targetEl = e.currentTarget
+                  longPressTimerRef.current = setTimeout(() => {
+                    suppressNextClickRef.current = true
+                    openInspector(targetEl, c.slug, displayName, lookupKey)
+                    longPressTimerRef.current = null
+                  }, LONG_PRESS_MS)
+                }}
+                onPointerMove={(e) => {
+                  if (!touchStartRef.current) return
+                  const dx = e.clientX - touchStartRef.current.x
+                  const dy = e.clientY - touchStartRef.current.y
+                  if (Math.hypot(dx, dy) > LONG_PRESS_MOVE_PX) {
+                    clearLongPress()
+                  }
+                }}
+                onPointerUp={clearLongPress}
+                onPointerCancel={clearLongPress}
+                onContextMenu={(e) => {
+                  if (teamMembers.length > 0 && suppressNextClickRef.current) {
+                    e.preventDefault()
+                  }
+                }}
                 onClick={() => {
+                  if (suppressNextClickRef.current) {
+                    suppressNextClickRef.current = false
+                    return
+                  }
                   if (!selectable) return
                   if (isGenericTraveler) {
                     onRequestTravelerElement(activeSide, false)
@@ -384,13 +558,14 @@ export function Team3v3RosterGrid({
                   }
                   onDoubleClickCharacter(c.slug)
                 }}
-                title={`${displayName} · C0 ${formatCost(baseCost)} cost${ownershipTooltip}`}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded border text-left transition',
+                  'group relative flex flex-col overflow-hidden rounded border text-left transition select-none',
                   selectable ? 'cursor-pointer hover:-translate-y-0.5 hover:border-gold-strong' : 'cursor-default',
                   isSelected
                     ? 'z-10 scale-[1.03] border-gold-strong ring-2 ring-gold-strong'
-                    : 'border-line/70',
+                    : inspected?.slug === c.slug
+                      ? 'z-10 border-gold/80'
+                      : 'border-line/70',
                   (isBanned || isPicked) && 'opacity-35 grayscale',
                 )}
               >
@@ -400,46 +575,13 @@ export function Team3v3RosterGrid({
                     c.rarity === 5 ? 'from-r5-from to-r5-to' : 'from-r4-from to-r4-to',
                   )}
                 >
-                  <img src={c.icon} alt={displayName} loading="lazy" className="size-full object-cover" />
-                  {(c.element ?? selectedTravelerEl) && (
-                    <ElementIcon
-                      element={(c.element ?? selectedTravelerEl)!}
-                      className="absolute top-0.5 left-0.5 size-3.5"
-                    />
-                  )}
-                  {isGenericTraveler && !selectedTravelerEl && (
-                    <span className="absolute top-0.5 left-0.5 rounded bg-black/75 px-1 py-0.2 text-[8px] font-bold text-gold-strong">
-                      7
-                    </span>
-                  )}
-                  {baseCost > 0 && !isGenericTraveler && (
-                    <span className="absolute top-0.5 right-0.5 rounded bg-black/80 px-1 py-0.2 font-mono text-[9px] font-bold text-gold-strong">
-                      {formatCost(baseCost)}
-                    </span>
-                  )}
-                  {hasCustom && (
-                    <span
-                      className={cn(
-                        'absolute right-0.5 rounded bg-hydro/90 px-1 py-0.2 text-[8px] font-black text-bg',
-                        baseCost > 0 ? 'top-4' : 'top-0.5',
-                      )}
-                    >
-                      {t('match.roster.customBadge')}
-                    </span>
-                  )}
-                  {memberStates.length > 0 && (
-                    <div className="absolute right-0.5 bottom-0.5 flex items-center gap-0.5 rounded bg-black/75 px-1 py-0.5">
-                      {memberStates.map((ms) => (
-                        <span
-                          key={ms.slotIndex}
-                          className={cn(
-                            'size-1.5 rounded-full',
-                            ms.owned ? 'bg-success' : 'bg-white/25',
-                          )}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  <img
+                    src={c.icon}
+                    alt={displayName}
+                    loading="lazy"
+                    draggable={false}
+                    className="size-full object-cover"
+                  />
                   {isBanned && (
                     <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-[10px] font-black text-danger">
                       BAN
@@ -468,6 +610,50 @@ export function Team3v3RosterGrid({
           })}
         </div>
       </div>
+
+      {/* Singleton Floating Popover — chỉ mount 1 node duy nhất cho toàn bộ kho pick */}
+      {inspected && teamMembers.length > 0 && (
+        <div
+          role="tooltip"
+          data-teammate-ownership-popover
+          style={popoverStyle}
+          className="pointer-events-none fixed z-50 rounded-lg border border-gold/60 bg-panel/95 p-2.5 shadow-xl backdrop-blur-sm"
+        >
+          <div className="mb-1.5 border-b border-line/60 pb-1">
+            <div className="truncate text-xs font-bold text-text">{inspected.displayName}</div>
+            <div className="text-[10px] text-muted">
+              {t('match.roster3v3.teammateOwnershipTitle')}
+            </div>
+          </div>
+          <ul className="space-y-1">
+            {inspectedRows.map((row) => (
+              <li
+                key={row.slotIndex}
+                className="flex items-center justify-between gap-2 text-[11px]"
+              >
+                <span className="min-w-0 truncate text-text">
+                  <span className="mr-1 font-mono text-[10px] font-bold text-muted">
+                    P{row.slotIndex + 1}
+                  </span>
+                  {row.name}
+                </span>
+                <span
+                  className={cn(
+                    'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold',
+                    row.constellation !== null
+                      ? 'bg-success/15 text-success'
+                      : 'bg-danger/15 text-danger',
+                  )}
+                >
+                  {row.constellation !== null
+                    ? `C${row.constellation}`
+                    : t('match.slot.notOwned')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

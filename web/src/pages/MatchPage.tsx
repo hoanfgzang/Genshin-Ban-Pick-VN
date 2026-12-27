@@ -16,6 +16,7 @@ import { MatchScoringPhase } from '@/features/match/MatchScoringPhase'
 import { PostDraftTeamsStage } from '@/features/match/PostDraftTeamsStage'
 import { PreviousGamesPicksPanel } from '@/features/match/PreviousGamesPicksPanel'
 import { getPriorGames } from '@/features/match/series'
+import { TeamChatPanel } from '@/features/match/TeamChatPanel'
 import { UndoRequestBanner, WeaponUnlockBanner } from '@/features/match/UndoRequestBanner'
 import { useCountdownSeconds, useMatchSocket } from '@/features/match/useMatchSocket'
 import { WeaponPickerModal } from '@/features/match/WeaponPickerModal'
@@ -28,7 +29,7 @@ export function MatchPage() {
   const { t } = useT()
   const { code } = useParams<{ code: string }>()
   const user = useAuthStore((s) => s.user)
-  const { state, loading, connected, notFound, sendAction } = useMatchSocket(code)
+  const { state, loading, connected, notFound, sendAction, teamChatMessages } = useMatchSocket(code)
   const countdown = useCountdownSeconds(state?.turnDeadlineAt ?? null)
   const [weaponTarget, setWeaponTarget] = useState<{ side: MatchSide; slot: number } | null>(
     null,
@@ -509,6 +510,16 @@ export function MatchPage() {
           onOpenChange={setInviteOpen}
           matchCode={state.code}
           excludeUserIds={seatedUserIds}
+        />
+      )}
+
+      {is3v3 && mySide !== null && user && !user.isGuest && state.status !== 'finished' && (
+        <TeamChatPanel
+          key={`team-chat-${state.code}-${mySide}`}
+          side={mySide}
+          currentUserId={user.id}
+          messages={teamChatMessages}
+          onSend={(content) => sendAction({ action: 'send_team_chat', content })}
         />
       )}
     </div>

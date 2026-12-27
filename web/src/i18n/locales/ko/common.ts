@@ -525,4 +525,10 @@ export const koCommon: Record<CommonTranslationKey, string> = {
   'error.match.onlyCaptainSubmitScores': '팀장(1번 방) 또는 관리자만 3개 방 점수를 최종 제출할 수 있습니다.',
   'error.match.onlyOwnRoomWeapon': '자신의 방에 배정된 캐릭터의 무기만 수정할 수 있습니다.',
   'error.match.travelerMax3v3': '팀당 서로 다른 원소의 여행자를 최대 3명까지 선택할 수 있습니다.',
+  'error.match.teamChat3v3Only': '팀 채팅은 3v3 모드에서만 사용할 수 있습니다.',
+  'error.match.teamChatMembersOnly': '팀 좌석에 앉은 멤버만 팀 채팅을 사용할 수 있습니다.',
+  'error.match.teamChatFinished': '경기가 종료되어 팀 채팅이 닫히고 삭제되었습니다.',
+  'error.match.teamChatEmpty': '메시지 내용을 입력해 주세요.',
+  'error.match.teamChatTooLong': '메시지가 너무 깁니다 (최대 {{max}}자).',
+  'error.match.teamChatRateLimited': '메시지를 너무 빠르게 보내고 있습니다. 잠시 후 다시 시도해 주세요.',
 }

@@ -537,4 +537,10 @@ export const enCommon: Record<CommonTranslationKey, string> = {
   'error.match.onlyCaptainSubmitScores': 'Only the Captain (Room 1) or Admin can submit all 3 room scores.',
   'error.match.onlyOwnRoomWeapon': 'You can only edit weapons for characters assigned to your room.',
   'error.match.travelerMax3v3': 'Each team can pick at most 3 different Traveler elements (1 per member).',
+  'error.match.teamChat3v3Only': 'Team chat is only available in 3v3 format.',
+  'error.match.teamChatMembersOnly': 'Only seated team members can use team chat.',
+  'error.match.teamChatFinished': 'Match has ended — team chat has been closed and cleared.',
+  'error.match.teamChatEmpty': 'Message cannot be empty.',
+  'error.match.teamChatTooLong': 'Message is too long (maximum {{max}} characters).',
+  'error.match.teamChatRateLimited': 'You are sending messages too fast. Please slow down.',
 }

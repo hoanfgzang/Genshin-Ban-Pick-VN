@@ -479,3 +479,124 @@ def test_3v3_swap_rooms_moves_player_and_characters() -> None:
     assert (draft[1].minutes, draft[1].seconds) == ("8", "45")
     assert (draft[2].minutes, draft[2].seconds) == ("7", "20")
 
+
+def test_3v3_private_team_chat_isolation_and_cleanup_on_finish(test_client: TestClient) -> None:
+    from app.services.room_manager import room_manager
+
+    users = [_register_user(test_client, f"83000000{i}", f"C{i}") for i in range(7)]
+    host_tok = users[0][1]
+
+    rs_id = test_client.get("/api/rulesets").json()[0]["id"]
+    created = test_client.post(
+        "/api/matches",
+        headers={"Authorization": f"Bearer {host_tok}"},
+        json={"rulesetId": rs_id, "format": "3v3"},
+    )
+    assert created.status_code == 200, created.text
+    code = created.json()["code"]
+
+    def _recv_until(ws, target_type: str):
+        for _ in range(80):
+            msg = ws.receive_json()
+            if msg.get("type") == target_type:
+                return msg
+            if msg.get("type") == "match:error" and target_type != "match:error":
+                raise AssertionError(f"Unexpected match:error while waiting for {target_type}: {msg}")
+        raise AssertionError(f"Did not receive {target_type}")
+
+    with (
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[0][1]}") as ws_b0,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[1][1]}") as ws_b1,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[2][1]}") as ws_b2,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[3][1]}") as ws_r0,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[4][1]}") as ws_r1,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[5][1]}") as ws_r2,
+        test_client.websocket_connect(f"/ws/matches/{code}?token={users[6][1]}") as ws_spec,
+    ):
+        all_ws = [ws_b0, ws_b1, ws_b2, ws_r0, ws_r1, ws_r2, ws_spec]
+        for ws in all_ws:
+            init = ws.receive_json()
+            assert init["type"] == "match:state"
+
+        # Seat 6 players
+        for idx, ws in enumerate((ws_b0, ws_b1, ws_b2, ws_r0, ws_r1, ws_r2)):
+            side = "blue" if idx < 3 else "red"
+            ws.send_json({"action": "select_side", "side": side, "memberIndex": idx % 3})
+            _ = _recv_until(ws, "team_chat:history")
+
+        # Drain pending state broadcasts before chat test
+        for ws in all_ws:
+            ws.send_json({"action": "ping"})
+            _ = _recv_until(ws, "pong")
+
+        # Blue P1 sends a private message -> Blue P1/P2/P3 receive it; Red/Spectator do NOT
+        ws_b0.send_json({"action": "send_team_chat", "content": "Pick Furina trước nhé"})
+        for blue_ws in (ws_b0, ws_b1, ws_b2):
+            chat_evt = _recv_until(blue_ws, "team_chat:message")
+            assert chat_evt["message"]["side"] == "blue"
+            assert chat_evt["message"]["content"] == "Pick Furina trước nhé"
+            assert chat_evt["message"]["senderMemberIndex"] == 0
+
+        for other_ws in (ws_r0, ws_spec):
+            other_ws.send_json({"action": "ping"})
+            nxt = other_ws.receive_json()
+            assert nxt["type"] == "pong", f"Leaked event to non-teammate: {nxt}"
+
+        # Reconnect Blue P2 -> gets Blue chat history; Red P1 gets empty history
+        with test_client.websocket_connect(f"/ws/matches/{code}?token={users[1][1]}") as ws_b1_re:
+            _ = _recv_until(ws_b1_re, "match:state")
+            hist = _recv_until(ws_b1_re, "team_chat:history")
+            assert hist["side"] == "blue"
+            assert len(hist["messages"]) == 1
+            assert hist["messages"][0]["content"] == "Pick Furina trước nhé"
+
+        with test_client.websocket_connect(f"/ws/matches/{code}?token={users[3][1]}") as ws_r0_re:
+            _ = _recv_until(ws_r0_re, "match:state")
+            hist_r = _recv_until(ws_r0_re, "team_chat:history")
+            assert hist_r["side"] == "red"
+            assert hist_r["messages"] == []
+
+        # Rate limit: 4 more allowed (total 5 within 4s window), 6th rejected
+        for i in range(4):
+            ws_b0.send_json({"action": "send_team_chat", "content": f"msg {i}"})
+            _ = _recv_until(ws_b0, "team_chat:message")
+        ws_b0.send_json({"action": "send_team_chat", "content": "spam 6"})
+        err_evt = _recv_until(ws_b0, "match:error")
+        assert err_evt["code"] == "TEAM_CHAT_RATE_LIMITED"
+
+        # Finish the match: ready -> draft 50 steps -> lock weapons -> submit scores
+        for ws in (ws_b0, ws_b1, ws_b2, ws_r0, ws_r1, ws_r2):
+            ws.send_json({"action": "set_ready", "ready": True})
+        st_msg = _recv_until(ws_b0, "match:state")
+        while st_msg["state"]["status"] != "drafting":
+            st_msg = _recv_until(ws_b0, "match:state")
+
+        slugs = _non_traveler_slugs(50)
+        for step_idx, slug in enumerate(slugs):
+            step = st_msg["state"]["ruleset"]["draftSteps"][step_idx]
+            actor_ws = ws_b0 if step["side"] == "blue" else ws_r0
+            actor_ws.send_json({"action": "draft_pick_or_ban", "characterSlug": slug})
+            st_msg = _recv_until(ws_b0, "match:state")
+            while st_msg["state"]["currentStepIndex"] == step_idx and st_msg["state"]["status"] == "drafting":
+                st_msg = _recv_until(ws_b0, "match:state")
+
+        assert st_msg["state"]["status"] == "weapon_phase"
+        ws_b0.send_json({"action": "lock_weapons"})
+        ws_r0.send_json({"action": "lock_weapons"})
+        while st_msg["state"]["status"] != "scoring":
+            st_msg = _recv_until(ws_b0, "match:state")
+
+        ws_b0.send_json({"action": "submit_scores", "chambers": [{"minutes": 8, "seconds": 0}] * 3})
+        ws_r0.send_json({"action": "submit_scores", "chambers": [{"minutes": 7, "seconds": 0}] * 3})
+
+        _ = _recv_until(ws_b0, "team_chat:cleared")
+        _ = _recv_until(ws_b1, "team_chat:cleared")
+        assert (code.upper(), "blue") not in room_manager._team_chats
+        assert (code.upper(), "red") not in room_manager._team_chats
+
+        # Further chat attempts rejected after match finished
+        ws_b0.send_json({"action": "send_team_chat", "content": "after end"})
+        err_done = _recv_until(ws_b0, "match:error")
+        assert err_done["code"] == "TEAM_CHAT_FINISHED"
+
+

@@ -7,21 +7,30 @@ import {
   recordRttClockSample,
   subscribeServerClock,
 } from '@/lib/serverClock'
-import { matchService, type MatchState } from '@/services'
+import { matchService, type MatchState, type TeamChatMessage } from '@/services'
 
 interface WsMessage {
-  type: 'match:state' | 'match:error' | 'pong'
+  type:
+    | 'match:state'
+    | 'match:error'
+    | 'pong'
+    | 'team_chat:history'
+    | 'team_chat:message'
+    | 'team_chat:cleared'
   state?: MatchState
   notice?: WsNoticePayload
   code?: string
   errorKey?: string
   params?: Record<string, unknown>
-  message?: string
+  message?: string | TeamChatMessage
+  messages?: TeamChatMessage[]
   serverNow?: string
   serverEpoch?: string
   stateVersion?: number
   clientTime?: number | null
 }
+
+const TEAM_CHAT_MAX_MESSAGES = 100
 
 const PING_INTERVAL_MS = 20_000
 const PONG_TIMEOUT_MS = 8_000
@@ -33,6 +42,10 @@ export function useMatchSocket(code: string | undefined) {
   const [loading, setLoading] = useState(true)
   const [connected, setConnected] = useState(false)
   const [notFound, setNotFound] = useState(false)
+  const [teamChatState, setTeamChatState] = useState<{
+    code: string | undefined
+    messages: TeamChatMessage[]
+  }>({ code, messages: [] })
   const wsRef = useRef<WebSocket | null>(null)
 
   useEffect(() => {
@@ -137,12 +150,38 @@ export function useMatchSocket(code: string | undefined) {
               recordOneWayClockSample(serverNowMs, receivedAt)
             }
             setState(msg.state)
+            if (msg.state.status === 'finished') {
+              setTeamChatState({ code, messages: [] })
+            }
             if (msg.notice && (msg.notice.key || msg.notice.message)) {
               const noticeText = translateNotice(msg.notice)
               if (msg.notice.tone === 'success') toast.success(noticeText)
               else if (msg.notice.tone === 'error') toast.error(noticeText)
               else toast.info(noticeText)
             }
+          } else if (msg.type === 'team_chat:history') {
+            const incoming = Array.isArray(msg.messages) ? msg.messages : []
+            setTeamChatState({ code, messages: incoming.slice(-TEAM_CHAT_MAX_MESSAGES) })
+          } else if (
+            msg.type === 'team_chat:message' &&
+            msg.message &&
+            typeof msg.message === 'object'
+          ) {
+            const chatMsg = msg.message
+            setTeamChatState((prev) => {
+              const base = prev.code === code ? prev.messages : []
+              if (base.some((m) => m.id === chatMsg.id)) return prev
+              const next = [...base, chatMsg]
+              return {
+                code,
+                messages:
+                  next.length > TEAM_CHAT_MAX_MESSAGES
+                    ? next.slice(-TEAM_CHAT_MAX_MESSAGES)
+                    : next,
+              }
+            })
+          } else if (msg.type === 'team_chat:cleared') {
+            setTeamChatState({ code, messages: [] })
           } else if (msg.type === 'pong') {
             clearPongTimer()
             if (Number.isFinite(serverNowMs)) {
@@ -166,7 +205,8 @@ export function useMatchSocket(code: string | undefined) {
               void resyncFromRest(pongEpoch, pongVersion)
             }
           } else if (msg.type === 'match:error' && (msg.errorKey || msg.code || msg.message)) {
-            toast.error(translateError(msg.errorKey ?? msg.code, msg.params, msg.message))
+            const fallbackMsg = typeof msg.message === 'string' ? msg.message : undefined
+            toast.error(translateError(msg.errorKey ?? msg.code, msg.params, fallbackMsg))
           }
         } catch {
           // ignore malformed frames
@@ -234,7 +274,8 @@ export function useMatchSocket(code: string | undefined) {
     ws.send(JSON.stringify(payload))
   }, [])
 
-  return { state, loading, connected, notFound, sendAction }
+  const teamChatMessages = teamChatState.code === code ? teamChatState.messages : []
+  return { state, loading, connected, notFound, sendAction, teamChatMessages }
 }
 
 function computeCountdownSeconds(deadlineIso: string): number {

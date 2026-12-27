@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import time
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
@@ -25,6 +27,10 @@ class RoomManager:
         "key": "match.notice.autoLockWeapons",
         "message": "Hết thời gian chọn vũ khí — hệ thống đã tự động khóa vũ khí cả 2 bên.",
     }
+    TEAM_CHAT_MAX_MESSAGES = 100
+    TEAM_CHAT_MAX_LENGTH = 300
+    TEAM_CHAT_RATE_WINDOW_SECONDS = 4.0
+    TEAM_CHAT_RATE_MAX_MESSAGES = 5
 
     def __init__(self) -> None:
         self._connections: dict[str, set[WebSocket]] = {}
@@ -35,6 +41,10 @@ class RoomManager:
         self._server_epoch: str = uuid4().hex
         self._state_versions: dict[str, int] = {}
         self._room_meta: dict[str, tuple[str, str]] = {}
+        self._team_chats: dict[tuple[str, SideName], deque[dict[str, Any]]] = {}
+        self._room_team_users: dict[str, dict[SideName, set[str]]] = {}
+        self._room_member_indices: dict[str, dict[str, tuple[SideName, int]]] = {}
+        self._chat_rate_limits: dict[tuple[str, str], deque[float]] = {}
         self._shutting_down: bool = False
 
     def _connected_user_ids(self, code: str) -> set[str]:
@@ -75,14 +85,214 @@ class RoomManager:
         self._server_epoch = uuid4().hex
         self._state_versions.clear()
         self._room_meta.clear()
+        self._team_chats.clear()
+        self._room_team_users.clear()
+        self._room_member_indices.clear()
+        self._chat_rate_limits.clear()
         self._shutting_down = False
 
     async def shutdown(self) -> None:
         self._shutting_down = True
         self.cancel_all_timers()
+        self._team_chats.clear()
+        self._room_team_users.clear()
+        self._room_member_indices.clear()
+        self._chat_rate_limits.clear()
         for lock in list(self._locks.values()):
             async with lock:
                 pass
+
+    def _sync_room_team_users(self, code: str, state: MatchState) -> None:
+        code = code.upper()
+        if state.format != "3v3" or state.status == "finished":
+            self._room_team_users.pop(code, None)
+            self._room_member_indices.pop(code, None)
+            return
+        team_users: dict[SideName, set[str]] = {"blue": set(), "red": set()}
+        member_indices: dict[str, tuple[SideName, int]] = {}
+        for side_key in ("blue", "red"):
+            s_obj = state.sides[side_key]  # type: ignore[index]
+            for member in s_obj.members:
+                if member.player:
+                    uid = member.player.user_id
+                    team_users[side_key].add(uid)  # type: ignore[index]
+                    member_indices[uid] = (side_key, member.slot_index)  # type: ignore[assignment]
+        self._room_team_users[code] = team_users
+        self._room_member_indices[code] = member_indices
+
+    def _has_room_chat_state(self, code: str) -> bool:
+        code = code.upper()
+        return (
+            (code, "blue") in self._team_chats
+            or (code, "red") in self._team_chats
+            or code in self._room_team_users
+            or code in self._room_member_indices
+            or any(c == code for c, _ in self._chat_rate_limits)
+        )
+
+    async def _send_to_sockets(
+        self, code: str, sockets: list[WebSocket], payload: dict[str, Any]
+    ) -> None:
+        if not sockets:
+            return
+
+        async def _send_one(ws: WebSocket) -> WebSocket | None:
+            try:
+                await asyncio.wait_for(ws.send_json(payload), timeout=5.0)
+                return None
+            except Exception:
+                return ws
+
+        results = await asyncio.gather(*(_send_one(ws) for ws in sockets))
+        for dead_ws in results:
+            if dead_ws is not None:
+                self.disconnect(code, dead_ws)
+
+    async def clear_room_team_chat(self, code: str, *, notify: bool = True) -> None:
+        code = code.upper()
+        self._team_chats.pop((code, "blue"), None)
+        self._team_chats.pop((code, "red"), None)
+        self._room_team_users.pop(code, None)
+        self._room_member_indices.pop(code, None)
+        stale_keys = [key for key in self._chat_rate_limits if key[0] == code]
+        for key in stale_keys:
+            self._chat_rate_limits.pop(key, None)
+        if notify:
+            conns = list(self._connections.get(code, set()))
+            if conns:
+                await self._send_to_sockets(code, conns, {"type": "team_chat:cleared"})
+
+    def get_team_chat_history_payload(
+        self, code: str, state: MatchState, user_id: str | None
+    ) -> dict[str, Any] | None:
+        if state.format != "3v3" or state.status == "finished" or not user_id:
+            return None
+        code = code.upper()
+        for side_key in ("blue", "red"):
+            s_obj = state.sides[side_key]  # type: ignore[index]
+            if any(m.player and m.player.user_id == user_id for m in s_obj.members):
+                history = list(self._team_chats.get((code, side_key), ()))  # type: ignore[arg-type]
+                return {
+                    "type": "team_chat:history",
+                    "side": side_key,
+                    "messages": history,
+                }
+        return None
+
+    async def handle_team_chat(
+        self, code: str, user: User, raw_content: Any
+    ) -> dict[str, Any]:
+        code = code.upper()
+        meta = self._room_meta.get(code)
+        if meta is None or (meta[1] == "3v3" and meta[0] != "finished" and code not in self._room_member_indices):
+            if not self._session_factory:
+                raise RuntimeError("RoomManager session factory not bound.")
+            async with self._session_factory() as db:
+                match = await self._load_match_model(db, code)
+                if not match:
+                    raise AppError(
+                        404,
+                        "NOT_FOUND",
+                        "Không tìm thấy phòng đấu.",
+                        error_key="error.match.notFound",
+                    )
+                loaded = MatchState.model_validate(match.state_json)
+                self._room_meta[code] = (loaded.status, loaded.format)
+                self._sync_room_team_users(code, loaded)
+                meta = self._room_meta[code]
+
+        room_status, room_format = meta
+        if room_format != "3v3":
+            raise AppError(
+                400,
+                "TEAM_CHAT_3V3_ONLY",
+                "Chat nội bộ đội chỉ hỗ trợ trong thể thức 3v3.",
+                error_key="error.match.teamChat3v3Only",
+            )
+        if room_status == "finished":
+            raise AppError(
+                400,
+                "TEAM_CHAT_FINISHED",
+                "Trận đấu đã kết thúc — chat nội bộ đã được đóng và dọn dẹp.",
+                error_key="error.match.teamChatFinished",
+            )
+
+        member_info = self._room_member_indices.get(code, {}).get(user.id)
+        if member_info is None:
+            raise AppError(
+                403,
+                "FORBIDDEN",
+                "Chỉ thành viên đang ngồi ghế trong đội mới có thể dùng chat nội bộ.",
+                error_key="error.match.teamChatMembersOnly",
+            )
+        side, member_index = member_info
+
+        if not isinstance(raw_content, str):
+            raise AppError(
+                400,
+                "TEAM_CHAT_EMPTY",
+                "Nội dung tin nhắn không được để trống.",
+                error_key="error.match.teamChatEmpty",
+            )
+        content = raw_content.strip()
+        if not content:
+            raise AppError(
+                400,
+                "TEAM_CHAT_EMPTY",
+                "Nội dung tin nhắn không được để trống.",
+                error_key="error.match.teamChatEmpty",
+            )
+        if len(content) > self.TEAM_CHAT_MAX_LENGTH:
+            raise AppError(
+                400,
+                "TEAM_CHAT_TOO_LONG",
+                f"Tin nhắn quá dài (tối đa {self.TEAM_CHAT_MAX_LENGTH} ký tự).",
+                error_key="error.match.teamChatTooLong",
+                params={"max": self.TEAM_CHAT_MAX_LENGTH},
+            )
+
+        now_mono = time.monotonic()
+        rate_key = (code, user.id)
+        bucket = self._chat_rate_limits.setdefault(rate_key, deque())
+        cutoff = now_mono - self.TEAM_CHAT_RATE_WINDOW_SECONDS
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= self.TEAM_CHAT_RATE_MAX_MESSAGES:
+            raise AppError(
+                429,
+                "TEAM_CHAT_RATE_LIMITED",
+                "Bạn gửi tin quá nhanh. Vui lòng chậm lại một chút.",
+                error_key="error.match.teamChatRateLimited",
+            )
+        bucket.append(now_mono)
+
+        msg: dict[str, Any] = {
+            "id": uuid4().hex,
+            "side": side,
+            "senderUserId": user.id,
+            "senderName": user.display_name,
+            "senderAvatarUrl": resolve_avatar_url(user.uid, user.avatar),
+            "senderMemberIndex": member_index,
+            "content": content,
+            "createdAt": draft_engine.utc_now().isoformat(),
+        }
+        ring = self._team_chats.setdefault(
+            (code, side), deque(maxlen=self.TEAM_CHAT_MAX_MESSAGES)
+        )
+        ring.append(msg)
+
+        team_user_ids = self._room_team_users.get(code, {}).get(side, set())
+        targets = [
+            ws
+            for ws in self._connections.get(code, set())
+            if self._ws_users.get(ws) in team_user_ids
+        ]
+        await self._send_to_sockets(
+            code,
+            targets,
+            {"type": "team_chat:message", "message": msg},
+        )
+        return msg
 
     def get_room_meta(self, code: str) -> tuple[str, int]:
         return (self._server_epoch, self._state_versions.get(code.upper(), 0))
@@ -430,6 +640,7 @@ class RoomManager:
                 state = MatchState.model_validate(match.state_json)
                 state, catchup_notice = await self._catchup_timeout_locked(db, match, state)
                 self._room_meta[code] = (state.status, state.format)
+                self._sync_room_team_users(code, state)
                 online_ids = self._connected_user_ids(code)
                 blue_player = state.sides["blue"].player
                 red_player = state.sides["red"].player
@@ -605,21 +816,11 @@ class RoomManager:
     ) -> None:
         code = code.upper()
         conns = [ws for ws in self._connections.get(code, set()) if ws is not exclude]
-        if not conns:
-            return
-        payload = self.build_state_envelope(code, state, notice, state_version=state_version)
-
-        async def _send_one(ws: WebSocket) -> WebSocket | None:
-            try:
-                await asyncio.wait_for(ws.send_json(payload), timeout=5.0)
-                return None
-            except Exception:
-                return ws
-
-        results = await asyncio.gather(*(_send_one(ws) for ws in conns))
-        for dead_ws in results:
-            if dead_ws is not None:
-                self.disconnect(code, dead_ws)
+        if conns:
+            payload = self.build_state_envelope(code, state, notice, state_version=state_version)
+            await self._send_to_sockets(code, conns, payload)
+        if state.status == "finished" and self._has_room_chat_state(code):
+            await self.clear_room_team_chat(code, notify=True)
 
     @staticmethod
     def _side_label(state: MatchState, side: SideName | None) -> str:
@@ -674,6 +875,7 @@ class RoomManager:
         await db.commit()
         code = match.code.upper()
         self._room_meta[code] = (state.status, state.format)
+        self._sync_room_team_users(code, state)
         next_version = self._state_versions.get(code, 0) + 1
         self._state_versions[code] = next_version
         return next_version
@@ -1236,6 +1438,19 @@ class RoomManager:
             notice=notice,
             state_version=broadcast_version,
         )
+        if action in ("select_side", "leave_side") and next_state.format == "3v3":
+            user_sockets = [
+                ws
+                for ws in self._connections.get(code, set())
+                if self._ws_users.get(ws) == user.id
+            ]
+            if user_sockets:
+                hist = self.get_team_chat_history_payload(code, next_state, user.id)
+                await self._send_to_sockets(
+                    code,
+                    user_sockets,
+                    hist if hist is not None else {"type": "team_chat:cleared"},
+                )
         return next_state
 
 
