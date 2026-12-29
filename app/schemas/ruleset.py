@@ -339,6 +339,19 @@ def default_3v3_draft_steps() -> list[DraftStep]:
     return [DraftStep(step=idx + 1, side=side, action=action) for idx, (side, action) in enumerate(pattern)]
 
 
+class Team3v3TimerConfig(CamelModel):
+    ban_seconds: int = Field(default=120, ge=0, le=600)
+    pick_seconds: int = Field(default=150, ge=0, le=600)
+    use_reserve_time: bool = True
+    reserve_time_seconds: int = Field(default=400, ge=0, le=3600)
+    max_overtime_seconds: int = Field(default=900, ge=0, le=3600)
+    weapon_phase_seconds: int = Field(default=900, ge=0, le=1800)
+
+
+def default_3v3_timer_config() -> Team3v3TimerConfig:
+    return Team3v3TimerConfig()
+
+
 def apply_3v3_ruleset_defaults(config: RuleSetConfig) -> RuleSetConfig:
     next_cfg = config.model_copy(deep=True)
     blue_picks = sum(1 for s in next_cfg.draft_steps if s.side == "blue" and s.action == "pick")
@@ -347,8 +360,14 @@ def apply_3v3_ruleset_defaults(config: RuleSetConfig) -> RuleSetConfig:
     if not is_already_24:
         next_cfg.draft_steps = default_3v3_draft_steps()
         next_cfg.enable_supachai = False
-        if 0 < next_cfg.weapon_phase_seconds <= 120:
-            next_cfg.weapon_phase_seconds = 240
+    t3 = next_cfg.team_3v3_timers
+    next_cfg.ban_seconds = t3.ban_seconds
+    next_cfg.pick_seconds = t3.pick_seconds
+    next_cfg.per_turn_seconds = t3.pick_seconds
+    next_cfg.use_reserve_time = t3.use_reserve_time
+    next_cfg.reserve_time_seconds = t3.reserve_time_seconds
+    next_cfg.max_overtime_seconds = t3.max_overtime_seconds
+    next_cfg.weapon_phase_seconds = t3.weapon_phase_seconds
     if next_cfg.cost_rules.milestones:
         next_cfg.cost_rules.milestones = []
         next_cfg.cost_rules.base_seconds_per_cost = 5.0
@@ -367,7 +386,8 @@ class RuleSetConfig(CamelModel):
     use_reserve_time: bool = False
     reserve_time_seconds: int = Field(default=120, ge=0, le=3600)
     max_overtime_seconds: int = Field(default=600, ge=0, le=3600)
-    weapon_phase_seconds: int = Field(default=90, ge=0, le=900)
+    weapon_phase_seconds: int = Field(default=90, ge=0, le=1800)
+    team_3v3_timers: Team3v3TimerConfig = Field(default_factory=default_3v3_timer_config)
     chamber_base_seconds: Literal[600] = 600
     cost_rules: CostRules = Field(default_factory=CostRules)
 

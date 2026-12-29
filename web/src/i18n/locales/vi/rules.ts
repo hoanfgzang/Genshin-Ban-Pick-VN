@@ -25,6 +25,9 @@ export const viRules = {
   'rules.stat.unlimited': 'Không giới hạn',
   'rules.stat.chamberBase': 'Mốc 3 ải cố định',
   'rules.stat.chamberBaseVal': '10:00 / ải',
+  'rules.stat.team3v3Label': 'Thời gian riêng 3v3 (Đội):',
+  'rules.stat.weaponShortLabel': 'Chia phòng & VK',
+  'rules.stat.overtimeShortLabel': 'Xử thua âm',
   'rules.tieBreakLabel': 'Phân định ván hòa:',
   'rules.draftOrderTitle':
     'Thứ tự Ban / Pick ({{steps}} lượt · {{phases}} Phase — Xanh Dương bên trái đi trước)',
@@ -134,6 +137,17 @@ export const viRules = {
   'rules.editor.overtimeInputLabel': 'Giới hạn âm tối đa trước khi xử thua (giây)',
   'rules.editor.overtimeDisabled': 'Đang tắt — đồng hồ có thể âm vô hạn',
   'rules.editor.overtimeHint': 'Mặc định: 600 giây (10:00). Hiện tại: {{time}}',
+  'rules.editor.team3v3TimerTitle': 'Hệ thống thời gian riêng cho chế độ 3v3 (Đội)',
+  'rules.editor.team3v3TimerDesc':
+    'Áp dụng độc lập cho các phòng đấu 3v3 (không ảnh hưởng đồng hồ 1v1 BO1/BO3). Mặc định: Ban 120s (2:00) · Pick 150s (2:30) · Thời gian gốc 400s (6:40) · Chia phòng & Vũ khí 900s (15:00) · Quá giờ xử thua 900s.',
+  'rules.editor.team3v3ResetBtn': 'Khôi phục mặc định 3v3',
+  'rules.editor.team3v3BanLabel': 'Ban mỗi lượt 3v3 (giây)',
+  'rules.editor.team3v3PickLabel': 'Pick mỗi lượt 3v3 (giây)',
+  'rules.editor.team3v3WeaponLabel': 'Chia phòng & Vũ khí 3v3 (giây)',
+  'rules.editor.team3v3UseReserve': 'Dùng Thời gian gốc đội (3v3)',
+  'rules.editor.team3v3ReserveHint': 'Dùng chung cho cả đội trước khi tính phạt',
+  'rules.editor.team3v3ReserveLabel': 'Thời gian gốc đội 3v3 (giây)',
+  'rules.editor.team3v3OvertimeLabel': 'Giới hạn âm xử thua 3v3 (giây)',
   'rules.editor.tieBreakTitle': 'Phân định ván hòa (Tie-break khi bằng tổng điểm giây)',
   'rules.editor.draftStepsTitle': 'Tùy chỉnh thứ tự & thời gian từng lượt Ban / Pick',
 

@@ -154,6 +154,22 @@ class NextGameSetup(CamelModel):
     ready_user_ids: list[str] = Field(default_factory=list)
 
 
+class DisconnectedPlayerInfo(CamelModel):
+    side: SideName
+    user_id: str
+    display_name: str
+    member_index: int | None = None
+
+
+class ActiveMatchInfo(CamelModel):
+    code: str
+    format: MatchFormat
+    status: MatchStatus
+    paused: bool
+    ruleset_name: str
+    is_connected: bool
+
+
 class MatchState(CamelModel):
     code: str
     status: MatchStatus
@@ -168,6 +184,7 @@ class MatchState(CamelModel):
     paused: bool = False
     paused_reason: Literal["player_disconnected"] | None = None
     paused_disconnected_sides: list[SideName] = Field(default_factory=list)
+    paused_disconnected_players: list[DisconnectedPlayerInfo] = Field(default_factory=list)
     paused_remaining_seconds: float | None = None
     undo_request: UndoRequest | None = None
     weapon_unlock_request: WeaponUnlockRequest | None = None

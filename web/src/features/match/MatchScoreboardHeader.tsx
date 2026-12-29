@@ -102,16 +102,21 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
   const blueSavedOvertime = state.sides.blue.overtimePenaltySeconds ?? 0
   const redSavedOvertime = state.sides.red.overtimePenaltySeconds ?? 0
 
+  const effectiveCountdown =
+    state.paused && typeof state.pausedRemainingSeconds === 'number'
+      ? Math.ceil(state.pausedRemainingSeconds)
+      : countdown
+
   const calcLiveTiming = (side: MatchSide, savedReserve: number, savedOvertime: number) => {
-    if (countdown === null || countdown >= 0) {
+    if (effectiveCountdown === null || effectiveCountdown >= 0) {
       return {
-        turnDisplay: countdown,
+        turnDisplay: effectiveCountdown,
         liveReserve: savedReserve,
         liveOvertime: 0,
         consumingReserve: false,
       }
     }
-    const elapsedOver = -countdown
+    const elapsedOver = -effectiveCountdown
     const capOvertime = (rawOver: number) =>
       maxOvertimeSeconds > 0
         ? Math.min(rawOver, Math.max(0, maxOvertimeSeconds - savedOvertime))
@@ -137,14 +142,14 @@ export function MatchScoreboardHeader({ state, countdown }: Props) {
     }
     if (state.status === 'weapon_phase') {
       return {
-        turnDisplay: Math.max(0, countdown),
+        turnDisplay: Math.max(0, effectiveCountdown),
         liveReserve: savedReserve,
         liveOvertime: 0,
         consumingReserve: false,
       }
     }
     return {
-      turnDisplay: countdown,
+      turnDisplay: effectiveCountdown,
       liveReserve: savedReserve,
       liveOvertime: 0,
       consumingReserve: false,

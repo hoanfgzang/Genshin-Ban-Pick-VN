@@ -5,7 +5,7 @@ import { buttonClass } from '@/components/ui/buttonStyles'
 import { Segmented } from '@/components/ui/Segmented'
 import { FullPageSpinner } from '@/components/ui/Spinner'
 import { toast } from '@/components/ui/toast'
-import type { RuleSet } from '@/domain/ruleset'
+import { getEffective3v3Timers, type RuleSet } from '@/domain/ruleset'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -148,17 +148,41 @@ export function LobbyPage() {
                       {t('lobby.bo3DescBody')}
                     </p>
                   )}
-                  {matchFormat === '3v3' && (
-                    <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-muted">
-                      <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
-                          BETA
-                        </span>
-                        <strong className="text-gold-strong">{t('lobby.desc3v3Lead')}</strong>
+                  {matchFormat === '3v3' && (() => {
+                    const selRs = rulesets.find((r) => r.id === selectedRuleId) ?? null
+                    const t3 = selRs ? getEffective3v3Timers(selRs.config) : null
+                    const fmtClock = (sec: number) =>
+                      sec > 0 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '∞'
+                    return (
+                      <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-muted">
+                        <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                            BETA
+                          </span>
+                          <strong className="text-gold-strong">{t('lobby.desc3v3Lead')}</strong>
+                        </div>
+                        <p>{t('lobby.desc3v3Body')}</p>
+                        {t3 && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-amber-400/25 pt-2 font-mono text-[11px] text-text">
+                            <span className="rounded bg-bg/60 px-2 py-0.5">
+                              {t('lobby.timer3v3Ban', { time: fmtClock(t3.banSeconds) })}
+                            </span>
+                            <span className="rounded bg-bg/60 px-2 py-0.5">
+                              {t('lobby.timer3v3Pick', { time: fmtClock(t3.pickSeconds) })}
+                            </span>
+                            <span className="rounded bg-bg/60 px-2 py-0.5 text-gold-strong">
+                              {t('lobby.timer3v3Reserve', {
+                                time: t3.useReserveTime ? fmtClock(t3.reserveTimeSeconds) : t('rules.stat.notUsed'),
+                              })}
+                            </span>
+                            <span className="rounded bg-bg/60 px-2 py-0.5 text-hydro">
+                              {t('lobby.timer3v3Weapon', { time: fmtClock(t3.weaponPhaseSeconds) })}
+                            </span>
+                          </div>
+                        )}
                       </div>
-                      <p>{t('lobby.desc3v3Body')}</p>
-                    </div>
-                  )}
+                    )
+                  })()}
                 </div>
 
                 <label className="text-sm font-medium text-muted">{t('lobby.selectRuleset')}</label>

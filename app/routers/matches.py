@@ -13,7 +13,7 @@ from ..core.errors import bad_request, not_found
 from ..models.match import Match
 from ..models.ruleset import RuleSet
 from ..models.user import User
-from ..schemas.match import CreateMatchRequest, MatchState, MatchSummaryResponse
+from ..schemas.match import ActiveMatchInfo, CreateMatchRequest, MatchState, MatchSummaryResponse
 from ..schemas.ruleset import RuleSetConfig
 from ..services.draft_engine import create_initial_match_state, utc_now
 from ..services.room_manager import room_manager
@@ -134,6 +134,14 @@ def build_match_summary(row: Match) -> MatchSummaryResponse:
         created_at=row.created_at,
         finished_at=row.finished_at,
     )
+
+
+@router.get("/me/active-match", response_model=ActiveMatchInfo | None)
+async def get_my_active_match(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ActiveMatchInfo | None:
+    return await room_manager.find_active_match_for_user(db, user.id)
 
 
 @router.get("/me/matches", response_model=list[MatchSummaryResponse])

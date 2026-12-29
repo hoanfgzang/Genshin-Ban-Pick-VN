@@ -21,7 +21,9 @@ Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ng
 | Kho nhân vật cá nhân (C0–C6, Lv 90/95/100), chỉnh Avatar & ẩn/hiện kho | ✅ Xong | `routers/inventory.py`, `routers/auth.py`, `services/avatar.py`, `features/inventory/`, `features/profile/` |
 | Bộ luật & Cost (CRUD, CSV, custom cost & vũ khí trấn C0–C6, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
 | Phòng đấu 1v1 realtime, BO1/BO3 | ✅ Xong | `services/draft_engine.py`, `room_manager.py`, `features/match/` |
-| Thể thức Giải Đấu 3v3 (BETA — 6 người, Snake Draft 50 bước, chia 3 phòng × 8 NV) | 🧪 BETA | `services/draft_engine.py`, `Team3v3RosterGrid.tsx`, `PostDraftTeamsStage.tsx` |
+| Thể thức Giải Đấu 3v3 (BETA — 6 người, Snake Draft 50 bước, thời gian riêng, chia 3 phòng × 8 NV) | 🧪 BETA | `services/draft_engine.py`, `schemas/ruleset.py`, `Team3v3RosterGrid.tsx`, `PostDraftTeamsStage.tsx` |
+| Tạm dừng khi ngắt kết nối (3v3 & 1v1, Ban/Pick & Chia phòng/VK) + tự đẩy về trận | ✅ Xong | `room_manager.py`, `routers/matches.py`, `ws_notifications.py`, `useActiveMatchRedirect.ts` |
+| Check Cost người chơi (trong trận, giả lập đội hình, `/rules`, `/profile`, hover 3v3) | ✅ Xong | `web/src/features/cost/`, `MatchPage.tsx`, `RuleSetViewer.tsx`, `Team3v3RosterGrid.tsx` |
 | Timer lượt, reserve time, overtime/forfeit, undo | ✅ Xong | `draft_engine.py`, `room_manager.py` |
 | Chọn vũ khí + tinh luyện, xin mở khóa vũ khí, nhập 3 ải realtime, tie-break | ✅ Xong | `draft_engine.py`, `cost_engine.py`, `PostDraftTeamsStage.tsx`, `MatchScoringPhase.tsx` |
 | Luật đặc biệt Signora (-3 Cost) & Supachai (BO3 chọn lại 1 NV) | ✅ Xong | `schemas/ruleset.py`, `draft_engine.py`, `RuleSetEditor.tsx`, `DraftStage.tsx` |
@@ -94,4 +96,4 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 - Backend (Python) là **nguồn quyết định** kết quả trận; frontend không được là nơi tin cậy duy nhất.
 - Mọi chuỗi hiển thị cho người dùng đi qua `web/src/i18n/` với đủ 3 ngôn ngữ (`vi`, `en`, `ko`); thông báo lỗi backend trả `message` tiếng Việt fallback kèm `errorKey`/`params` (ADR-019).
 
-_Cập nhật lần cuối: 2026-12-12 (thêm chỉnh Avatar, hồ sơ người chơi công khai `/players`, mời trận & thông báo realtime — ADR-020)._
+_Cập nhật lần cuối: 2026-12-29 (nâng cấp 3v3 timer riêng, tạm dừng/đẩy về trận & Check Cost — ADR-024)._

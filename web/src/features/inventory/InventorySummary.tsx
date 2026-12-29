@@ -7,6 +7,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { CHARACTERS, EFFECTIVE_CHARACTER_COUNT } from '@/domain/characters'
 import type { Inventory } from '@/domain/inventory'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
+import { CostCheckerDialog } from '@/features/cost/CostCheckerDialog'
 import { useNotificationStore } from '@/features/notifications/notificationStore'
 import { AvatarEditorDialog } from '@/features/profile/AvatarEditorDialog'
 import { useT } from '@/i18n'
@@ -29,6 +30,7 @@ export function InventorySummary({ user, inventory, saveState }: Props) {
   const resetNotifications = useNotificationStore((s) => s.reset)
 
   const [avatarOpen, setAvatarOpen] = useState(false)
+  const [costCheckOpen, setCostCheckOpen] = useState(false)
   const [togglingPrivacy, setTogglingPrivacy] = useState(false)
 
   const owned = Object.values(inventory.characters)
@@ -152,6 +154,15 @@ export function InventorySummary({ user, inventory, saveState }: Props) {
             )}
 
             <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setCostCheckOpen(true)}
+              className="h-7 px-2.5 text-xs"
+            >
+              {t('cost.button')}
+            </Button>
+
+            <Button
               variant="ghost"
               size="sm"
               onClick={handleLogout}
@@ -196,6 +207,19 @@ export function InventorySummary({ user, inventory, saveState }: Props) {
       </dl>
 
       {!user.isGuest && <AvatarEditorDialog open={avatarOpen} onOpenChange={setAvatarOpen} />}
+
+      <CostCheckerDialog
+        mode="profile"
+        open={costCheckOpen}
+        onOpenChange={setCostCheckOpen}
+        playerName={displayName}
+        ownedCharacters={Object.fromEntries(
+          Object.entries(inventory.characters).map(([slug, entry]) => [
+            slug,
+            { slug, constellation: entry.constellation, level: entry.level },
+          ]),
+        )}
+      />
     </section>
   )
 }

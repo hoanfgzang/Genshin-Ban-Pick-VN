@@ -10,7 +10,7 @@ import {
   type WeaponType,
 } from '@/domain/character'
 import { CHARACTER_BY_SLUG, CHARACTERS } from '@/domain/characters'
-import { calcCharacterCost } from '@/domain/cost'
+import { calcCharacterCost, formatCost, getCharacterCustomCosts } from '@/domain/cost'
 import type { DraftStep, MatchSide } from '@/domain/ruleset'
 import {
   getOwnedTraveler,
@@ -64,8 +64,8 @@ const COMPACT_CHIP_CLS = 'h-7 px-2 text-[11px]'
 const LONG_PRESS_MS = 380
 const LONG_PRESS_MOVE_PX = 10
 const TRAVELER_KEY = '__traveler__'
-const POPOVER_WIDTH_PX = 216
-const POPOVER_EST_HEIGHT_PX = 128
+const POPOVER_WIDTH_PX = 248
+const POPOVER_EST_HEIGHT_PX = 148
 
 export function Team3v3RosterGrid({
   state,
@@ -297,6 +297,15 @@ export function Team3v3RosterGrid({
   const inspectedRows = inspected
     ? (ownershipBySlug.get(inspected.lookupKey) ?? defaultOwnership)
     : []
+
+  const inspectedLookupSlug = inspected
+    ? inspected.lookupKey === TRAVELER_KEY
+      ? 'traveler-anemo'
+      : inspected.lookupKey
+    : ''
+  const inspectedCustomCount = inspectedLookupSlug
+    ? getCharacterCustomCosts(inspectedLookupSlug, state.ruleset.costRules).length
+    : 0
 
   const popoverStyle = (() => {
     if (!inspected || typeof window === 'undefined') return undefined
@@ -620,37 +629,54 @@ export function Team3v3RosterGrid({
           className="pointer-events-none fixed z-50 rounded-lg border border-gold/60 bg-panel/95 p-2.5 shadow-xl backdrop-blur-sm"
         >
           <div className="mb-1.5 border-b border-line/60 pb-1">
-            <div className="truncate text-xs font-bold text-text">{inspected.displayName}</div>
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="truncate text-xs font-bold text-text">{inspected.displayName}</div>
+              {inspectedCustomCount > 0 && (
+                <span className="shrink-0 rounded bg-hydro/20 px-1 py-0.5 text-[9px] font-bold text-hydro">
+                  {t('rules.badge.condCount', { count: inspectedCustomCount })}
+                </span>
+              )}
+            </div>
             <div className="text-[10px] text-muted">
               {t('match.roster3v3.teammateOwnershipTitle')}
             </div>
           </div>
           <ul className="space-y-1">
-            {inspectedRows.map((row) => (
-              <li
-                key={row.slotIndex}
-                className="flex items-center justify-between gap-2 text-[11px]"
-              >
-                <span className="min-w-0 truncate text-text">
-                  <span className="mr-1 font-mono text-[10px] font-bold text-muted">
-                    P{row.slotIndex + 1}
-                  </span>
-                  {row.name}
-                </span>
-                <span
-                  className={cn(
-                    'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold',
-                    row.constellation !== null
-                      ? 'bg-success/15 text-success'
-                      : 'bg-danger/15 text-danger',
-                  )}
+            {inspectedRows.map((row) => {
+              const rowCost =
+                row.constellation !== null
+                  ? calcCharacterCost(
+                      inspectedLookupSlug,
+                      row.constellation,
+                      state.ruleset.costRules,
+                    )
+                  : null
+              return (
+                <li
+                  key={row.slotIndex}
+                  className="flex items-center justify-between gap-2 text-[11px]"
                 >
-                  {row.constellation !== null
-                    ? `C${row.constellation}`
-                    : t('match.slot.notOwned')}
-                </span>
-              </li>
-            ))}
+                  <span className="min-w-0 truncate text-text">
+                    <span className="mr-1 font-mono text-[10px] font-bold text-muted">
+                      P{row.slotIndex + 1}
+                    </span>
+                    {row.name}
+                  </span>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold',
+                      row.constellation !== null
+                        ? 'bg-success/15 text-success'
+                        : 'bg-danger/15 text-danger',
+                    )}
+                  >
+                    {row.constellation !== null && rowCost !== null
+                      ? `C${row.constellation} · ${formatCost(rowCost)} cost`
+                      : t('match.slot.notOwned')}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </div>
       )}

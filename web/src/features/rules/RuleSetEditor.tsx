@@ -6,11 +6,14 @@ import { toast } from '@/components/ui/toast'
 import { COST_CHARACTER_BY_SLUG } from '@/domain/characters'
 import { getWeaponCustomCostMode, round2 } from '@/domain/cost'
 import {
+  createDefault3v3TimerConfig,
   createDefaultRuleSetConfig,
   findInvalidDraftPhases,
+  getEffective3v3Timers,
   type CharacterCustomCost,
   type RuleSet,
   type RuleSetConfig,
+  type Team3v3TimerConfig,
   type TieBreakRule,
   type WeaponCustomCost,
 } from '@/domain/ruleset'
@@ -224,6 +227,7 @@ export function RuleSetEditor({
       )
       const cleanedConfig: RuleSetConfig = {
         ...config,
+        team3v3Timers: getEffective3v3Timers(config),
         costRules: {
           ...config.costRules,
           characterOverrides: prunedCharOverrides,
@@ -482,6 +486,179 @@ export function RuleSetEditor({
               </span>
             </label>
           </div>
+
+          {(() => {
+            const t3 = getEffective3v3Timers(config)
+            const updateT3 = (patch: Partial<Team3v3TimerConfig>) => {
+              setConfig({
+                ...config,
+                team3v3Timers: { ...t3, ...patch },
+              })
+            }
+            const fmtMinSec = (sec: number) =>
+              `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+            return (
+              <div className="flex flex-col gap-3 rounded-xl border border-amber-400/40 bg-amber-500/8 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                        3v3 · BETA
+                      </span>
+                      <h3 className="text-sm font-bold text-gold-strong">
+                        {t('rules.editor.team3v3TimerTitle')}
+                      </h3>
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {t('rules.editor.team3v3TimerDesc')}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => updateT3(createDefault3v3TimerConfig())}
+                  >
+                    {t('rules.editor.team3v3ResetBtn')}
+                  </Button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-medium text-text">
+                      {t('rules.editor.team3v3BanLabel')}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={600}
+                      value={t3.banSeconds}
+                      onChange={(e) =>
+                        updateT3({
+                          banSeconds: Math.min(600, Math.max(0, Number(e.target.value) || 0)),
+                        })
+                      }
+                      className="h-9 rounded-lg border border-line bg-bg/70 px-3 text-sm text-text"
+                    />
+                    <span className="text-[11px] text-muted">
+                      {t3.banSeconds > 0 ? fmtMinSec(t3.banSeconds) : '∞'}
+                    </span>
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-medium text-text">
+                      {t('rules.editor.team3v3PickLabel')}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={600}
+                      value={t3.pickSeconds}
+                      onChange={(e) =>
+                        updateT3({
+                          pickSeconds: Math.min(600, Math.max(0, Number(e.target.value) || 0)),
+                        })
+                      }
+                      className="h-9 rounded-lg border border-line bg-bg/70 px-3 text-sm text-text"
+                    />
+                    <span className="text-[11px] text-muted">
+                      {t3.pickSeconds > 0 ? fmtMinSec(t3.pickSeconds) : '∞'}
+                    </span>
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-medium text-text">
+                      {t('rules.editor.team3v3WeaponLabel')}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1800}
+                      value={t3.weaponPhaseSeconds}
+                      onChange={(e) =>
+                        updateT3({
+                          weaponPhaseSeconds: Math.min(
+                            1800,
+                            Math.max(0, Number(e.target.value) || 0),
+                          ),
+                        })
+                      }
+                      className="h-9 rounded-lg border border-line bg-bg/70 px-3 text-sm text-text"
+                    />
+                    <span className="text-[11px] text-muted">
+                      {t3.weaponPhaseSeconds > 0 ? fmtMinSec(t3.weaponPhaseSeconds) : '∞'}
+                    </span>
+                  </label>
+
+                  <div className="flex flex-col justify-center gap-1.5 rounded-lg border border-line/70 bg-bg/40 px-3 py-2 text-xs">
+                    <label className="flex cursor-pointer items-center gap-2 font-semibold text-text select-none">
+                      <input
+                        type="checkbox"
+                        checked={t3.useReserveTime}
+                        onChange={(e) => updateT3({ useReserveTime: e.target.checked })}
+                        className="size-4 accent-[var(--color-gold)]"
+                      />
+                      <span>{t('rules.editor.team3v3UseReserve')}</span>
+                    </label>
+                    <span className="text-[11px] text-muted">
+                      {t('rules.editor.team3v3ReserveHint')}
+                    </span>
+                  </div>
+
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-medium text-text">
+                      {t('rules.editor.team3v3ReserveLabel')}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={3600}
+                      disabled={!t3.useReserveTime}
+                      value={t3.reserveTimeSeconds}
+                      onChange={(e) =>
+                        updateT3({
+                          reserveTimeSeconds: Math.min(
+                            3600,
+                            Math.max(0, Number(e.target.value) || 0),
+                          ),
+                        })
+                      }
+                      className="h-9 rounded-lg border border-line bg-bg/70 px-3 text-sm text-text disabled:opacity-45"
+                    />
+                    <span className="text-[11px] text-muted">
+                      {t3.useReserveTime ? fmtMinSec(t3.reserveTimeSeconds) : t('rules.stat.notUsed')}
+                    </span>
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-medium text-text">
+                      {t('rules.editor.team3v3OvertimeLabel')}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={3600}
+                      value={t3.maxOvertimeSeconds}
+                      onChange={(e) =>
+                        updateT3({
+                          maxOvertimeSeconds: Math.min(
+                            3600,
+                            Math.max(0, Number(e.target.value) || 0),
+                          ),
+                        })
+                      }
+                      className="h-9 rounded-lg border border-line bg-bg/70 px-3 text-sm text-text"
+                    />
+                    <span className="text-[11px] text-muted">
+                      {t3.maxOvertimeSeconds > 0
+                        ? fmtMinSec(t3.maxOvertimeSeconds)
+                        : t('rules.stat.unlimited')}
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )
+          })()}
 
           <div className="rounded-lg border border-line bg-bg/40 p-3.5">
             <label className="flex flex-col gap-1.5 text-xs">

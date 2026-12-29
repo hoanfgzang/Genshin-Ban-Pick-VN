@@ -208,6 +208,22 @@ export interface NextGameSetup {
   readyUserIds: string[]
 }
 
+export interface DisconnectedPlayerInfo {
+  side: MatchSide
+  userId: string
+  displayName: string
+  memberIndex?: number | null
+}
+
+export interface ActiveMatchInfo {
+  code: string
+  format: MatchFormat
+  status: MatchStatus
+  paused: boolean
+  rulesetName: string
+  isConnected: boolean
+}
+
 export interface MatchState {
   code: string
   status: MatchStatus
@@ -222,6 +238,7 @@ export interface MatchState {
   paused?: boolean
   pausedReason?: 'player_disconnected' | null
   pausedDisconnectedSides?: MatchSide[]
+  pausedDisconnectedPlayers?: DisconnectedPlayerInfo[]
   pausedRemainingSeconds?: number | null
   undoRequest?: UndoRequest | null
   weaponUnlockRequest?: WeaponUnlockRequest | null
@@ -307,6 +324,7 @@ export interface RuleSetService {
 export interface MatchService {
   create(rulesetId: string, format?: MatchFormat): Promise<MatchState>
   get(code: string): Promise<MatchState>
+  getActiveMatch(): Promise<ActiveMatchInfo | null>
   listMyMatches(): Promise<MatchSummary[]>
   getWebSocketUrl(code: string): string
 }

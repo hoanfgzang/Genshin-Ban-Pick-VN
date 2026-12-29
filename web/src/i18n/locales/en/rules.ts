@@ -27,6 +27,9 @@ export const enRules: Record<RulesTranslationKey, string> = {
   'rules.stat.unlimited': 'Unlimited',
   'rules.stat.chamberBase': 'Fixed 3-Chamber Base',
   'rules.stat.chamberBaseVal': '10:00 / chamber',
+  'rules.stat.team3v3Label': 'Dedicated 3v3 Team Timers:',
+  'rules.stat.weaponShortLabel': 'Rooms & Weapons',
+  'rules.stat.overtimeShortLabel': 'Forfeit cap',
   'rules.tieBreakLabel': 'Tie-break rule:',
   'rules.draftOrderTitle':
     'Ban / Pick Order ({{steps}} turns · {{phases}} Phases — Blue on the left acts first)',
@@ -138,6 +141,17 @@ export const enRules: Record<RulesTranslationKey, string> = {
   'rules.editor.overtimeInputLabel': 'Max overtime before forfeit (seconds)',
   'rules.editor.overtimeDisabled': 'Disabled — clock can go negative indefinitely',
   'rules.editor.overtimeHint': 'Default: 600 seconds (10:00). Current: {{time}}',
+  'rules.editor.team3v3TimerTitle': 'Dedicated 3v3 Team Timer System',
+  'rules.editor.team3v3TimerDesc':
+    'Applied independently to 3v3 rooms (does not affect 1v1 BO1/BO3 timers). Default: Ban 120s (2:00) · Pick 150s (2:30) · Team Reserve 400s (6:40) · Rooms & Weapons 900s (15:00) · Max Overtime 900s.',
+  'rules.editor.team3v3ResetBtn': 'Reset 3v3 defaults',
+  'rules.editor.team3v3BanLabel': '3v3 Ban per turn (s)',
+  'rules.editor.team3v3PickLabel': '3v3 Pick per turn (s)',
+  'rules.editor.team3v3WeaponLabel': '3v3 Rooms & Weapons (s)',
+  'rules.editor.team3v3UseReserve': 'Use Team Reserve Time (3v3)',
+  'rules.editor.team3v3ReserveHint': 'Shared team reserve before overtime penalties',
+  'rules.editor.team3v3ReserveLabel': '3v3 Team Reserve (s)',
+  'rules.editor.team3v3OvertimeLabel': '3v3 Forfeit Overtime Cap (s)',
   'rules.editor.tieBreakTitle': 'Tie-Break Rule (when final scores are equal)',
   'rules.editor.draftStepsTitle': 'Customize Ban / Pick Turn Order & Per-Turn Timers',
 

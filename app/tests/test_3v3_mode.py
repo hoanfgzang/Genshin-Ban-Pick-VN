@@ -84,7 +84,12 @@ def test_3v3_snapshot_defaults_and_full_flow_engine() -> None:
     assert state.ruleset.cost_rules.milestones == []
     assert state.ruleset.cost_rules.base_seconds_per_cost == 5.0
     assert state.ruleset.enable_supachai is False
-    assert state.ruleset.weapon_phase_seconds == 240
+    assert state.ruleset.ban_seconds == 120
+    assert state.ruleset.pick_seconds == 150
+    assert state.ruleset.use_reserve_time is True
+    assert state.ruleset.reserve_time_seconds == 400
+    assert state.ruleset.max_overtime_seconds == 900
+    assert state.ruleset.weapon_phase_seconds == 900
     # Giữ nguyên bảng giá override & signature custom cost
     assert state.ruleset.cost_rules.character_overrides["arlecchino"][0] == 2.0
     assert "crimson-moon-s-semblance" in state.ruleset.cost_rules.weapon_custom_costs
@@ -480,6 +485,16 @@ def test_3v3_swap_rooms_moves_player_and_characters() -> None:
     assert (draft[2].minutes, draft[2].seconds) == ("7", "20")
 
 
+def _recv_until(ws, target_type: str):
+    for _ in range(120):
+        msg = ws.receive_json()
+        if msg.get("type") == target_type:
+            return msg
+        if msg.get("type") == "match:error" and target_type != "match:error":
+            raise AssertionError(f"Unexpected match:error while waiting for {target_type}: {msg}")
+    raise AssertionError(f"Did not receive {target_type}")
+
+
 def test_3v3_private_team_chat_isolation_and_cleanup_on_finish(test_client: TestClient) -> None:
     from app.services.room_manager import room_manager
 
@@ -494,15 +509,6 @@ def test_3v3_private_team_chat_isolation_and_cleanup_on_finish(test_client: Test
     )
     assert created.status_code == 200, created.text
     code = created.json()["code"]
-
-    def _recv_until(ws, target_type: str):
-        for _ in range(80):
-            msg = ws.receive_json()
-            if msg.get("type") == target_type:
-                return msg
-            if msg.get("type") == "match:error" and target_type != "match:error":
-                raise AssertionError(f"Unexpected match:error while waiting for {target_type}: {msg}")
-        raise AssertionError(f"Did not receive {target_type}")
 
     with (
         test_client.websocket_connect(f"/ws/matches/{code}?token={users[0][1]}") as ws_b0,
@@ -598,5 +604,290 @@ def test_3v3_private_team_chat_isolation_and_cleanup_on_finish(test_client: Test
         ws_b0.send_json({"action": "send_team_chat", "content": "after end"})
         err_done = _recv_until(ws_b0, "match:error")
         assert err_done["code"] == "TEAM_CHAT_FINISHED"
+
+
+def test_3v3_custom_timers_and_legacy_compatibility() -> None:
+    legacy_payload = default_ruleset_config().model_dump(by_alias=True)
+    legacy_payload.pop("team3v3Timers", None)
+    parsed = RuleSetConfig.model_validate(legacy_payload)
+    assert parsed.team_3v3_timers.ban_seconds == 120
+    assert parsed.team_3v3_timers.pick_seconds == 150
+    assert parsed.team_3v3_timers.use_reserve_time is True
+    assert parsed.team_3v3_timers.reserve_time_seconds == 400
+    assert parsed.team_3v3_timers.max_overtime_seconds == 900
+    assert parsed.team_3v3_timers.weapon_phase_seconds == 900
+
+    # Customizing 3v3 timers does NOT alter 1v1 timers
+    parsed.ban_seconds = 30
+    parsed.pick_seconds = 45
+    parsed.team_3v3_timers.ban_seconds = 100
+    parsed.team_3v3_timers.pick_seconds = 180
+    parsed.team_3v3_timers.reserve_time_seconds = 500
+    parsed.team_3v3_timers.weapon_phase_seconds = 1200
+    assert parsed.ban_seconds == 30
+    assert parsed.pick_seconds == 45
+
+    st_3v3 = draft_engine.create_initial_match_state(
+        code="T3CUST",
+        ruleset_id="rs-1",
+        ruleset_name="Custom",
+        ruleset=parsed,
+        host_user_id="b0",
+        match_format="3v3",
+    )
+    assert st_3v3.ruleset.ban_seconds == 100
+    assert st_3v3.ruleset.pick_seconds == 180
+    assert st_3v3.ruleset.reserve_time_seconds == 500
+    assert st_3v3.ruleset.weapon_phase_seconds == 1200
+
+    st_1v1 = draft_engine.create_initial_match_state(
+        code="T1CUST",
+        ruleset_id="rs-1",
+        ruleset_name="Custom",
+        ruleset=parsed,
+        host_user_id="b0",
+        match_format="bo1",
+    )
+    assert st_1v1.ruleset.ban_seconds == 30
+    assert st_1v1.ruleset.pick_seconds == 45
+
+
+def test_3v3_non_captain_disconnect_pauses_and_active_match_redirect(
+    test_client: TestClient,
+) -> None:
+    users = [_register_user(test_client, f"84000000{i}", f"R{i}") for i in range(7)]
+    host_tok = users[0][1]
+    p2_tok = users[1][1]
+    spec_tok = users[6][1]
+    rs_id = test_client.get("/api/rulesets").json()[0]["id"]
+
+    created = test_client.post(
+        "/api/matches",
+        headers={"Authorization": f"Bearer {host_tok}"},
+        json={"rulesetId": rs_id, "format": "3v3"},
+    )
+    assert created.status_code == 200, created.text
+    code = created.json()["code"]
+
+    # While in lobby -> no active match redirect
+    assert (
+        test_client.get("/api/me/active-match", headers={"Authorization": f"Bearer {p2_tok}"}).json()
+        is None
+    )
+
+    ws_b0 = test_client.websocket_connect(f"/ws/matches/{code}?token={host_tok}").__enter__()
+    ws_b1 = test_client.websocket_connect(f"/ws/matches/{code}?token={p2_tok}").__enter__()
+    ws_b2 = test_client.websocket_connect(f"/ws/matches/{code}?token={users[2][1]}").__enter__()
+    ws_r0 = test_client.websocket_connect(f"/ws/matches/{code}?token={users[3][1]}").__enter__()
+    ws_r1 = test_client.websocket_connect(f"/ws/matches/{code}?token={users[4][1]}").__enter__()
+    ws_r2 = test_client.websocket_connect(f"/ws/matches/{code}?token={users[5][1]}").__enter__()
+    sockets = [ws_b0, ws_b1, ws_b2, ws_r0, ws_r1, ws_r2]
+
+    try:
+        for ws in sockets:
+            _ = ws.receive_json()
+        for idx, ws in enumerate(sockets):
+            side = "blue" if idx < 3 else "red"
+            ws.send_json({"action": "select_side", "side": side, "memberIndex": idx % 3})
+            _ = _recv_until(ws, "team_chat:history")
+        for ws in sockets:
+            ws.send_json({"action": "set_ready", "ready": True})
+
+        st_msg = _recv_until(ws_b0, "match:state")
+        while st_msg["state"]["status"] != "drafting":
+            st_msg = _recv_until(ws_b0, "match:state")
+
+        # Verify 3v3 timers started cleanly (reserve 400s)
+        assert st_msg["state"]["sides"]["blue"]["reserveRemainingSeconds"] == 400.0
+        assert st_msg["state"]["ruleset"]["banSeconds"] == 120
+        assert st_msg["state"]["ruleset"]["pickSeconds"] == 150
+        assert st_msg["state"]["ruleset"]["weaponPhaseSeconds"] == 900
+
+        # Active match returns isConnected=True while P2 is connected
+        act_on = test_client.get(
+            "/api/me/active-match", headers={"Authorization": f"Bearer {p2_tok}"}
+        ).json()
+        assert act_on is not None
+        assert act_on["code"] == code
+        assert act_on["isConnected"] is True
+        assert act_on["paused"] is False
+
+        # Spectator has no active match
+        assert (
+            test_client.get(
+                "/api/me/active-match", headers={"Authorization": f"Bearer {spec_tok}"}
+            ).json()
+            is None
+        )
+
+        # Non-captain P2 disconnects during drafting -> match PAUSES (not cancelled)
+        ws_b1.__exit__(None, None, None)
+        paused_msg = _recv_until(ws_b0, "match:state")
+        while not paused_msg["state"]["paused"]:
+            paused_msg = _recv_until(ws_b0, "match:state")
+
+        disc_players = paused_msg["state"]["pausedDisconnectedPlayers"]
+        assert len(disc_players) == 1
+        assert disc_players[0]["userId"] == users[1][0]
+        assert disc_players[0]["side"] == "blue"
+        assert disc_players[0]["memberIndex"] == 1
+        assert paused_msg["state"]["pausedRemainingSeconds"] is not None
+
+        # GET /api/matches/{code} MUST return 200 (regression test for paused 404 bug)
+        rest_paused = test_client.get(f"/api/matches/{code}")
+        assert rest_paused.status_code == 200
+        assert rest_paused.json()["paused"] is True
+
+        # Action during pause is rejected with MATCH_PAUSED
+        ws_b0.send_json({"action": "draft_pick_or_ban", "characterSlug": _non_traveler_slugs(1)[0]})
+        err = _recv_until(ws_b0, "match:error")
+        assert err["code"] == "MATCH_PAUSED"
+
+        # Active match for disconnected P2 reports isConnected=False & paused=True
+        act_off = test_client.get(
+            "/api/me/active-match", headers={"Authorization": f"Bearer {p2_tok}"}
+        ).json()
+        assert act_off is not None
+        assert act_off["code"] == code
+        assert act_off["isConnected"] is False
+        assert act_off["paused"] is True
+
+        # Notification WS hello also carries activeMatch
+        with test_client.websocket_connect(f"/ws/notifications?token={p2_tok}") as ws_n:
+            hello = ws_n.receive_json()
+            assert hello["type"] == "notification:hello"
+            assert hello["activeMatch"]["code"] == code
+            assert hello["activeMatch"]["isConnected"] is False
+
+        # Reconnect P2 -> match automatically resumes
+        ws_b1 = test_client.websocket_connect(f"/ws/matches/{code}?token={p2_tok}").__enter__()
+        resumed = _recv_until(ws_b1, "match:state")
+        assert resumed["state"]["paused"] is False
+        assert resumed["state"]["pausedDisconnectedPlayers"] == []
+        assert resumed["state"]["turnDeadlineAt"] is not None
+
+        # Advance to weapon_phase
+        slugs = _non_traveler_slugs(50)
+        cur = resumed
+        for step_idx, slug in enumerate(slugs):
+            step = cur["state"]["ruleset"]["draftSteps"][step_idx]
+            actor_ws = ws_b0 if step["side"] == "blue" else ws_r0
+            actor_ws.send_json({"action": "draft_pick_or_ban", "characterSlug": slug})
+            cur = _recv_until(ws_b0, "match:state")
+            while cur["state"]["currentStepIndex"] == step_idx and cur["state"]["status"] == "drafting":
+                cur = _recv_until(ws_b0, "match:state")
+
+        assert cur["state"]["status"] == "weapon_phase"
+
+        # Non-captain P3 disconnects during weapon_phase -> PAUSES & blocks lock_weapons
+        ws_b2.__exit__(None, None, None)
+        wp_paused = _recv_until(ws_b0, "match:state")
+        while not wp_paused["state"]["paused"]:
+            wp_paused = _recv_until(ws_b0, "match:state")
+        assert wp_paused["state"]["pausedDisconnectedPlayers"][0]["memberIndex"] == 2
+
+        ws_b0.send_json({"action": "lock_weapons"})
+        err_wp = _recv_until(ws_b0, "match:error")
+        assert err_wp["code"] == "MATCH_PAUSED"
+
+        # Reconnect P3 -> resumes weapon_phase
+        ws_b2 = test_client.websocket_connect(f"/ws/matches/{code}?token={users[2][1]}").__enter__()
+        wp_resumed = _recv_until(ws_b2, "match:state")
+        assert wp_resumed["state"]["paused"] is False
+        assert wp_resumed["state"]["status"] == "weapon_phase"
+        assert wp_resumed["state"]["turnDeadlineAt"] is not None
+    finally:
+        for ws in (ws_b0, ws_b1, ws_b2, ws_r0, ws_r1, ws_r2):
+            try:
+                ws.__exit__(None, None, None)
+            except Exception:
+                pass
+
+
+def test_1v1_disconnect_pause_weapon_phase_and_active_match(test_client: TestClient) -> None:
+    u1_id, u1_tok = _register_user(test_client, "850000001", "OneBlue")
+    u2_id, u2_tok = _register_user(test_client, "850000002", "OneRed")
+    slugs = _non_traveler_slugs(24)
+
+    # Seed inventories for 1v1
+    inv_payload = {
+        "version": 1,
+        "characters": {
+            s: {"slug": s, "constellation": 0, "level": 90} for s in slugs
+        },
+        "updatedAt": "2026-12-29T00:00:00Z",
+    }
+    assert test_client.put(
+        "/api/me/inventory", headers={"Authorization": f"Bearer {u1_tok}"}, json=inv_payload
+    ).status_code == 200
+    assert test_client.put(
+        "/api/me/inventory", headers={"Authorization": f"Bearer {u2_tok}"}, json=inv_payload
+    ).status_code == 200
+
+    rs_id = test_client.get("/api/rulesets").json()[0]["id"]
+    created = test_client.post(
+        "/api/matches",
+        headers={"Authorization": f"Bearer {u1_tok}"},
+        json={"rulesetId": rs_id, "format": "bo1"},
+    )
+    assert created.status_code == 200
+    code = created.json()["code"]
+
+    ws1 = test_client.websocket_connect(f"/ws/matches/{code}?token={u1_tok}").__enter__()
+    ws2 = test_client.websocket_connect(f"/ws/matches/{code}?token={u2_tok}").__enter__()
+    try:
+        _ = ws1.receive_json()
+        _ = ws2.receive_json()
+        ws1.send_json({"action": "select_side", "side": "blue"})
+        _ = _recv_until(ws1, "match:state")
+        ws2.send_json({"action": "select_side", "side": "red"})
+        _ = _recv_until(ws2, "match:state")
+        ws1.send_json({"action": "set_ready", "ready": True})
+        ws2.send_json({"action": "set_ready", "ready": True})
+
+        cur = _recv_until(ws1, "match:state")
+        while cur["state"]["status"] != "drafting":
+            cur = _recv_until(ws1, "match:state")
+
+        # Complete 1v1 draft into weapon_phase
+        used: set[str] = set()
+        steps = cur["state"]["ruleset"]["draftSteps"]
+        for step_idx, step in enumerate(steps):
+            chosen = next(s for s in slugs if s not in used)
+            used.add(chosen)
+            actor = ws1 if step["side"] == "blue" else ws2
+            actor.send_json({"action": "draft_pick_or_ban", "characterSlug": chosen})
+            cur = _recv_until(ws1, "match:state")
+            while cur["state"]["currentStepIndex"] == step_idx and cur["state"]["status"] == "drafting":
+                cur = _recv_until(ws1, "match:state")
+
+        assert cur["state"]["status"] == "weapon_phase"
+        ws2.__exit__(None, None, None)
+
+        paused = _recv_until(ws1, "match:state")
+        while not paused["state"]["paused"]:
+            paused = _recv_until(ws1, "match:state")
+        assert paused["state"]["pausedDisconnectedPlayers"][0]["userId"] == u2_id
+
+        # 1v1 active match redirect payload for disconnected red player
+        act = test_client.get(
+            "/api/me/active-match", headers={"Authorization": f"Bearer {u2_tok}"}
+        ).json()
+        assert act is not None
+        assert act["code"] == code
+        assert act["isConnected"] is False
+        assert act["paused"] is True
+
+        ws2 = test_client.websocket_connect(f"/ws/matches/{code}?token={u2_tok}").__enter__()
+        resumed = _recv_until(ws2, "match:state")
+        assert resumed["state"]["paused"] is False
+        assert resumed["state"]["status"] == "weapon_phase"
+        assert u1_id == resumed["state"]["sides"]["blue"]["player"]["userId"]
+    finally:
+        for ws in (ws1, ws2):
+            try:
+                ws.__exit__(None, None, None)
+            except Exception:
+                pass
 
 

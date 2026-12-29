@@ -27,6 +27,9 @@ export const koRules: Record<RulesTranslationKey, string> = {
   'rules.stat.unlimited': '제한 없음',
   'rules.stat.chamberBase': '3개 방 기준 시간',
   'rules.stat.chamberBaseVal': '방당 10:00',
+  'rules.stat.team3v3Label': '3v3 전용 팀 타이머:',
+  'rules.stat.weaponShortLabel': '방 배정·무기',
+  'rules.stat.overtimeShortLabel': '기권 한도',
   'rules.tieBreakLabel': '동점 처리 규칙:',
   'rules.draftOrderTitle':
     '밴 / 픽 순서 ({{steps}}턴 · {{phases}}페이즈 — 좌측 블루 선공)',
@@ -138,6 +141,17 @@ export const koRules: Record<RulesTranslationKey, string> = {
   'rules.editor.overtimeInputLabel': '기권 처리 최대 초과 시간 (초)',
   'rules.editor.overtimeDisabled': '비활성화됨 — 시간 제한 없음',
   'rules.editor.overtimeHint': '기본값: 600초 (10:00). 현재: {{time}}',
+  'rules.editor.team3v3TimerTitle': '3v3 팀 전용 타이머 시스템',
+  'rules.editor.team3v3TimerDesc':
+    '3v3 매치에만 독립적으로 적용됩니다(1v1 BO1/BO3 타이머와 분리). 기본값: 밴 120초(2:00) · 픽 150초(2:30) · 팀 예비 시간 400초(6:40) · 방 배정/무기 900초(15:00) · 최대 초과 한도 900초.',
+  'rules.editor.team3v3ResetBtn': '3v3 기본값 복원',
+  'rules.editor.team3v3BanLabel': '3v3 턴당 밴 시간 (초)',
+  'rules.editor.team3v3PickLabel': '3v3 턴당 픽 시간 (초)',
+  'rules.editor.team3v3WeaponLabel': '3v3 방 배정·무기 시간 (초)',
+  'rules.editor.team3v3UseReserve': '3v3 팀 예비 시간 사용',
+  'rules.editor.team3v3ReserveHint': '초과 페널티 전 팀 공용 예비 시간',
+  'rules.editor.team3v3ReserveLabel': '3v3 팀 예비 시간 (초)',
+  'rules.editor.team3v3OvertimeLabel': '3v3 기권패 초과 한도 (초)',
   'rules.editor.tieBreakTitle': '동점 처리 규칙 (최종 점수 동일 시)',
   'rules.editor.draftStepsTitle': '밴 / 픽 턴 순서 및 턴별 시간 커스터마이즈',
 

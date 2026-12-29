@@ -9,6 +9,7 @@ from ..core.security import decode_access_token
 from ..models.user import User
 from ..services import draft_engine
 from ..services.notification_manager import notification_manager
+from ..services.room_manager import room_manager
 
 router = APIRouter(tags=["ws-notifications"])
 
@@ -40,10 +41,15 @@ async def notifications_websocket(websocket: WebSocket) -> None:
 
     await notification_manager.connect(user.id, websocket)
     try:
+        factory = notification_manager._session_factory or async_session_maker
+        active_match = None
+        async with factory() as db:
+            active_match = await room_manager.find_active_match_for_user(db, user.id)
         await websocket.send_json(
             {
                 "type": "notification:hello",
                 "serverNow": draft_engine.utc_now().isoformat(),
+                "activeMatch": active_match.model_dump(by_alias=True) if active_match else None,
             }
         )
         while True:

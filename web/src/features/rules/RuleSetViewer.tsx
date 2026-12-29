@@ -1,7 +1,11 @@
 import * as Tabs from '@radix-ui/react-tabs'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Chip } from '@/components/ui/Chip'
 import { ElementIcon } from '@/components/ui/ElementIcon'
+import { useAuthStore } from '@/features/auth/authStore'
+import { CostSimulatorPanel } from '@/features/cost/CostSimulatorPanel'
+import { createSimSlot, type SimSlot } from '@/features/cost/simSlot'
+import { PlayerInventoryCostTable } from '@/features/cost/PlayerInventoryCostTable'
 import { WEAPONS, type Rarity, type WeaponType } from '@/domain/character'
 import { COST_CHARACTER_BY_SLUG, COST_CHARACTERS } from '@/domain/characters'
 import { isTravelerElementSlug } from '@/domain/traveler'
@@ -16,6 +20,7 @@ import {
   round2,
 } from '@/domain/cost'
 import {
+  getEffective3v3Timers,
   getStepBaseSeconds,
   splitDraftIntoPhases,
   type RuleSet,
@@ -31,6 +36,7 @@ import {
   useT,
 } from '@/i18n'
 import { cn } from '@/lib/cn'
+import { inventoryService, type SideOwnedChar } from '@/services'
 import {
   COST_ELEMENT_ORDER,
   filterAndSortCharacters,
@@ -48,9 +54,35 @@ const CONSTELLATIONS = [0, 1, 2, 3, 4, 5, 6] as const
 
 export function RuleSetViewer({ ruleset }: Props) {
   const { locale, t } = useT()
+  const user = useAuthStore((s) => s.user)
   const { config } = ruleset
   const { costRules } = config
+  const t3 = getEffective3v3Timers(config)
   const [sampleCost, setSampleCost] = useState('8')
+  const [myOwnedChars, setMyOwnedChars] = useState<Record<string, SideOwnedChar>>({})
+  const [simSlots, setSimSlots] = useState<SimSlot[]>([])
+  const [lookupTab, setLookupTab] = useState<'characters' | 'weapons' | 'check_cost'>('characters')
+
+  useEffect(() => {
+    if (!user?.id) return
+    let mounted = true
+    void inventoryService
+      .get(user.id)
+      .then((inv) => {
+        if (!mounted) return
+        const mapped: Record<string, SideOwnedChar> = {}
+        for (const [slug, entry] of Object.entries(inv.characters)) {
+          mapped[slug] = { slug, constellation: entry.constellation, level: entry.level }
+        }
+        setMyOwnedChars(mapped)
+      })
+      .catch(() => {
+        // Ignore if user inventory fails to load on rules view
+      })
+    return () => {
+      mounted = false
+    }
+  }, [user?.id])
   const [charQuery, setCharQuery] = useState('')
   const [charElements, setCharElements] = useState<ElementFilterValue[]>([])
   const [charRarity, setCharRarity] = useState<Rarity | null>(null)
@@ -224,6 +256,23 @@ export function RuleSetViewer({ ruleset }: Props) {
           <span className="text-muted"> — {tieBreak.description}</span>
         </div>
 
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/8 px-3.5 py-2.5 text-xs">
+          <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+            3v3 · BETA
+          </span>
+          <strong className="text-gold-strong">{t('rules.stat.team3v3Label')}</strong>
+          <span className="font-mono text-text">
+            Ban {t3.banSeconds > 0 ? `${Math.floor(t3.banSeconds / 60)}:${String(t3.banSeconds % 60).padStart(2, '0')}` : '∞'} ·{' '}
+            Pick {t3.pickSeconds > 0 ? `${Math.floor(t3.pickSeconds / 60)}:${String(t3.pickSeconds % 60).padStart(2, '0')}` : '∞'} ·{' '}
+            {t('rules.stat.reserveTime')}{' '}
+            {t3.useReserveTime ? `${t3.reserveTimeSeconds}s` : t('rules.stat.notUsed')} ·{' '}
+            {t('rules.stat.weaponShortLabel')}{' '}
+            {t3.weaponPhaseSeconds > 0 ? `${Math.floor(t3.weaponPhaseSeconds / 60)}:${String(t3.weaponPhaseSeconds % 60).padStart(2, '0')}` : '∞'} ·{' '}
+            {t('rules.stat.overtimeShortLabel')}{' '}
+            {t3.maxOvertimeSeconds > 0 ? `${Math.floor(t3.maxOvertimeSeconds / 60)}:${String(t3.maxOvertimeSeconds % 60).padStart(2, '0')}` : '∞'}
+          </span>
+        </div>
+
         <div className="mt-5">
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
             {t('rules.draftOrderTitle', {
@@ -358,10 +407,13 @@ export function RuleSetViewer({ ruleset }: Props) {
       </section>
 
       <section className="panel p-5">
-        <Tabs.Root defaultValue="characters">
+        <Tabs.Root
+          value={lookupTab}
+          onValueChange={(v) => setLookupTab(v as 'characters' | 'weapons' | 'check_cost')}
+        >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-base font-bold">{t('rules.lookupTitle')}</h3>
-            <Tabs.List className="inline-flex rounded-lg border border-line bg-bg/60 p-1">
+            <Tabs.List className="inline-flex flex-wrap rounded-lg border border-line bg-bg/60 p-1">
               <Tabs.Trigger
                 value="characters"
                 className="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold text-muted transition data-[state=active]:bg-gold data-[state=active]:text-bg"
@@ -373,6 +425,12 @@ export function RuleSetViewer({ ruleset }: Props) {
                 className="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold text-muted transition data-[state=active]:bg-gold data-[state=active]:text-bg"
               >
                 {t('rules.tab.weapons', { count: WEAPONS_LIST.length })}
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="check_cost"
+                className="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold text-muted transition data-[state=active]:bg-gold data-[state=active]:text-bg"
+              >
+                {t('cost.tabRulesCheckCost')}
               </Tabs.Trigger>
             </Tabs.List>
           </div>
@@ -744,6 +802,56 @@ export function RuleSetViewer({ ruleset }: Props) {
                 </tbody>
               </table>
             </div>
+          </Tabs.Content>
+
+          <Tabs.Content value="check_cost" className="flex flex-col gap-5">
+            <div>
+              <h4 className="mb-2 text-sm font-bold text-gold-strong">
+                {t('cost.sim.sectionTitle')}
+              </h4>
+              <CostSimulatorPanel
+                costRules={costRules}
+                defaultMode="1v1"
+                players={
+                  user && Object.keys(myOwnedChars).length > 0
+                    ? [
+                        {
+                          id: 'me',
+                          label: user.isGuest ? t('userMenu.guest') : user.displayName,
+                          ownedCharacters: myOwnedChars,
+                        },
+                      ]
+                    : []
+                }
+                slots={simSlots}
+                onChangeSlots={setSimSlots}
+              />
+            </div>
+
+            {user && Object.keys(myOwnedChars).length > 0 && (
+              <div className="border-t border-line pt-4">
+                <h4 className="mb-2 text-sm font-bold text-gold-strong">
+                  {t('cost.table.myInventoryTitle')}
+                </h4>
+                <PlayerInventoryCostTable
+                  costRules={costRules}
+                  ownedCharacters={myOwnedChars}
+                  onAddToSimulator={(characterSlug, constellation) =>
+                    setSimSlots((prev) => [
+                      ...prev,
+                      createSimSlot({
+                        characterSlug,
+                        constellation,
+                        charCustomCostId: null,
+                        weaponSlug: null,
+                        refinement: 1,
+                        weaponCustomCostId: null,
+                      }),
+                    ])
+                  }
+                />
+              </div>
+            )}
           </Tabs.Content>
         </Tabs.Root>
       </section>

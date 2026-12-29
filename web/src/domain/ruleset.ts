@@ -146,6 +146,40 @@ export interface CostRules {
   draftBonusSecondsPerCost: number
 }
 
+export interface Team3v3TimerConfig {
+  banSeconds: number
+  pickSeconds: number
+  useReserveTime: boolean
+  reserveTimeSeconds: number
+  maxOvertimeSeconds: number
+  weaponPhaseSeconds: number
+}
+
+export function createDefault3v3TimerConfig(): Team3v3TimerConfig {
+  return {
+    banSeconds: 120,
+    pickSeconds: 150,
+    useReserveTime: true,
+    reserveTimeSeconds: 400,
+    maxOvertimeSeconds: 900,
+    weaponPhaseSeconds: 900,
+  }
+}
+
+export function getEffective3v3Timers(config: RuleSetConfig): Team3v3TimerConfig {
+  const def = createDefault3v3TimerConfig()
+  const raw = config.team3v3Timers
+  if (!raw) return def
+  return {
+    banSeconds: raw.banSeconds ?? def.banSeconds,
+    pickSeconds: raw.pickSeconds ?? def.pickSeconds,
+    useReserveTime: raw.useReserveTime ?? def.useReserveTime,
+    reserveTimeSeconds: raw.reserveTimeSeconds ?? def.reserveTimeSeconds,
+    maxOvertimeSeconds: raw.maxOvertimeSeconds ?? def.maxOvertimeSeconds,
+    weaponPhaseSeconds: raw.weaponPhaseSeconds ?? def.weaponPhaseSeconds,
+  }
+}
+
 export interface RuleSetConfig {
   draftSteps: DraftStep[]
   allowDuplicatePick: boolean
@@ -159,6 +193,7 @@ export interface RuleSetConfig {
   reserveTimeSeconds?: number
   maxOvertimeSeconds?: number
   weaponPhaseSeconds: number
+  team3v3Timers?: Team3v3TimerConfig
   chamberBaseSeconds: 600
   costRules: CostRules
 }
@@ -238,11 +273,19 @@ export function createDefault3v3DraftSteps(): DraftStep[] {
 
 export function createDefault3v3RuleSetConfig(): RuleSetConfig {
   const base = createDefaultRuleSetConfig()
+  const t3 = createDefault3v3TimerConfig()
   return {
     ...base,
     draftSteps: createDefault3v3DraftSteps(),
     enableSupachai: false,
-    weaponPhaseSeconds: 240,
+    banSeconds: t3.banSeconds,
+    pickSeconds: t3.pickSeconds,
+    perTurnSeconds: t3.pickSeconds,
+    useReserveTime: t3.useReserveTime,
+    reserveTimeSeconds: t3.reserveTimeSeconds,
+    maxOvertimeSeconds: t3.maxOvertimeSeconds,
+    weaponPhaseSeconds: t3.weaponPhaseSeconds,
+    team3v3Timers: t3,
     costRules: {
       ...base.costRules,
       baseSecondsPerCost: 5,
@@ -265,6 +308,7 @@ export function createDefaultRuleSetConfig(): RuleSetConfig {
     reserveTimeSeconds: 120,
     maxOvertimeSeconds: 600,
     weaponPhaseSeconds: 90,
+    team3v3Timers: createDefault3v3TimerConfig(),
     chamberBaseSeconds: 600,
     costRules: {
       defaultChar5Costs: [1, 2, 3, 4, 5, 6, 7],

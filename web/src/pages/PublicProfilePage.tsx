@@ -8,6 +8,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { CHARACTERS, EFFECTIVE_CHARACTER_COUNT } from '@/domain/characters'
 import { emptyInventory } from '@/domain/inventory'
 import { errorMessage, useAuthStore } from '@/features/auth/authStore'
+import { CostCheckerDialog } from '@/features/cost/CostCheckerDialog'
 import { CharacterGrid } from '@/features/inventory/CharacterGrid'
 import { InventoryFilters } from '@/features/inventory/InventoryFilters'
 import { useFilteredCharacters } from '@/features/inventory/useFilteredCharacters'
@@ -24,6 +25,7 @@ export function PublicProfilePage() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [costCheckOpen, setCostCheckOpen] = useState(false)
 
   useEffect(() => {
     if (!uid) return
@@ -175,6 +177,11 @@ export function PublicProfilePage() {
             <Link to="/profile" className={buttonClass('primary', 'md')}>
               {t('players.editMyRosterBtn')}
             </Link>
+          )}
+          {profile.inventory && (
+            <Button variant="secondary" size="md" onClick={() => setCostCheckOpen(true)}>
+              {t('cost.button')}
+            </Button>
           )}
           {canInvite && (
             <Button variant="primary" size="md" onClick={() => setInviteOpen(true)}>
@@ -340,6 +347,21 @@ export function PublicProfilePage() {
             displayName: profile.displayName,
             avatarUrl: profile.avatarUrl,
           }}
+        />
+      )}
+
+      {profile.inventory && (
+        <CostCheckerDialog
+          mode="profile"
+          open={costCheckOpen}
+          onOpenChange={setCostCheckOpen}
+          playerName={profile.displayName}
+          ownedCharacters={Object.fromEntries(
+            Object.entries(profile.inventory.characters).map(([slug, entry]) => [
+              slug,
+              { slug, constellation: entry.constellation, level: entry.level },
+            ]),
+          )}
         />
       )}
     </div>

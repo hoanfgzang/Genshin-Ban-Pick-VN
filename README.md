@@ -19,7 +19,9 @@
   - Cost mặc định: nhân vật 5★ `C0 = 1 cost` (`+1` mỗi cung mệnh), vũ khí 5★ `1 cost` (tinh luyện `R2–R5` cộng thẳng `+5s/bậc` vào điểm tổng), nhân vật 4★ có thể gán Cost riêng (hỗ trợ số lẻ như `0.5`).
   - Cost sử dụng quy đổi thành **giây cộng thêm (điểm)** theo mốc do Admin cài đặt.
 - **Phòng đấu Realtime (`/lobby`, `/match/:code`)**:
-  - Hỗ trợ 3 thể thức: **1v1 BO1**, **1v1 BO3**, và **3v3 · BETA** (2 đội × 3 thành viên, Snake Draft 1 Ban + 24 Pick/đội từ toàn bộ game với luật Nhà Lữ Hành khác hệ, kéo thả chia 3 phòng × 8 NV tự động đồng bộ C0–C6 từ kho & báo đỏ `"Không có"` khi thiếu, tính phẳng `1 cost = 5s` không giới hạn mốc).
+  - Hỗ trợ 3 thể thức: **1v1 BO1**, **1v1 BO3**, và **3v3 · BETA** (2 đội × 3 thành viên, Snake Draft 1 Ban + 24 Pick/đội từ toàn bộ game với luật Nhà Lữ Hành khác hệ, **hệ thống thời gian riêng cho 3v3**: mặc định Ban `120s`, Pick `150s`, Thời gian gốc đội `400s`, Chia phòng & Vũ khí `900s`, quá giờ xử thua `900s`, kéo thả chia 3 phòng × 8 NV tự động đồng bộ C0–C6 từ kho & báo đỏ `"Không có"` khi thiếu, tính phẳng `1 cost = 5s` không giới hạn mốc).
+  - **Tạm dừng an toàn & Tự đẩy về trận (3v3 & 1v1):** khi bất kỳ người chơi ngồi ghế nào mất kết nối ở pha Ban/Pick hoặc Chia phòng/Vũ khí, trận đấu không bị huỷ mà tạm dừng đóng băng đồng hồ (hiển thị rõ tên/phòng người mất kết nối); khi kết nối lại/mở lại web sẽ lập tức đẩy người chơi về đúng phòng trận và tiếp tục.
+  - **Check Cost người chơi:** tra cứu kho & Cost thật theo từng người chơi, giả lập đội hình (gắn vũ khí + tinh luyện + tự khóa vũ khí trấn theo C0–C6), bảng Cost bộ luật ngay trong phòng trận (cùng Cost khi hover Draft 3v3) và ngoài trận tại `/rules`, `/profile`, `/players/:uid`.
   - Tạo phòng theo bộ luật, mời đối thủ qua link/mã 6 ký tự, chọn bên **Xanh Dương (Trái)** hoặc **Đỏ (Phải)**.
   - Tự động gắn cung mệnh & level từ kho khi Pick nhân vật; cho phép điền **Vũ khí (`R1–R5`)** ngay cạnh nhân vật lúc đang Pick hoặc trong khoảng thời gian trống sau khi Ban/Pick xong.
   - Nhập thời gian hoàn thành 3 ải (`Phút : Giây`), hệ thống lấy `10:00 − thời gian nhập` ở mỗi ải cộng vào điểm Cost — **bên có tổng điểm thấp nhất thắng**.

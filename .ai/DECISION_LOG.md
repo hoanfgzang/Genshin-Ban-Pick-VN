@@ -166,6 +166,17 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Không ảnh hưởng bất kỳ trận `BO1`/`BO3` cũ/mới; `Pause on disconnect` trong `drafting` chỉ kích hoạt khi Đội trưởng mất kết nối để tránh gián đoạn do thành viên ghế 2/3 rớt mạng tạm thời.
 - **Bằng chứng / liên kết:** `app/models/match.py`, `app/schemas/ruleset.py`, `app/schemas/match.py`, `app/services/draft_engine.py`, `app/services/room_manager.py`, `app/routers/{matches,users,notifications}.py`, `web/src/features/match/Team3v3RosterGrid.tsx`, `web/src/features/match/PostDraftTeamsStage.tsx`, `web/src/features/match/MatchLobbyPhase.tsx`
 
+### ADR-024: Hệ thống thời gian riêng 3v3, tạm dừng khi bất kỳ thành viên ngắt kết nối, tự đẩy về trận (3v3 & 1v1) và Check Cost
+- 2026-12-29 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2; cập nhật chính sách pause 3v3 của ADR-023)
+- **Bối cảnh:** Chế độ 3v3 cần nhiều thời gian bàn bạc chiến thuật hơn 1v1; khi 1 trong 6 người bị rớt mạng không được huỷ trận mà phải tạm dừng và đẩy họ về lại đúng phòng trận ngay khi kết nối lại (áp dụng cả 1v1); người chơi cần công cụ Check Cost trực tiếp cả trong phòng trận và ngoài trận.
+- **Quyết định:** Thiết kế cộng thêm (additive), không cần migration SQLite:
+  - **Thời gian riêng 3v3:** Thêm `Team3v3TimerConfig` (`team_3v3_timers` trên `RuleSetConfig`) độc lập hoàn toàn với 1v1; mặc định Ban `120s`, Pick `150s`, Thời gian gốc đội `400s`, Giới hạn âm xử thua `900s`, Chia phòng & Vũ khí `900s` (nâng trần `weapon_phase_seconds` lên `1800s`). `apply_3v3_ruleset_defaults` luôn nạp từ `team_3v3_timers` vào snapshot trận `3v3`.
+  - **Tạm dừng & Sửa lỗi 404 khi pause:** Sửa lỗi `RoomManager.get_state()` trả `None` khi `state.paused == True`. Mở rộng `disconnect_and_notify` & `connect_and_get_state` tạm dừng trận khi **bất kỳ người chơi ngồi ghế nào** (6 người 3v3 / 2 người 1v1) mất kết nối ở cả `drafting` lẫn `weapon_phase`, lưu `paused_disconnected_players` + `paused_remaining_seconds` và chặn thao tác thay đổi đội hình/lượt với `409 MATCH_PAUSED` (giữ chat đội/ping/refresh_inventory).
+  - **Tự đẩy về trang trận:** Thêm `GET /api/me/active-match` và đính kèm `activeMatch` trong `notification:hello` của `/ws/notifications`. Frontend hook `useActiveMatchRedirect` tự điều hướng ngay về `/match/{code}` khi `!activeMatch.isConnected`; nếu `isConnected === true` (đang mở tab phụ), chỉ hiện banner nhắc quay lại phòng.
+  - **Check Cost:** Bổ sung `web/src/features/cost/{PlayerInventoryCostTable,CostSimulatorPanel,CostCheckerDialog}.tsx` tích hợp vào `MatchPage`, `RuleSetViewer`, `InventorySummary`, `PublicProfilePage`, và hiển thị thêm Cost cạnh cung mệnh trong popover hover của `Team3v3RosterGrid`.
+- **Hệ quả / đánh đổi:** Giữ 100% tương thích ngược với dữ liệu `config_json`/`state_json` cũ; vẫn theo giả định 1 worker (ADR-005).
+- **Bằng chứng / liên kết:** `app/schemas/{ruleset,match}.py`, `app/services/room_manager.py`, `app/routers/{matches,ws_notifications}.py`, `web/src/domain/ruleset.ts`, `web/src/features/match/useActiveMatchRedirect.ts`, `web/src/features/cost/`, `web/src/features/match/Team3v3RosterGrid.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -181,4 +192,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-12-12 (thêm ADR-020 hồ sơ công khai, avatar, mời trận & thông báo realtime)._
+_Cập nhật lần cuối: 2026-12-29 (thêm ADR-024: thời gian riêng 3v3, pause/auto-redirect khi ngắt kết nối & Check Cost)._

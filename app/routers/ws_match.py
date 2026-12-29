@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import anyio
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
@@ -153,6 +154,8 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                     }
                 )
     except WebSocketDisconnect:
-        await room_manager.disconnect_and_notify(code, websocket)
+        with anyio.CancelScope(shield=True):
+            await room_manager.disconnect_and_notify(code, websocket)
     except Exception:
-        await room_manager.disconnect_and_notify(code, websocket)
+        with anyio.CancelScope(shield=True):
+            await room_manager.disconnect_and_notify(code, websocket)

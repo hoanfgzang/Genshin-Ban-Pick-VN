@@ -49,7 +49,7 @@ Phân lớp: **router (mỏng) → service (nghiệp vụ) → model (ORM)**; `s
 | `models/` | `User`, `UserCharacter`, `RuleSet`, `Match`, `Feedback`, `Notification` | Match giữ `state_json` + `ruleset_snapshot` |
 | `schemas/` | `CamelModel` (alias camelCase, `populate_by_name`) | Thêm field = đổi hợp đồng với `web/src/services/types.ts` |
 | `services/draft_engine.py` | **Toàn bộ luật trận**, hàm thuần `MatchState → MatchState` | 1521+ dòng — vùng nhạy cảm |
-| `services/room_manager.py` | Singleton `room_manager`: kết nối WS, khóa theo phòng, timer, lưu DB, broadcast | Trạng thái in-memory, 1 process |
+| `services/room_manager.py` | Singleton `room_manager`: kết nối WS, khóa theo phòng, timer, lưu DB, broadcast, pause/resume (6 ghế 3v3 & 2 ghế 1v1 ở `drafting`/`weapon_phase`), `find_active_match_for_user` | Trạng thái in-memory, 1 process |
 | `services/notification_manager.py` | Singleton `notification_manager`: kết nối WS `/ws/notifications` theo `user_id`, trạng thái online & đẩy lời mời realtime | Trạng thái in-memory, 1 process |
 | `services/avatar.py` | Validate `char:<slug>` / Data URL ảnh (`PNG/JPEG/WebP` magic bytes), sinh `avatarUrl` & decode ảnh nhị phân | Phục vụ qua `GET /api/users/{uid}/avatar` |
 | `services/cost_engine.py` | Cost (nhân vật, vũ khí, vũ khí trấn theo C0–C6), giây tinh luyện, phạt theo milestone, điểm 3 ải | |
@@ -100,7 +100,7 @@ sequenceDiagram
 | Services | `services/` | `types.ts` (interface + DTO) → `http/*` hoặc `mock/*`; chỉ `services/` gọi `fetch` |
 | Hạ tầng | `lib/` (`cn`, `storage`), `config/brand.ts` | |
 
-- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/players`, `/players/:uid`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`.
+- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/players`, `/players/:uid`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`. `AppShell` gắn thêm `useActiveMatchRedirect()` gọi `GET /api/me/active-match` và lắng nghe `notification:hello.activeMatch` để đẩy người chơi đang rớt mạng về lại `/match/:code` (hoặc hiện banner khi đang mở tab trận song song).
 - **Auth:** `authStore` (zustand) gọi `authService`. Token: `localStorage`/`sessionStorage` + cookie httpOnly; request gửi Bearer + `credentials: 'include'`.
 - **Match:** `useMatchSocket(code)` tải state qua REST (`cache: 'no-store'`, đọc header `X-Server-Time`) rồi mở WS (kết nối & lấy snapshot nguyên tử dưới room lock), tự reconnect (1,5s), gửi `ping` kèm `clientTime` ngay khi mở và mỗi 20s (có `pong` timeout 8s chống half-open, tự resync khi `pong.stateVersion` lệch hoặc khi quay lại tab `visibilitychange`/`online`), lọc bỏ `match:state` cũ theo `(serverEpoch, stateVersion)`. `useCountdownSeconds(deadlineIso)` đếm ngược dựa trên `getServerNowMs()` (`lib/serverClock.ts`, bù lệch đồng hồ server ↔ client kiểu NTP-lite).
 - **Mock:** `VITE_API_MODE=mock` → chỉ `auth` + `inventory` dùng localStorage. Các service còn lại luôn HTTP.
@@ -113,7 +113,7 @@ sequenceDiagram
 | `services/types.ts` (`MatchState`, `SideState`, …) | `schemas/match.py` | camelCase qua `CamelModel`. **Đổi một bên phải đổi bên kia** |
 | `domain/ruleset.ts` (`RuleSetConfig`) | `schemas/ruleset.py` | BE có validator migrate dữ liệu cũ — giữ tương thích |
 | `domain/inventory.ts` | `schemas/inventory.py` | level ∈ {90,95,100}, C ∈ 0..6 (cả CHECK constraint DB) |
-| `services/http/*` | `routers/*` | `ServiceError(code, message, errorKey?, params?)` ← body `{code, message, errorKey?, params?}` |
+| `services/http/*` | `routers/*` | `ServiceError(code, message, errorKey?, params?)` ← body `{code, message, errorKey?, params?}`; `GET /api/me/active-match` trả `ActiveMatchInfo \| null` |
 | WS message `match:state / match:error / pong` | `ws_match.py`, `room_manager` | Envelope `match:state` & `pong` đính kèm `serverNow`, `serverEpoch`, `stateVersion` (+ `clientTime` trên `pong`), `notice` kèm `key`/`params`, `match:error` kèm `errorKey`/`params`; `GET /api/matches/{code}` trả `Cache-Control: no-store` và `X-Server-Time / X-Server-Epoch / X-State-Version` |
 
 ## 5. Dữ liệu & lưu trữ
@@ -160,4 +160,4 @@ sequenceDiagram
 
 Một tiến trình; không migration; không CI; token WS ở query string; không rate-limit; JWT không thu hồi. Danh sách đầy đủ: `../docs/PROJECT_ANALYSIS.md` §13. Chỉ xử lý khi có task riêng được duyệt.
 
-_Cập nhật lần cuối: 2026-12-12 (bổ sung hồ sơ người chơi `/api/users`, avatar nhị phân, bảng `notifications` và kênh WS `/ws/notifications` — ADR-020)._
+_Cập nhật lần cuối: 2026-12-29 (bổ sung `team3v3Timers`, `pausedDisconnectedPlayers`, `GET /api/me/active-match`, `notification:hello.activeMatch` & `useActiveMatchRedirect` — ADR-024)._

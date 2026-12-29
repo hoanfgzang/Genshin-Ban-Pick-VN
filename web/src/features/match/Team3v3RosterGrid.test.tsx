@@ -123,14 +123,16 @@ describe('features/match/Team3v3RosterGrid', () => {
     expect(furinaBtn?.getAttribute('title')).toBeNull()
     expect(queryByRole('tooltip')).toBeNull()
 
-    // Hover bằng chuột -> hiện popover cung mệnh của P1/P2/P3
+    // Hover bằng chuột -> hiện popover cung mệnh + Cost của P1/P2/P3
     dispatchPointer(furinaBtn!, 'pointerover', { pointerType: 'mouse' })
     const popover = container.querySelector('[data-teammate-ownership-popover]')
     expect(popover).not.toBeNull()
     expect(popover?.textContent).toContain('P1')
     expect(popover?.textContent).toContain('C2')
+    expect(popover?.textContent).toContain('3 cost')
     expect(popover?.textContent).toContain('P2')
     expect(popover?.textContent).toContain('C0')
+    expect(popover?.textContent).toContain('1 cost')
     expect(popover?.textContent).toContain('P3')
 
     // Rời chuột -> đóng popover

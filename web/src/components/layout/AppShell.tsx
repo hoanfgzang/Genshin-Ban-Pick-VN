@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { Toaster } from '@/components/ui/Toaster'
 import { BRAND } from '@/config/brand'
 import { useAuthStore } from '@/features/auth/authStore'
+import { useActiveMatchRedirect } from '@/features/match/useActiveMatchRedirect'
 import { IncomingInvitePopup } from '@/features/notifications/IncomingInvitePopup'
 import { NewCharactersPromptDialog } from '@/features/notifications/NewCharactersPromptDialog'
 import { useNotificationSocket } from '@/features/notifications/useNotificationSocket'
@@ -23,6 +24,7 @@ export function AppShell() {
   const isMatchPage = Boolean(useMatch('/match/:code'))
   const user = useAuthStore((s) => s.user)
   useNotificationSocket()
+  const activeMatchBanner = useActiveMatchRedirect()
 
   const baseNav: NavItem[] = [
     { to: '/', label: t('nav.home') },
@@ -238,6 +240,34 @@ export function AppShell() {
             : 'max-w-7xl px-3.5 py-4 sm:px-4 sm:py-6',
         )}
       >
+        {activeMatchBanner && !isMatchPage && (
+          <div
+            role="status"
+            className="panel mb-4 flex flex-wrap items-center justify-between gap-2 border-gold/50 bg-gold/10 px-4 py-2.5 text-xs sm:text-sm"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  'rounded px-1.5 py-0.5 text-[10px] font-black uppercase',
+                  activeMatchBanner.paused
+                    ? 'bg-danger/20 text-danger'
+                    : 'bg-success/20 text-success',
+                )}
+              >
+                {activeMatchBanner.format === '3v3' ? '3v3 · BETA' : activeMatchBanner.format.toUpperCase()}
+              </span>
+              <span className="text-text">
+                {t('match.reconnect.bannerText', { code: activeMatchBanner.code })}
+              </span>
+            </div>
+            <Link
+              to={`/match/${activeMatchBanner.code}`}
+              className="rounded-md bg-gold px-3 py-1.5 text-xs font-bold text-bg transition hover:bg-gold-strong"
+            >
+              {t('match.reconnect.returnBtn', { code: activeMatchBanner.code })}
+            </Link>
+          </div>
+        )}
         <Outlet />
       </main>
 

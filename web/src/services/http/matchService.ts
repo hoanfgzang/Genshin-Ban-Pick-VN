@@ -1,4 +1,4 @@
-import type { MatchService, MatchState, MatchSummary } from '../types'
+import type { ActiveMatchInfo, MatchService, MatchState, MatchSummary } from '../types'
 import { apiRequest, getAuthToken } from './apiClient'
 
 export const httpMatchService: MatchService = {
@@ -14,6 +14,12 @@ export const httpMatchService: MatchService = {
       `/api/matches/${encodeURIComponent(code.trim().toUpperCase())}`,
       { cache: 'no-store' },
     )
+  },
+
+  async getActiveMatch() {
+    return apiRequest<ActiveMatchInfo | null>('/api/me/active-match', {
+      cache: 'no-store',
+    })
   },
 
   async listMyMatches() {

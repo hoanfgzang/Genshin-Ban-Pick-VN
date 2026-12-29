@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/toast'
 import type { MatchSide } from '@/domain/ruleset'
 import { resolveCharacterForOwned } from '@/domain/traveler'
 import { useAuthStore } from '@/features/auth/authStore'
+import { CostCheckerDialog } from '@/features/cost/CostCheckerDialog'
 import { BetweenGamesPanel } from '@/features/match/BetweenGamesPanel'
 import { DraftSlotsBoard } from '@/features/match/DraftSlotsBoard'
 import { DraftStage } from '@/features/match/DraftStage'
@@ -38,6 +39,7 @@ export function MatchPage() {
     null,
   )
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [costCheckOpen, setCostCheckOpen] = useState(false)
 
   if (loading) return <FullPageSpinner label={t('match.connecting')} />
 
@@ -226,6 +228,9 @@ export function MatchPage() {
           <Button size="sm" variant="secondary" onClick={copyInviteLink}>
             {t('match.copyInvite')}
           </Button>
+          <Button size="sm" variant="secondary" onClick={() => setCostCheckOpen(true)}>
+            {t('cost.button')}
+          </Button>
           {state.status === 'lobby' &&
             Boolean(user && !user.isGuest) &&
             hasEmptySeat && (
@@ -311,23 +316,56 @@ export function MatchPage() {
                 <p className="text-sm text-text sm:text-base">
                   {t('match.pause.desc')}
                 </p>
-                {state.pausedDisconnectedSides && state.pausedDisconnectedSides.length > 0 && (
+                {typeof state.pausedRemainingSeconds === 'number' && (
+                  <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-1 font-mono text-xs font-bold text-gold-strong">
+                    {t('match.pause.frozenTime', {
+                      time: (() => {
+                        const sec = Math.max(0, Math.ceil(state.pausedRemainingSeconds))
+                        return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+                      })(),
+                    })}
+                  </div>
+                )}
+                {state.pausedDisconnectedPlayers && state.pausedDisconnectedPlayers.length > 0 ? (
                   <div className="mt-1 flex flex-wrap justify-center gap-2">
-                    {state.pausedDisconnectedSides.map((s) => (
+                    {state.pausedDisconnectedPlayers.map((p) => (
                       <span
-                        key={s}
+                        key={`${p.side}-${p.userId}`}
                         className={cn(
                           'rounded-full border px-3 py-1 text-xs font-bold',
-                          s === 'blue'
+                          p.side === 'blue'
                             ? 'border-hydro/50 bg-hydro/15 text-hydro'
                             : 'border-danger/50 bg-danger/15 text-danger',
                         )}
                       >
-                        {s === 'blue' ? 'BLUE' : 'RED'}:{' '}
-                        {state.sides[s].player?.displayName ?? '—'}
+                        {p.side === 'blue' ? 'BLUE' : 'RED'}
+                        {p.memberIndex !== null && p.memberIndex !== undefined
+                          ? ` · P${p.memberIndex + 1}`
+                          : ''}
+                        : {p.displayName}
                       </span>
                     ))}
                   </div>
+                ) : (
+                  state.pausedDisconnectedSides &&
+                  state.pausedDisconnectedSides.length > 0 && (
+                    <div className="mt-1 flex flex-wrap justify-center gap-2">
+                      {state.pausedDisconnectedSides.map((s) => (
+                        <span
+                          key={s}
+                          className={cn(
+                            'rounded-full border px-3 py-1 text-xs font-bold',
+                            s === 'blue'
+                              ? 'border-hydro/50 bg-hydro/15 text-hydro'
+                              : 'border-danger/50 bg-danger/15 text-danger',
+                          )}
+                        >
+                          {s === 'blue' ? 'BLUE' : 'RED'}:{' '}
+                          {state.sides[s].player?.displayName ?? '—'}
+                        </span>
+                      ))}
+                    </div>
+                  )
                 )}
               </div>
             </div>
@@ -512,6 +550,15 @@ export function MatchPage() {
           excludeUserIds={seatedUserIds}
         />
       )}
+
+      <CostCheckerDialog
+        mode="match"
+        open={costCheckOpen}
+        onOpenChange={setCostCheckOpen}
+        state={state}
+        mySide={mySide}
+        myMemberIndex={myMemberIndex}
+      />
 
       {is3v3 && mySide !== null && user && !user.isGuest && state.status !== 'finished' && (
         <TeamChatPanel

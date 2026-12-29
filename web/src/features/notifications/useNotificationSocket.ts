@@ -4,8 +4,9 @@ import { toast } from '@/components/ui/toast'
 import { mergeDynamicCharacters } from '@/domain/characters'
 import type { Character } from '@/domain/character'
 import { useAuthStore } from '@/features/auth/authStore'
+import { dispatchActiveMatchEvent } from '@/features/match/useActiveMatchRedirect'
 import { t } from '@/i18n'
-import { notificationService, type NotificationItem } from '@/services'
+import { notificationService, type ActiveMatchInfo, type NotificationItem } from '@/services'
 import { apiRequest, getAuthToken } from '@/services/http/apiClient'
 import { useNotificationStore } from './notificationStore'
 
@@ -22,6 +23,7 @@ function syncCatalogFromServer(): void {
 
 interface WsNotificationMessage {
   type?: string
+  activeMatch?: ActiveMatchInfo | null
   notification?: NotificationItem
   matchCode?: string | null
   status?: 'accepted' | 'declined'
@@ -105,7 +107,9 @@ export function useNotificationSocket(): void {
       ws.onmessage = (event) => {
         try {
           const msg = JSON.parse(String(event.data)) as WsNotificationMessage
-          if (msg.type === 'notification:new' && msg.notification) {
+          if (msg.type === 'notification:hello') {
+            dispatchActiveMatchEvent(msg.activeMatch ?? null)
+          } else if (msg.type === 'notification:new' && msg.notification) {
             if (msg.notification.kind === 'new_characters') {
               syncCatalogFromServer()
               pushIncoming(msg.notification, true)
