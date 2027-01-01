@@ -76,22 +76,25 @@ describe('components/layout/AppShell', () => {
     expect(screen.queryByRole('navigation', { name: 'Tất cả tab điều hướng' })).not.toBeInTheDocument()
   })
 
-  it('chuyển ngôn ngữ VI -> EN -> KO qua LanguageSwitcher cập nhật điều hướng và html lang', async () => {
+  it('chuyển ngôn ngữ VI -> EN -> KO qua LanguageSwitcher trong menu bên trái và không hiện nút ngôn ngữ rời trên Header máy tính', async () => {
     const user = userEvent.setup()
     renderShell(['/'])
 
-    const langTrigger = screen.getByRole('button', { name: 'Chọn ngôn ngữ hiển thị' })
-    await user.click(langTrigger)
-    await user.click(screen.getByRole('menuitemradio', { name: /English/i }))
+    // Không còn nút chọn ngôn ngữ dropdown trên Header desktop
+    expect(
+      screen.queryByRole('button', { name: 'Chọn ngôn ngữ hiển thị' }),
+    ).not.toBeInTheDocument()
+
+    // Chuyển ngôn ngữ qua LanguageSwitcher dạng segmented trong drawer mobile
+    await user.click(screen.getByRole('button', { name: 'Mở menu điều hướng' }))
+    await user.click(screen.getByRole('button', { name: 'English' }))
 
     expect(document.documentElement.lang).toBe('en')
     const mainNavEn = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(within(mainNavEn).getByRole('link', { name: 'Home' })).toBeInTheDocument()
     expect(within(mainNavEn).getByRole('link', { name: 'Roster' })).toBeInTheDocument()
 
-    const langTriggerEn = screen.getByRole('button', { name: 'Select display language' })
-    await user.click(langTriggerEn)
-    await user.click(screen.getByRole('menuitemradio', { name: /한국어/i }))
+    await user.click(screen.getByRole('button', { name: '한국어' }))
 
     expect(document.documentElement.lang).toBe('ko')
     const mainNavKo = screen.getByRole('navigation', { name: '주 메뉴' })
@@ -116,8 +119,16 @@ describe('components/layout/AppShell', () => {
     expect(compactBar).toHaveAttribute('aria-hidden', 'true')
     expect(within(dropPanel).getByText('Genshin Ban/Pick VN')).toBeInTheDocument()
     expect(within(dropPanel).getByRole('link', { name: 'Kho nhân vật' })).toBeInTheDocument()
+    expect(within(dropPanel).getByRole('button', { name: 'Thông báo' })).toBeInTheDocument()
+
+    // Bấm Thông báo trong menu xổ xuống -> đóng menu & mở dialog Thông báo
+    await user.click(within(dropPanel).getByRole('button', { name: 'Thông báo' }))
+    expect(dropPanel).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('dialog', { name: 'Thông báo' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
 
     // Rời chuột -> thu gọn và hiện lại header gọn
+    await user.hover(mainNav)
     await user.unhover(mainNav)
     await act(async () => {
       await new Promise((r) => setTimeout(r, 220))

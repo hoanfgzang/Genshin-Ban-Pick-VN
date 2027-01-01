@@ -6,6 +6,8 @@ import { useAuthStore } from '@/features/auth/authStore'
 import { useActiveMatchRedirect } from '@/features/match/useActiveMatchRedirect'
 import { IncomingInvitePopup } from '@/features/notifications/IncomingInvitePopup'
 import { NewCharactersPromptDialog } from '@/features/notifications/NewCharactersPromptDialog'
+import { NotificationsDialog } from '@/features/notifications/NotificationsDialog'
+import { useNotificationStore } from '@/features/notifications/notificationStore'
 import { useNotificationSocket } from '@/features/notifications/useNotificationSocket'
 import { usePreferencesStore } from '@/features/settings/preferencesStore'
 import { useT } from '@/i18n'
@@ -13,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import {
   AdminNavIcon,
+  BellNavIcon,
   CloseNavIcon,
   FeedbackNavIcon,
   HomeNavIcon,
@@ -37,6 +40,7 @@ export function AppShell() {
   const isMatchPage = Boolean(useMatch('/match/:code'))
   const user = useAuthStore((s) => s.user)
   const headerDisplayMode = usePreferencesStore((s) => s.headerDisplayMode)
+  const unreadCount = useNotificationStore((s) => s.unreadCount)
   useNotificationSocket()
   const activeMatchBanner = useActiveMatchRedirect()
 
@@ -53,12 +57,13 @@ export function AppShell() {
     : baseNav
 
   const desktopGridCols = {
-    gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
+    gridTemplateColumns: `repeat(${navItems.length + 1}, minmax(0, 1fr))`,
   }
 
   const routeKey = location.key || location.pathname
   const [openAtKey, setOpenAtKey] = useState<string | null>(null)
   const [expandedAtKey, setExpandedAtKey] = useState<string | null>(null)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const closeTimerRef = useRef<number | null>(null)
 
   const menuOpen = openAtKey === routeKey
@@ -90,6 +95,12 @@ export function AppShell() {
   const closeHoverPanel = () => {
     clearCloseTimer()
     setExpandedAtKey(null)
+  }
+
+  const openNotifications = () => {
+    closeHoverPanel()
+    closeMenu()
+    setNotificationsOpen(true)
   }
 
   useEffect(() => {
@@ -223,6 +234,27 @@ export function AppShell() {
                       </NavLink>
                     )
                   })}
+                  <button
+                    type="button"
+                    aria-label={t('notifications.title')}
+                    title={t('notifications.title')}
+                    tabIndex={hoverExpanded ? -1 : 0}
+                    onClick={openNotifications}
+                    className="group relative flex h-14 cursor-pointer items-center justify-center text-muted transition-colors hover:text-gold-strong"
+                  >
+                    <span className="relative">
+                      <BellNavIcon className="size-5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-1/2 h-[2px] w-7 -translate-x-1/2 scale-x-0 bg-gold-strong transition-transform duration-200 group-hover:scale-x-75"
+                    />
+                  </button>
                 </nav>
               </>
             ) : (
@@ -281,13 +313,30 @@ export function AppShell() {
                       </NavLink>
                     )
                   })}
+                  <button
+                    type="button"
+                    onClick={openNotifications}
+                    className="group relative flex h-14 shrink-0 cursor-pointer items-center gap-2 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text"
+                  >
+                    <span className="relative">
+                      <BellNavIcon className="size-4.5 shrink-0" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </span>
+                    <span>{t('notifications.title')}</span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] scale-x-0 bg-gold-strong transition-transform duration-200 group-hover:scale-x-100"
+                    />
+                  </button>
                 </nav>
               </div>
             )}
 
             <div className="flex shrink-0 items-center justify-end gap-2.5">
-              <LanguageSwitcher />
-              <NotificationBell />
               <UserMenu />
             </div>
           </div>
@@ -408,6 +457,62 @@ export function AppShell() {
                         </div>
                       )
                     })}
+                    {/* Connected Notifications Column */}
+                    <div className="flex flex-col items-center">
+                      <div aria-hidden="true" className="flex flex-col items-center">
+                        <span
+                          style={{
+                            transitionDelay: hoverExpanded ? `${navItems.length * 28}ms` : '0ms',
+                          }}
+                          className={cn(
+                            'mt-2 size-1.5 rotate-45 bg-gold-strong transition-transform duration-200',
+                            hoverExpanded ? 'scale-100' : 'scale-0',
+                          )}
+                        />
+                        <span
+                          style={{
+                            transitionDelay: hoverExpanded ? `${navItems.length * 28}ms` : '0ms',
+                          }}
+                          className={cn(
+                            'h-5 w-px origin-top bg-gradient-to-b from-gold-strong/85 via-gold/45 to-gold/10 transition-transform duration-300 ease-out',
+                            hoverExpanded ? 'scale-y-100' : 'scale-y-0',
+                          )}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        tabIndex={hoverExpanded ? 0 : -1}
+                        onClick={openNotifications}
+                        style={{
+                          transitionDelay: hoverExpanded
+                            ? `${navItems.length * 28 + 40}ms`
+                            : '0ms',
+                        }}
+                        className={cn(
+                          'group relative flex w-full cursor-pointer flex-col items-center gap-1.5 px-2 pt-2 pb-4 text-center text-text/80 transition-all duration-300 ease-out hover:text-gold-strong',
+                          hoverExpanded
+                            ? 'translate-y-0 opacity-100'
+                            : '-translate-y-2.5 opacity-0',
+                        )}
+                      >
+                        <span className="relative">
+                          <BellNavIcon className="size-5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110" />
+                          {unreadCount > 0 && (
+                            <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-extrabold text-white">
+                              {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs font-semibold tracking-wide whitespace-nowrap">
+                          {t('notifications.title')}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 h-[2px] w-8 origin-center scale-x-0 bg-gold-strong transition-transform duration-200 group-hover:scale-x-100"
+                        />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Minimal dismiss trigger aligned to the right edge */}
@@ -577,6 +682,7 @@ export function AppShell() {
         {BRAND.name} · {t('brand.footer')}
       </footer>
       <IncomingInvitePopup />
+      <NotificationsDialog open={notificationsOpen} onOpenChange={setNotificationsOpen} />
       <NewCharactersPromptDialog />
       <Toaster />
     </div>
