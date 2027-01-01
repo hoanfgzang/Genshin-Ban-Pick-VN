@@ -19,6 +19,8 @@ Ngôn ngữ giao diện, tên nhân vật/vũ khí & thông báo lỗi: **đa ng
 | Chế độ Khách (kho cục bộ, xem trận) | ✅ Xong | `web/src/services/mock/`, `authStore` |
 | Phân quyền Player / Admin / Super admin | ✅ Xong | `app/core/deps.py`, `routers/admin_users.py`, `pages/AdminUsersPage.tsx` |
 | Kho nhân vật cá nhân (C0–C6, Lv 90/95/100), chỉnh Avatar & ẩn/hiện kho | ✅ Xong | `routers/inventory.py`, `routers/auth.py`, `services/avatar.py`, `features/inventory/`, `features/profile/` |
+| Trang Cài đặt (`/settings`): Hồ sơ cá nhân (tên, email, mật khẩu, avatar) & Cài đặt cá nhân (ngôn ngữ, Header, âm thanh, popup, giảm chuyển động, chế độ kho) | ✅ Xong | `routers/auth.py`, `features/settings/`, `pages/SettingsPage.tsx`, `lib/sound.ts` |
+| Header Desktop thu gọn biểu tượng + hoạt ảnh sổ xuống logo & tên đầy đủ | ✅ Xong | `components/layout/AppShell.tsx`, `NavIcons.tsx`, `UserMenu.tsx` |
 | Bộ luật & Cost (CRUD, CSV, custom cost & vũ khí trấn C0–C6, mốc giây) | ✅ Xong | `routers/rulesets.py`, `schemas/ruleset.py`, `features/rules/` |
 | Phòng đấu 1v1 realtime, BO1/BO3 | ✅ Xong | `services/draft_engine.py`, `room_manager.py`, `features/match/` |
 | Thể thức Giải Đấu 3v3 (BETA — 6 người, Snake Draft 50 bước, thời gian riêng, chia 3 phòng × 8 NV) | 🧪 BETA | `services/draft_engine.py`, `schemas/ruleset.py`, `Team3v3RosterGrid.tsx`, `PostDraftTeamsStage.tsx` |
@@ -96,4 +98,4 @@ Chi tiết số liệu (milestone, cost mặc định) nằm trong `app/schemas/
 - Backend (Python) là **nguồn quyết định** kết quả trận; frontend không được là nơi tin cậy duy nhất.
 - Mọi chuỗi hiển thị cho người dùng đi qua `web/src/i18n/` với đủ 3 ngôn ngữ (`vi`, `en`, `ko`); thông báo lỗi backend trả `message` tiếng Việt fallback kèm `errorKey`/`params` (ADR-019).
 
-_Cập nhật lần cuối: 2026-12-29 (nâng cấp 3v3 timer riêng, tạm dừng/đẩy về trận & Check Cost — ADR-024)._
+_Cập nhật lần cuối: 2027-01-01 (thêm trang Cài đặt /settings, API đổi thông tin/mật khẩu & Header icon sổ xuống — ADR-025)._

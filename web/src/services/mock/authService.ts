@@ -119,6 +119,27 @@ export const mockAuthService: AuthService = {
       throw new ServiceError('UNAUTHORIZED', 'Tài khoản không tồn tại.')
     }
     const nextUser: StoredUser = { ...target }
+    if ('displayName' in input && input.displayName !== undefined) {
+      const trimmed = input.displayName.trim()
+      if (trimmed.length < 2) {
+        throw new ServiceError(
+          'DISPLAY_NAME_REQUIRED',
+          'Tên hiển thị không được để trống.',
+          'error.auth.displayNameRequired',
+        )
+      }
+      nextUser.displayName = trimmed
+    }
+    if ('email' in input) {
+      const normalizedEmail = input.email?.trim() ? input.email.trim().toLowerCase() : null
+      if (
+        normalizedEmail &&
+        Object.values(users).some((u) => u.id !== target.id && u.email === normalizedEmail)
+      ) {
+        throw new ServiceError('EMAIL_TAKEN', 'Email đã được sử dụng.', 'error.auth.emailTaken')
+      }
+      nextUser.email = normalizedEmail
+    }
     if ('avatar' in input) {
       if (!input.avatar) {
         nextUser.avatarUrl = null
@@ -133,5 +154,37 @@ export const mockAuthService: AuthService = {
     }
     saveUsers({ ...users, [nextUser.uid]: nextUser })
     return toPublic(nextUser)
+  },
+
+  async changePassword({ currentPassword, newPassword }) {
+    await fakeLatency(100)
+    const id =
+      readJSON<string | null>(SESSION_KEY, null, 'session') ??
+      readJSON<string | null>(SESSION_KEY, null, 'local')
+    if (!id || id === GUEST_ID) {
+      throw new ServiceError('UNAUTHORIZED', 'Vui lòng đăng nhập để đổi mật khẩu.')
+    }
+    const users = loadUsers()
+    const target = Object.values(users).find((u) => u.id === id)
+    if (!target) {
+      throw new ServiceError('UNAUTHORIZED', 'Tài khoản không tồn tại.')
+    }
+    const currentHash = await hash(currentPassword)
+    if (target.passwordHash !== currentHash) {
+      throw new ServiceError(
+        'INVALID_CURRENT_PASSWORD',
+        'Mật khẩu hiện tại không đúng.',
+        'error.auth.invalidCurrentPassword',
+      )
+    }
+    const nextHash = await hash(newPassword)
+    if (target.passwordHash === nextHash) {
+      throw new ServiceError(
+        'PASSWORD_UNCHANGED',
+        'Mật khẩu mới không được trùng với mật khẩu hiện tại.',
+        'error.auth.passwordUnchanged',
+      )
+    }
+    saveUsers({ ...users, [target.uid]: { ...target, passwordHash: nextHash } })
   },
 }

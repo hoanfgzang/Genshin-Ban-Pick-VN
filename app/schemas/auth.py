@@ -82,8 +82,37 @@ class UserResponse(CamelModel):
 
 
 class UpdateProfileRequest(CamelModel):
+    display_name: str | None = None
+    email: str | None = None
     avatar: str | None = None
     is_inventory_public: bool | None = None
+
+    @field_validator("display_name")
+    @classmethod
+    def validate_display_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        if len(s) < 2 or len(s) > 30:
+            raise ValueError("Tên hiển thị phải từ 2 đến 30 ký tự.")
+        return s
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip().lower()
+        if not s:
+            return None
+        if not EMAIL_RE.match(s):
+            raise ValueError("Email không hợp lệ.")
+        return s
+
+
+class ChangePasswordRequest(CamelModel):
+    current_password: str = Field(min_length=1, max_length=72)
+    new_password: str = Field(min_length=8, max_length=72)
 
 
 class AuthResponse(CamelModel):

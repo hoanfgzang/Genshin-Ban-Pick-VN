@@ -11,6 +11,10 @@
 - **Kho nhân vật & Hồ sơ cá nhân (`/profile`)**:
   - Lưu nhân vật sở hữu kèm cung mệnh (`C0–C6`) và level (`90/95/100`). Vũ khí **không** cần lưu vào kho tài khoản.
   - Đổi **Ảnh đại diện (Avatar)** từ bộ 126 icon nhân vật Genshin có sẵn hoặc tải ảnh riêng từ máy (hỗ trợ kéo/thu phóng cắt vuông trực tiếp trên trình duyệt), bật/tắt **Công khai kho nhân vật**, và đăng xuất nhanh từ menu Avatar trên Header hoặc trang Hồ sơ.
+- **Cài đặt tài khoản & Cá nhân hóa (`/settings`)**:
+  - Truy cập nhanh từ menu biểu tượng người dùng góc phải trên thanh Header.
+  - **Hồ sơ cá nhân**: chỉnh sửa tên hiển thị, email, ảnh đại diện, quyền riêng tư kho nhân vật và đổi mật khẩu (bắt buộc xác nhận mật khẩu hiện tại).
+  - **Cài đặt cá nhân**: chuyển ngôn ngữ (`VI`/`EN`/`KO`), chọn kiểu thanh Header Desktop (thu gọn biểu tượng có hoạt ảnh sổ xuống khi di chuột / luôn hiển thị tên), giảm hiệu ứng chuyển động, bật/tắt âm thanh cảnh báo lượt & lời mời, bật/tắt popup nổi lời mời và chế độ mở Kho nhân vật mặc định.
 - **Cộng đồng Người chơi & Mời thi đấu Realtime (`/players`, `/players/:uid`)**:
   - Tìm kiếm người chơi theo UID Genshin hoặc tên hiển thị, xem trạng thái trực tuyến, kho nhân vật công khai (chế độ chỉ đọc) và lịch sử trận đấu gần đây.
   - Gửi lời mời thi đấu trực tiếp từ phòng chờ hoặc từ trang hồ sơ người chơi khác; người được mời nhận **popup lời mời realtime** (qua WebSocket `/ws/notifications`) kèm **Chuông thông báo** trên Header để tham gia hoặc từ chối ngay lập tức.

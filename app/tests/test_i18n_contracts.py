@@ -99,3 +99,40 @@ def test_ws_error_and_notice_include_i18n_keys(test_client: TestClient) -> None:
         assert unknown_err["type"] == "match:error"
         assert unknown_err["errorKey"] == "error.match.unknownAction"
         assert unknown_err["params"]["action"] == "totally_fake_action"
+
+
+def test_http_validation_unknown_route_and_500_return_error_codes(
+    test_client: TestClient,
+) -> None:
+    # 1. Validation error (422) -> VALIDATION_ERROR + errorKey
+    bad_reg = test_client.post(
+        "/api/auth/register",
+        json={"uid": "abc", "displayName": "X", "password": "123"},
+    )
+    assert bad_reg.status_code == 422
+    v_body = bad_reg.json()
+    assert v_body["code"] == "VALIDATION_ERROR"
+    assert v_body["errorKey"] == "error.validation"
+
+    # 2. Unknown route (404) -> HTTP_404 + errorKey + params
+    unknown = test_client.get("/api/nonexistent-endpoint")
+    assert unknown.status_code == 404
+    u_body = unknown.json()
+    assert u_body["code"] == "HTTP_404"
+    assert u_body["errorKey"] == "error.httpStatus"
+    assert u_body["params"] == {"status": 404}
+
+    # 3. Unhandled 500 -> INTERNAL_SERVER_ERROR without leaking exception detail
+    app = test_client.app
+
+    @app.get("/api/_test-boom")
+    async def _test_boom() -> None:
+        raise RuntimeError("secret db detail")
+
+    no_raise_client = TestClient(app, raise_server_exceptions=False)
+    boom_res = no_raise_client.get("/api/_test-boom")
+    assert boom_res.status_code == 500
+    assert "secret db detail" not in boom_res.text
+    b_body = boom_res.json()
+    assert b_body["code"] == "INTERNAL_SERVER_ERROR"
+    assert b_body["errorKey"] == "error.internalServer"

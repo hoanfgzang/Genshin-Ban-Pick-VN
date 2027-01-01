@@ -8,6 +8,7 @@ import { useInventoryStore } from '@/features/inventory/inventoryStore'
 import { useNotificationStore } from '@/features/notifications/notificationStore'
 import { AvatarEditorDialog } from '@/features/profile/AvatarEditorDialog'
 import { useT } from '@/i18n'
+import { SettingsNavIcon } from './NavIcons'
 
 interface UserMenuProps {
   compact?: boolean
@@ -84,11 +85,11 @@ export function UserMenu({ compact = false, variant, onNavigate }: UserMenuProps
 
     return (
       <>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
+        <div className="flex flex-col gap-3 border-t border-line/60 pt-3">
           <Link
             to="/profile"
             onClick={onNavigate}
-            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-panel-2"
+            className="flex min-h-11 min-w-0 items-center gap-2.5 py-1 transition hover:opacity-90"
           >
             <UserAvatar displayName={displayName} avatarUrl={user.avatarUrl} size="md" />
             <div className="flex min-w-0 flex-col leading-tight">
@@ -110,13 +111,21 @@ export function UserMenu({ compact = false, variant, onNavigate }: UserMenuProps
               {!user.isGuest && <span className="text-xs text-muted">UID {user.uid}</span>}
             </div>
           </Link>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/settings"
+              onClick={onNavigate}
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 border border-line/70 px-3 text-xs font-medium text-text transition hover:border-gold/60 hover:text-gold-strong"
+            >
+              <SettingsNavIcon className="size-4 text-gold" />
+              <span>{t('userMenu.settings')}</span>
+            </Link>
             {!user.isGuest && (
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 onClick={() => setAvatarDialogOpen(true)}
-                className="h-10 px-3 text-xs"
+                className="h-10 border border-line/70 px-3 text-xs"
               >
                 {t('userMenu.changeAvatar')}
               </Button>
@@ -125,7 +134,7 @@ export function UserMenu({ compact = false, variant, onNavigate }: UserMenuProps
               variant="ghost"
               size="sm"
               onClick={onLogout}
-              className="h-10 gap-1.5 px-3 text-xs text-danger hover:text-danger sm:text-sm"
+              className="h-10 gap-1.5 px-3 text-xs text-danger hover:text-danger"
             >
               <LogoutIcon />
               <span>{t('userMenu.logout')}</span>
@@ -262,6 +271,16 @@ export function UserMenu({ compact = false, variant, onNavigate }: UserMenuProps
             >
               <UsersIcon />
               <span>{t('userMenu.findPlayers')}</span>
+            </Link>
+
+            <Link
+              to="/settings"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-text transition hover:bg-panel-2"
+            >
+              <SettingsNavIcon className="size-4 text-gold" />
+              <span>{t('userMenu.settings')}</span>
             </Link>
           </div>
 

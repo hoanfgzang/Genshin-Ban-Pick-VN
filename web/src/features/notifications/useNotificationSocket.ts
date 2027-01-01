@@ -5,7 +5,9 @@ import { mergeDynamicCharacters } from '@/domain/characters'
 import type { Character } from '@/domain/character'
 import { useAuthStore } from '@/features/auth/authStore'
 import { dispatchActiveMatchEvent } from '@/features/match/useActiveMatchRedirect'
+import { usePreferencesStore } from '@/features/settings/preferencesStore'
 import { t } from '@/i18n'
+import { playSoundCue } from '@/lib/sound'
 import { notificationService, type ActiveMatchInfo, type NotificationItem } from '@/services'
 import { apiRequest, getAuthToken } from '@/services/http/apiClient'
 import { useNotificationStore } from './notificationStore'
@@ -118,7 +120,11 @@ export function useNotificationSocket(): void {
               const alreadyInRoom = Boolean(
                 code && pathnameRef.current.toUpperCase() === `/MATCH/${code.toUpperCase()}`,
               )
-              pushIncoming(msg.notification, !alreadyInRoom)
+              const { invitePopupEnabled, soundEnabled } = usePreferencesStore.getState()
+              if (soundEnabled && !alreadyInRoom) {
+                playSoundCue('invite')
+              }
+              pushIncoming(msg.notification, invitePopupEnabled && !alreadyInRoom)
             }
           } else if (msg.type === 'notification:updated' && msg.notification) {
             applyUpdated(msg.notification)

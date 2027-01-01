@@ -13,6 +13,7 @@ import { InventoryFilters } from '@/features/inventory/InventoryFilters'
 import { useInventoryStore } from '@/features/inventory/inventoryStore'
 import { InventorySummary } from '@/features/inventory/InventorySummary'
 import { useFilteredCharacters } from '@/features/inventory/useFilteredCharacters'
+import { usePreferencesStore } from '@/features/settings/preferencesStore'
 import { useT } from '@/i18n'
 import { mockInventoryService } from '@/services/mock/inventoryService'
 
@@ -26,7 +27,9 @@ export function ProfilePage() {
   const update = useInventoryStore((s) => s.update)
   const replace = useInventoryStore((s) => s.replace)
 
-  const [mode, setMode] = useState<'edit' | 'quick'>('edit')
+  const [mode, setMode] = useState<'edit' | 'quick'>(
+    () => usePreferencesStore.getState().defaultInventoryMode,
+  )
   const [editingSlug, setEditingSlug] = useState<string | null>(null)
   const [guestBackup, setGuestBackup] = useState<Inventory | null>(null)
 

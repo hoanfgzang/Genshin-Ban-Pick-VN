@@ -58,7 +58,7 @@ export async function apiRequest<T>(
       credentials: 'include',
     })
   } catch {
-    throw new ServiceError('NETWORK_ERROR', t('error.network'), 'error.network')
+    throw new ServiceError('ERR_NETWORK', t('error.network'), 'error.network')
   }
 
   const receivedAt = Date.now()
@@ -71,10 +71,10 @@ export async function apiRequest<T>(
   }
 
   if (!res.ok) {
-    let code = 'HTTP_ERROR'
+    let code = `HTTP_${res.status}`
     let message = t('error.httpStatus', { status: res.status })
-    let errorKey: string | undefined
-    let params: Record<string, unknown> | undefined
+    let errorKey: string | undefined = 'error.httpStatus'
+    let params: Record<string, unknown> | undefined = { status: res.status }
     try {
       const body = (await res.json()) as {
         code?: string
@@ -90,23 +90,40 @@ export async function apiRequest<T>(
               params?: Record<string, unknown>
             }
       }
-      if (body.code) code = body.code
-      if (body.errorKey) errorKey = body.errorKey
-      if (body.params) params = body.params
-      if (body.message) message = body.message
-      else if (typeof body.detail === 'string') message = body.detail
-      else if (body.detail && typeof body.detail === 'object') {
-        if (body.detail.code) code = body.detail.code
-        if (body.detail.errorKey) errorKey = body.detail.errorKey
-        if (body.detail.params) params = body.detail.params
-        if (body.detail.message) message = body.detail.message
+      const detailObj = body.detail && typeof body.detail === 'object' ? body.detail : undefined
+      const parsedCode = body.code ?? detailObj?.code
+      const parsedErrorKey = body.errorKey ?? detailObj?.errorKey
+      const parsedParams = body.params ?? detailObj?.params
+      const parsedMessage =
+        body.message ?? (typeof body.detail === 'string' ? body.detail : detailObj?.message)
+
+      if (parsedCode) {
+        code = parsedCode
+        errorKey = parsedErrorKey
+        params = parsedErrorKey ? parsedParams : undefined
+      } else if (parsedErrorKey) {
+        errorKey = parsedErrorKey
+        params = parsedParams
+      }
+      if (parsedMessage) {
+        message = parsedMessage
       }
     } catch {
       // ignore non-json error response
     }
-    throw new ServiceError(code, message, errorKey, params)
+    throw new ServiceError(code, message, errorKey, params, res.status)
   }
 
   if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  try {
+    return (await res.json()) as T
+  } catch {
+    throw new ServiceError(
+      'INVALID_RESPONSE',
+      t('error.invalidResponse'),
+      'error.invalidResponse',
+      undefined,
+      res.status,
+    )
+  }
 }

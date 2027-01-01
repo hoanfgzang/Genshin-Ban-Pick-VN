@@ -177,6 +177,26 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 - **Hệ quả / đánh đổi:** Giữ 100% tương thích ngược với dữ liệu `config_json`/`state_json` cũ; vẫn theo giả định 1 worker (ADR-005).
 - **Bằng chứng / liên kết:** `app/schemas/{ruleset,match}.py`, `app/services/room_manager.py`, `app/routers/{matches,ws_notifications}.py`, `web/src/domain/ruleset.ts`, `web/src/features/match/useActiveMatchRedirect.ts`, `web/src/features/cost/`, `web/src/features/match/Team3v3RosterGrid.tsx`
 
+### ADR-025: Trang Cài đặt (`/settings`), mở rộng chỉnh sửa hồ sơ & đổi mật khẩu, Header biểu tượng sổ xuống
+- 2027-01-01 · Accepted · Decided (chủ dự án yêu cầu và duyệt kế hoạch Tier 2)
+- **Bối cảnh:** Menu người dùng cần lối vào trang Cài đặt riêng tách biệt khỏi trang Kho nhân vật (`/profile`) để quản lý đầy đủ tên hiển thị, email, mật khẩu, ảnh đại diện và các tùy chọn cá nhân (ngôn ngữ, giao diện, âm thanh, thông báo, chế độ kho mặc định). Thanh Header Desktop cũ hiển thị nhiều chữ khá dài; cần thu gọn thành hàng icon sắc nét có hoạt ảnh sổ xuống hiển thị đầy đủ logo và tên khi di chuột.
+- **Quyết định:** Thiết kế hoàn toàn cộng thêm (additive), **không đổi schema DB SQLite** và **không cài thêm dependency ngoài**:
+  - **API Backend (`app/schemas/auth.py`, `app/routers/auth.py`):** Mở rộng `PATCH /api/auth/me` hỗ trợ cập nhật `display_name` (2–30 ký tự) và `email` (tùy `REQUIRE_EMAIL`, kiểm tra trùng `409 EMAIL_TAKEN` với tài khoản khác); thêm endpoint `POST /api/auth/change-password` bắt buộc xác thực mật khẩu hiện tại và từ chối mật khẩu mới trùng mật khẩu cũ. Trả kèm `errorKey` cho cả 3 ngôn ngữ.
+  - **Trang Cài đặt (`/settings`) & `UserMenu`:** Thêm mục **Cài đặt** vào `UserMenu` (dropdown & mobile drawer). `SettingsPage` gồm 2 tab: **Hồ sơ cá nhân** (ảnh đại diện tái sử dụng `AvatarEditorDialog`, tên hiển thị, email, công tắc công khai kho, đổi mật khẩu; UID chỉ đọc) và **Cài đặt cá nhân** (ngôn ngữ `vi/en/ko`, kiểu Header Desktop `hover | expanded`, giảm hiệu ứng chuyển động `data-reduced-motion`, âm thanh cảnh báo lượt/5 giây cuối/lời mời bằng Web Audio API, bật/tắt popup nổi lời mời trận đấu, chế độ mở Kho nhân vật mặc định).
+  - **Header Desktop (`AppShell.tsx`, `NavIcons.tsx`):** Mặc định thu gọn thành Logo + dãy nút icon `40×40px` (`h-14`). Khi di chuột/focus vào vùng Header hoặc thanh điều hướng, một khay kính mờ `position: absolute; top: 100%` sổ xuống mượt mà (Zero CLS) hiển thị đầy đủ Logo + tên thương hiệu + tagline và Icon + tên tất cả các mục điều hướng (đóng khi rời chuột sau 140ms, nhấn `Escape` hoặc chuyển trang; hỗ trợ chế độ `expanded` trong Cài đặt cá nhân).
+- **Hệ quả / đánh đổi:** Giữ 100% tương thích ngược với dữ liệu người dùng và mọi route hiện có; âm thanh dùng Web Audio API tổng hợp nhẹ nên không cần quản lý file mp3; cài đặt trải nghiệm cá nhân lưu cục bộ qua `localStorage` (`gbp:v1:preferences`).
+- **Bằng chứng / liên kết:** `app/schemas/auth.py`, `app/routers/auth.py`, `app/tests/test_auth_and_roles.py`, `web/src/components/layout/{NavIcons,AppShell,UserMenu}.tsx`, `web/src/features/settings/`, `web/src/lib/sound.ts`, `web/src/pages/SettingsPage.tsx`
+
+### ADR-026: Chuẩn hóa toàn bộ báo lỗi theo Error Code (`[ERROR_CODE]`) và ẩn chi tiết kỹ thuật nội bộ
+- 2027-01-01 · Accepted · Decided (chủ dự án yêu cầu và duyệt Phương án A)
+- **Bối cảnh:** Khi mất kết nối hoặc gặp lỗi proxy/máy chủ, ứng dụng trước đây hiển thị thông báo kỹ thuật nội bộ (`"Không thể kết nối tới máy chủ Backend. Vui lòng kiểm tra server Python đã chạy chưa."`), một số lỗi HTTP non-JSON bị gộp chung `HTTP_ERROR`, `ws_match` rò rỉ `str(exc)` ra client, và UI chưa hiển thị Error Code thống nhất.
+- **Quyết định:**
+  - **Backend (`app/main.py`, `app/routers/ws_match.py`):** Bổ sung `errorKey` cho `VALIDATION_ERROR` (422); thêm handler `StarletteHTTPException` trả `HTTP_<status>` và catch-all `Exception` trả `500 INTERNAL_SERVER_ERROR` (ghi log server, không lộ traceback). Trong `ws_match.py`, không gửi `str(exc)` ra client mà trả `WS_SERVER_ERROR` với `errorKey="error.ws.serverError"`.
+  - **Frontend (`services/types.ts`, `services/http/apiClient.ts`, `i18n/errors.ts`, `authStore.ts`, `useMatchSocket.ts`, `HomePage.tsx`):** Mở rộng `ServiceError` thêm `status?`. `apiClient` ném `ERR_NETWORK` (mất kết nối), `HTTP_<status>` (non-JSON error), `INVALID_RESPONSE` (2xx non-JSON). Mọi lỗi hiển thị qua `formatErrorDisplay(code, message)` theo chuẩn **`[ERROR_CODE] <mô tả đa ngôn ngữ>`** (lỗi lạ không phải `ServiceError` trả `[UNKNOWN_ERROR]`).
+  - **Đa ngôn ngữ (`vi`/`en`/`ko`):** Thay `error.network` loại bỏ hoàn toàn từ khóa kỹ thuật `"Backend"`/`"Python"`, bổ sung `error.internalServer` và `error.invalidResponse`, làm sạch `error.ws.serverError`.
+- **Hệ quả / đánh đổi:** 100% lỗi HTTP/WS/mạng/UI đều có mã tra cứu chuẩn hóa, bảo mật hơn (không rò rỉ stack trace / chi tiết Python) và thân thiện hơn cho người dùng cuối.
+- **Bằng chứng / liên kết:** `app/main.py`, `app/routers/ws_match.py`, `app/tests/test_i18n_contracts.py`, `web/src/services/{types.ts,http/apiClient.ts,http/apiClient.test.ts}`, `web/src/i18n/{errors.ts,index.ts,i18n.test.ts,locales/*/common.ts}`, `web/src/features/auth/authStore.ts`, `web/src/features/match/useMatchSocket.ts`, `web/src/pages/HomePage.tsx`
+
 ## Câu hỏi còn mở (chờ chủ dự án quyết định — **agent không tự quyết**)
 
 | ID | Câu hỏi | Vì sao quan trọng | Đề xuất tham khảo (chưa áp dụng) |
@@ -192,4 +212,4 @@ Nhật ký quyết định kiến trúc (ADR). Quy tắc:
 | Open-09 | Củng cố bảo mật: guard "production" cho secret mặc định, rate-limit, thu hồi token, bỏ token khỏi query WS, không trả `{exc}` thô | Rủi ro khi mở công khai | Xử lý theo từng task riêng, mỗi cái một ADR |
 | Open-10 | Ghim phiên bản Python/Node (venv đang 3.14; README nói 3.11+) | Tái lập môi trường | Thêm `.python-version`/`engines` khi duyệt |
 
-_Cập nhật lần cuối: 2026-12-29 (thêm ADR-024: thời gian riêng 3v3, pause/auto-redirect khi ngắt kết nối & Check Cost)._
+_Cập nhật lần cuối: 2027-01-01 (thêm ADR-026: chuẩn hóa Error Code [ERROR_CODE] và ẩn chi tiết kỹ thuật Backend/Python)._

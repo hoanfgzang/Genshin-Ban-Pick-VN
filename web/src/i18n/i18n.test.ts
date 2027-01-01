@@ -5,6 +5,7 @@ import { WEAPON_BY_SLUG, WEAPONS_LIST } from '@/domain/weapons'
 import {
   DICTIONARIES,
   detectBrowserLocale,
+  formatErrorDisplay,
   getCharacterName,
   getWeaponName,
   matchesCharacterQuery,
@@ -162,5 +163,25 @@ describe('i18n core & localization', () => {
     expect(rendered.vi).toContain('Đội Xanh (Player A)')
     expect(rendered.en).toContain('Blue Team (Player A)')
     expect(rendered.ko).toContain('블루 팀 (Player A)')
+  })
+
+  it('chuẩn hóa hiển thị Error Code và không chứa chuỗi kỹ thuật Python/Backend ở error.network', () => {
+    for (const loc of ['vi', 'en', 'ko'] as const) {
+      const msg = DICTIONARIES[loc]['error.network'].toLowerCase()
+      expect(msg, `${loc} error.network không được nhắc Python`).not.toContain('python')
+      expect(msg, `${loc} error.network không được nhắc Backend`).not.toContain('backend')
+    }
+
+    expect(translateError('HTTP_502', undefined, undefined, 'vi')).toBe('Lỗi máy chủ (502).')
+    expect(translateError('HTTP_502', undefined, undefined, 'en')).toBe('Server error (502).')
+    expect(translateError('HTTP_502', undefined, undefined, 'ko')).toBe('서버 오류 (502).')
+
+    expect(formatErrorDisplay('err_network', 'Không thể kết nối tới máy chủ.')).toBe(
+      '[ERR_NETWORK] Không thể kết nối tới máy chủ.',
+    )
+    expect(formatErrorDisplay('HTTP_502', '[HTTP_502] Lỗi máy chủ (502).')).toBe(
+      '[HTTP_502] Lỗi máy chủ (502).',
+    )
+    expect(formatErrorDisplay(undefined, '')).toBe('[UNKNOWN_ERROR]')
   })
 })

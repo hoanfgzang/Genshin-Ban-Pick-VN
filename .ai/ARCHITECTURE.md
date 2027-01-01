@@ -40,7 +40,7 @@ Phân lớp: **router (mỏng) → service (nghiệp vụ) → model (ORM)**; `s
 
 | Thành phần | Vai trò | Lưu ý |
 |---|---|---|
-| `main.py` | `create_app(db_engine, session_factory)`; lifespan; CORS; handler lỗi; seed admin + ruleset mặc định | Tests tiêm engine tạm — giữ chữ ký này |
+| `main.py` | `create_app(db_engine, session_factory)`; lifespan; CORS; handler lỗi (`AppError`, `RequestValidationError`, `StarletteHTTPException` → `HTTP_<status>`, catch-all `Exception` → `500 INTERNAL_SERVER_ERROR`); seed admin + ruleset mặc định | Tests tiêm engine tạm — giữ chữ ký này |
 | `core/config.py` | `Settings` (pydantic-settings, `app/.env`), `ROOT_DIR/APP_DIR/DATA_DIR/WEB_DATA_DIR` | `get_settings()` có `lru_cache` |
 | `core/database.py` | `Base`, `create_engine_and_session`, `get_db` | async SQLAlchemy |
 | `core/deps.py` | `get_optional_user`, `get_current_user`, `require_admin`, `require_super_admin`, `require_super_admin_or_secret` | Role đọc từ DB |
@@ -93,14 +93,14 @@ sequenceDiagram
 | Lớp | Thư mục | Quy tắc phụ thuộc |
 |---|---|---|
 | Trang | `pages/` | ghép feature; không chứa logic nghiệp vụ lớn |
-| Tính năng | `features/{auth,feedback,inventory,match,notifications,profile,rules}` | UI + store + logic riêng của tính năng |
-| UI nền | `components/ui` (`UserAvatar`, `Dialog`, …), `components/layout` (`LanguageSwitcher`, `NotificationBell`, `UserMenu`) | `components/ui` không import từ `features/` |
+| Tính năng | `features/{auth,feedback,inventory,match,notifications,profile,rules,settings}` | UI + store + logic riêng của tính năng |
+| UI nền | `components/ui` (`UserAvatar`, `Dialog`, …), `components/layout` (`LanguageSwitcher`, `NavIcons`, `NotificationBell`, `UserMenu`) | `components/ui` không import từ `features/` |
 | Đa ngôn ngữ | `i18n/` (`store`, `useT`, `catalog`, `errors`, `locales/{vi,en,ko}`) | zero-dependency Zustand store; `locales/vi` là nguồn chuẩn kiểu cho `en` và `ko` |
 | Domain | `domain/` | **TS thuần**: không import React/DOM/`services`/`i18n` |
 | Services | `services/` | `types.ts` (interface + DTO) → `http/*` hoặc `mock/*`; chỉ `services/` gọi `fetch` |
 | Hạ tầng | `lib/` (`cn`, `storage`), `config/brand.ts` | |
 
-- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/players`, `/players/:uid`, `/feedback`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`. `AppShell` gắn thêm `useActiveMatchRedirect()` gọi `GET /api/me/active-match` và lắng nghe `notification:hello.activeMatch` để đẩy người chơi đang rớt mạng về lại `/match/:code` (hoặc hiện banner khi đang mở tab trận song song).
+- **Routing:** `router.tsx` — `/login`, `/register`; trong `AppShell`: `/`, `/rules`, `/lobby`, `/players`, `/players/:uid`, `/feedback`, `/settings`, `/match/:code`, `/admin/users`, `/profile` (ProtectedRoute), `*`. `AppShell` gắn thêm `useActiveMatchRedirect()` gọi `GET /api/me/active-match` và lắng nghe `notification:hello.activeMatch` để đẩy người chơi đang rớt mạng về lại `/match/:code` (hoặc hiện banner khi đang mở tab trận song song). Desktop Header mặc định thu gọn dạng logo/icon và sổ xuống khay tên đầy đủ khi hover (`headerDisplayMode` trong `preferencesStore`).
 - **Auth:** `authStore` (zustand) gọi `authService`. Token: `localStorage`/`sessionStorage` + cookie httpOnly; request gửi Bearer + `credentials: 'include'`.
 - **Match:** `useMatchSocket(code)` tải state qua REST (`cache: 'no-store'`, đọc header `X-Server-Time`) rồi mở WS (kết nối & lấy snapshot nguyên tử dưới room lock), tự reconnect (1,5s), gửi `ping` kèm `clientTime` ngay khi mở và mỗi 20s (có `pong` timeout 8s chống half-open, tự resync khi `pong.stateVersion` lệch hoặc khi quay lại tab `visibilitychange`/`online`), lọc bỏ `match:state` cũ theo `(serverEpoch, stateVersion)`. `useCountdownSeconds(deadlineIso)` đếm ngược dựa trên `getServerNowMs()` (`lib/serverClock.ts`, bù lệch đồng hồ server ↔ client kiểu NTP-lite).
 - **Mock:** `VITE_API_MODE=mock` → chỉ `auth` + `inventory` dùng localStorage. Các service còn lại luôn HTTP.
@@ -113,7 +113,7 @@ sequenceDiagram
 | `services/types.ts` (`MatchState`, `SideState`, …) | `schemas/match.py` | camelCase qua `CamelModel`. **Đổi một bên phải đổi bên kia** |
 | `domain/ruleset.ts` (`RuleSetConfig`) | `schemas/ruleset.py` | BE có validator migrate dữ liệu cũ — giữ tương thích |
 | `domain/inventory.ts` | `schemas/inventory.py` | level ∈ {90,95,100}, C ∈ 0..6 (cả CHECK constraint DB) |
-| `services/http/*` | `routers/*` | `ServiceError(code, message, errorKey?, params?)` ← body `{code, message, errorKey?, params?}`; `GET /api/me/active-match` trả `ActiveMatchInfo \| null` |
+| `services/http/*` | `routers/*` | `ServiceError(code, message, errorKey?, params?)` ← body `{code, message, errorKey?, params?}`; `PATCH /api/auth/me` (tên, email, avatar, quyền riêng tư kho), `POST /api/auth/change-password`; `GET /api/me/active-match` trả `ActiveMatchInfo \| null` |
 | WS message `match:state / match:error / pong` | `ws_match.py`, `room_manager` | Envelope `match:state` & `pong` đính kèm `serverNow`, `serverEpoch`, `stateVersion` (+ `clientTime` trên `pong`), `notice` kèm `key`/`params`, `match:error` kèm `errorKey`/`params`; `GET /api/matches/{code}` trả `Cache-Control: no-store` và `X-Server-Time / X-Server-Epoch / X-State-Version` |
 
 ## 5. Dữ liệu & lưu trữ
@@ -139,7 +139,7 @@ sequenceDiagram
 3. Luật của trận lấy từ `ruleset_snapshot` lúc tạo; sửa/xóa RuleSet sau đó **không** ảnh hưởng trận đang diễn ra.
 4. Cung mệnh/level của người chơi được lấy từ kho (và chụp vào `ownedCharacters`), không nhập tay trong trận.
 5. Traveler: kho dùng slug giới tính; trong trận dùng slug nguyên tố; luôn qua `traveler.py`.
-6. `AppError` luôn trả `message` tiếng Việt (fallback) kèm `errorKey`/`params` (không lộ chi tiết nội bộ) để frontend dịch đúng ngôn ngữ người dùng.
+6. `AppError` luôn trả `message` tiếng Việt (fallback) kèm `errorKey`/`params` (không lộ chi tiết nội bộ); catch-all `500` trả `INTERNAL_SERVER_ERROR`, lỗi WS ngoài ý muốn trả `WS_SERVER_ERROR`; frontend luôn hiển thị qua `formatErrorDisplay` dạng `[ERROR_CODE] <mô tả đa ngôn ngữ>`.
 7. `web/src/data/*.json` được **cả backend đọc** — đổi tên/đường dẫn/format phải sửa `config.py`, `data_loader.py`, test.
 8. `create_app(db_engine=..., session_factory=...)` và `room_manager.bind_session_factory` là điểm tiêm của test — không đổi chữ ký tùy tiện.
 
@@ -160,4 +160,4 @@ sequenceDiagram
 
 Một tiến trình; không migration; không CI; token WS ở query string; không rate-limit; JWT không thu hồi. Danh sách đầy đủ: `../docs/PROJECT_ANALYSIS.md` §13. Chỉ xử lý khi có task riêng được duyệt.
 
-_Cập nhật lần cuối: 2026-12-29 (bổ sung `team3v3Timers`, `pausedDisconnectedPlayers`, `GET /api/me/active-match`, `notification:hello.activeMatch` & `useActiveMatchRedirect` — ADR-024)._
+_Cập nhật lần cuối: 2027-01-01 (chuẩn hóa Error Code HTTP/WS/UI [ERROR_CODE] và catch-all INTERNAL_SERVER_ERROR — ADR-026)._

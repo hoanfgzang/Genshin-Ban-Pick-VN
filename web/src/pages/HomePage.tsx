@@ -6,7 +6,7 @@ import { buttonClass } from '@/components/ui/buttonStyles'
 import { Dialog } from '@/components/ui/Dialog'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { BRAND } from '@/config/brand'
-import { useAuthStore } from '@/features/auth/authStore'
+import { errorMessage, useAuthStore } from '@/features/auth/authStore'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { announcementService, type AnnouncementItem } from '@/services'
@@ -35,11 +35,11 @@ export function HomePage() {
       setItems(list)
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('home.updates.loadError'))
+      setError(errorMessage(err))
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -52,7 +52,7 @@ export function HomePage() {
       })
       .catch((err) => {
         if (!active) return
-        setError(err instanceof Error ? err.message : t('home.updates.loadError'))
+        setError(errorMessage(err))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -104,7 +104,7 @@ export function HomePage() {
       setEditorOpen(false)
       void loadAnnouncements()
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t('home.updates.saveError'))
+      setFormError(errorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -116,7 +116,7 @@ export function HomePage() {
       await announcementService.remove(item.id)
       setItems((prev) => prev.filter((it) => it.id !== item.id))
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('home.updates.deleteError'))
+      setError(errorMessage(err))
     }
   }
 

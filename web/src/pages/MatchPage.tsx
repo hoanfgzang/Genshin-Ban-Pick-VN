@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { buttonClass } from '@/components/ui/buttonStyles'
@@ -22,8 +22,10 @@ import { UndoRequestBanner, WeaponUnlockBanner } from '@/features/match/UndoRequ
 import { useCountdownSeconds, useMatchSocket } from '@/features/match/useMatchSocket'
 import { WeaponPickerModal } from '@/features/match/WeaponPickerModal'
 import { InvitePlayerDialog } from '@/features/notifications/InvitePlayerDialog'
+import { usePreferencesStore } from '@/features/settings/preferencesStore'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
+import { playSoundCue } from '@/lib/sound'
 import type { MatchPickSlot, MatchState } from '@/services'
 
 export function MatchPage() {
@@ -40,6 +42,70 @@ export function MatchPage() {
   )
   const [inviteOpen, setInviteOpen] = useState(false)
   const [costCheckOpen, setCostCheckOpen] = useState(false)
+  const prevTurnKeyRef = useRef<string | null>(null)
+  const prevCountdownRef = useRef<number | null>(null)
+
+  const currentUserId = user && !user.isGuest ? user.id : null
+  const is3v3State = state?.format === '3v3'
+  let myTurnSide: MatchSide | null = null
+  let myTurnMemberIdx: number | null = null
+  if (state && currentUserId) {
+    if (is3v3State) {
+      for (const sKey of ['blue', 'red'] as const) {
+        const hit = (state.sides[sKey].members ?? []).find((m) => m.player?.userId === currentUserId)
+        if (hit) {
+          myTurnSide = sKey
+          myTurnMemberIdx = hit.slotIndex
+          break
+        }
+      }
+    } else if (state.sides.blue.player?.userId === currentUserId) {
+      myTurnSide = 'blue'
+    } else if (state.sides.red.player?.userId === currentUserId) {
+      myTurnSide = 'red'
+    }
+  }
+  const isMyCaptainTurn = Boolean(
+    state &&
+      myTurnSide !== null &&
+      (!is3v3State ||
+        (state.sides[myTurnSide].player?.userId
+          ? state.sides[myTurnSide].player?.userId === currentUserId
+          : myTurnMemberIdx === 0)),
+  )
+  const activeDraftStep =
+    state?.status === 'drafting'
+      ? (state.ruleset.draftSteps[state.currentStepIndex] ?? null)
+      : null
+  const isMyDraftTurn = Boolean(
+    activeDraftStep && myTurnSide === activeDraftStep.side && isMyCaptainTurn && !state?.paused,
+  )
+  const turnKey =
+    state && activeDraftStep
+      ? `${state.currentGame ?? 1}-${state.currentStepIndex}-${isMyDraftTurn ? 'me' : 'other'}`
+      : ''
+
+  useEffect(() => {
+    const prevKey = prevTurnKeyRef.current
+    prevTurnKeyRef.current = turnKey
+    if (prevKey === null || prevKey === turnKey) return
+    if (isMyDraftTurn && usePreferencesStore.getState().soundEnabled) {
+      playSoundCue('turn')
+    }
+  }, [turnKey, isMyDraftTurn])
+
+  useEffect(() => {
+    const prev = prevCountdownRef.current
+    prevCountdownRef.current = countdown
+    if (!isMyDraftTurn || countdown === null || prev === countdown) return
+    if (
+      countdown > 0 &&
+      countdown <= 5 &&
+      usePreferencesStore.getState().soundEnabled
+    ) {
+      playSoundCue('countdown')
+    }
+  }, [countdown, isMyDraftTurn])
 
   if (loading) return <FullPageSpinner label={t('match.connecting')} />
 

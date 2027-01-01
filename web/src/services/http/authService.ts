@@ -90,4 +90,11 @@ export const httpAuthService: AuthService = {
       body: JSON.stringify(input),
     })
   },
+
+  async changePassword(input) {
+    await apiRequest<{ ok: boolean }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
 }

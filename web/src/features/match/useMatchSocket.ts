@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@/components/ui/toast'
-import { translateError, translateNotice, type WsNoticePayload } from '@/i18n'
+import { formatErrorDisplay, translateError, translateNotice, type WsNoticePayload } from '@/i18n'
 import {
   getServerNowMs,
   recordOneWayClockSample,
@@ -206,7 +206,8 @@ export function useMatchSocket(code: string | undefined) {
             }
           } else if (msg.type === 'match:error' && (msg.errorKey || msg.code || msg.message)) {
             const fallbackMsg = typeof msg.message === 'string' ? msg.message : undefined
-            toast.error(translateError(msg.errorKey ?? msg.code, msg.params, fallbackMsg))
+            const translated = translateError(msg.errorKey ?? msg.code, msg.params, fallbackMsg)
+            toast.error(formatErrorDisplay(msg.code ?? 'WS_ERROR', translated))
           }
         } catch {
           // ignore malformed frames

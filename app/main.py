@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,6 +11,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger(__name__)
 
 from .core.config import get_settings
 from .core.database import Base, async_session_maker, engine
@@ -181,7 +185,39 @@ def create_app(
             first_msg = raw_msg.removeprefix("Value error, ")
         return JSONResponse(
             status_code=422,
-            content={"code": "VALIDATION_ERROR", "message": first_msg},
+            content={
+                "code": "VALIDATION_ERROR",
+                "message": first_msg,
+                "errorKey": "error.validation",
+            },
+        )
+
+    @application.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(
+        _req: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "code": f"HTTP_{exc.status_code}",
+                "message": f"Lỗi máy chủ ({exc.status_code}).",
+                "errorKey": "error.httpStatus",
+                "params": {"status": exc.status_code},
+            },
+        )
+
+    @application.exception_handler(Exception)
+    async def unhandled_exception_handler(
+        req: Request, _exc: Exception
+    ) -> JSONResponse:
+        logger.exception("Unhandled server error on %s %s", req.method, req.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "Đã xảy ra lỗi hệ thống.",
+                "errorKey": "error.internalServer",
+            },
         )
 
     @application.get("/api/health")

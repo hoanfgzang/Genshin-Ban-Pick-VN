@@ -12,6 +12,7 @@ from ..core.security import create_access_token, hash_password, verify_password
 from ..models.user import User
 from ..schemas.auth import (
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     RegisterRequest,
     UpdateProfileRequest,
@@ -145,6 +146,39 @@ async def update_me(
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
     changed = False
+    if "display_name" in body.model_fields_set:
+        if not body.display_name:
+            raise bad_request(
+                "DISPLAY_NAME_REQUIRED",
+                "Tên hiển thị không được để trống.",
+                error_key="error.auth.displayNameRequired",
+            )
+        if user.display_name != body.display_name:
+            user.display_name = body.display_name
+            changed = True
+
+    if "email" in body.model_fields_set:
+        settings = get_settings()
+        if settings.REQUIRE_EMAIL and not body.email:
+            raise bad_request(
+                "EMAIL_REQUIRED",
+                "Vui lòng nhập email cho tài khoản.",
+                error_key="error.auth.emailRequired",
+            )
+        if body.email and body.email != user.email:
+            existing_email = await db.execute(
+                select(User).where(User.email == body.email, User.id != user.id)
+            )
+            if existing_email.scalar_one_or_none():
+                raise conflict(
+                    "EMAIL_TAKEN",
+                    "Email này đã được sử dụng.",
+                    error_key="error.auth.emailTaken",
+                )
+        if user.email != body.email:
+            user.email = body.email
+            changed = True
+
     if "avatar" in body.model_fields_set:
         normalized_avatar = validate_and_normalize_avatar(body.avatar)
         if user.avatar != normalized_avatar:
@@ -161,3 +195,28 @@ async def update_me(
         await db.commit()
         await db.refresh(user)
     return _to_user_response(user)
+
+
+@router.post("/change-password")
+async def change_password(
+    body: ChangePasswordRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, bool]:
+    if not verify_password(body.current_password, user.password_hash):
+        raise bad_request(
+            "INVALID_CURRENT_PASSWORD",
+            "Mật khẩu hiện tại không đúng.",
+            error_key="error.auth.invalidCurrentPassword",
+        )
+    if verify_password(body.new_password, user.password_hash):
+        raise bad_request(
+            "PASSWORD_UNCHANGED",
+            "Mật khẩu mới không được trùng với mật khẩu hiện tại.",
+            error_key="error.auth.passwordUnchanged",
+        )
+
+    user.password_hash = hash_password(body.new_password)
+    db.add(user)
+    await db.commit()
+    return {"ok": True}

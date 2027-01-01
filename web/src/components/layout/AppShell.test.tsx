@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { usePreferencesStore } from '@/features/settings/preferencesStore'
+import { useI18nStore } from '@/i18n'
 import { AppShell } from './AppShell'
 
 function renderShell(initialEntries: string[] = ['/']) {
@@ -21,19 +23,30 @@ function renderShell(initialEntries: string[] = ['/']) {
 }
 
 describe('components/layout/AppShell', () => {
-  it('hiển thị tab hiện tại và nút mở đầy đủ tất cả tab, đóng lại sau khi chuyển trang', async () => {
+  beforeEach(() => {
+    useI18nStore.getState().setLocale('vi')
+    usePreferencesStore.getState().resetPreferences()
+  })
+
+  afterEach(() => {
+    useI18nStore.getState().setLocale('vi')
+    usePreferencesStore.getState().resetPreferences()
+  })
+
+  it('trên thiết bị di động dùng nút logo menu bên trái để mở thanh bên và đóng khi chuyển trang', async () => {
     const user = userEvent.setup()
     renderShell(['/'])
 
-    const toggleBtn = screen.getByRole('button', { name: /Tất cả tab/i })
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
+    // Không còn nút chữ "Tất cả tab"
+    expect(screen.queryByRole('button', { name: /Tất cả tab/i })).not.toBeInTheDocument()
+
+    const menuBtn = screen.getByRole('button', { name: 'Mở menu điều hướng' })
+    expect(menuBtn).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('navigation', { name: 'Tất cả tab điều hướng' })).not.toBeInTheDocument()
 
-    await user.click(toggleBtn)
+    await user.click(menuBtn)
 
-    const collapseBtn = screen.getByRole('button', { name: /Thu gọn/i })
-    expect(collapseBtn).toHaveAttribute('aria-expanded', 'true')
-
+    expect(menuBtn).toHaveAttribute('aria-expanded', 'true')
     const drawerNav = screen.getByRole('navigation', { name: 'Tất cả tab điều hướng' })
     expect(within(drawerNav).getByRole('link', { name: 'Trang chủ' })).toBeInTheDocument()
     expect(within(drawerNav).getByRole('link', { name: 'Kho nhân vật' })).toBeInTheDocument()
@@ -45,24 +58,22 @@ describe('components/layout/AppShell', () => {
 
     expect(screen.getByText('Rules Content')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Tất cả tab điều hướng' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Tất cả tab/i })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Mở menu điều hướng' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
   })
 
-  it('thu gọn thành mini-pill khi cuộn xuống và vẫn mở được đầy đủ tab', async () => {
+  it('đóng thanh menu bên trái di động khi nhấn phím Escape', async () => {
     const user = userEvent.setup()
     renderShell(['/lobby'])
 
-    act(() => {
-      Object.defineProperty(window, 'scrollY', { value: 120, writable: true, configurable: true })
-      fireEvent.scroll(window)
-    })
-
-    const pillToggle = screen.getByRole('button', { name: 'Hiển thị đầy đủ tất cả tab' })
-    expect(pillToggle).toHaveAttribute('aria-expanded', 'false')
-
-    await user.click(pillToggle)
-
+    const menuBtn = screen.getByRole('button', { name: 'Mở menu điều hướng' })
+    await user.click(menuBtn)
     expect(screen.getByRole('navigation', { name: 'Tất cả tab điều hướng' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('navigation', { name: 'Tất cả tab điều hướng' })).not.toBeInTheDocument()
   })
 
   it('chuyển ngôn ngữ VI -> EN -> KO qua LanguageSwitcher cập nhật điều hướng và html lang', async () => {
@@ -86,5 +97,48 @@ describe('components/layout/AppShell', () => {
     const mainNavKo = screen.getByRole('navigation', { name: '주 메뉴' })
     expect(within(mainNavKo).getByRole('link', { name: '홈' })).toBeInTheDocument()
     expect(within(mainNavKo).getByRole('link', { name: '캐릭터 보관함' })).toBeInTheDocument()
+  })
+
+  it('ẩn Header gọn và sổ xuống thanh kết nối đầy đủ logo + tên khi di chuột vào icon Desktop', async () => {
+    const user = userEvent.setup()
+    renderShell(['/'])
+
+    const mainNav = screen.getByRole('navigation', { name: 'Điều hướng chính' })
+    const compactBar = mainNav.closest('.mx-auto.h-14') as HTMLElement
+    expect(compactBar).not.toHaveAttribute('aria-hidden', 'true')
+
+    const dropPanel = screen.getByLabelText('Thanh điều hướng mở rộng')
+    expect(dropPanel).toHaveAttribute('aria-hidden', 'true')
+
+    // Di chuột vào thanh icon -> ẩn header gọn, hiện màn sổ xuống nối logo -> nút bấm
+    await user.hover(mainNav)
+    expect(dropPanel).toHaveAttribute('aria-hidden', 'false')
+    expect(compactBar).toHaveAttribute('aria-hidden', 'true')
+    expect(within(dropPanel).getByText('Genshin Ban/Pick VN')).toBeInTheDocument()
+    expect(within(dropPanel).getByRole('link', { name: 'Kho nhân vật' })).toBeInTheDocument()
+
+    // Rời chuột -> thu gọn và hiện lại header gọn
+    await user.unhover(mainNav)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 220))
+    })
+    expect(dropPanel).toHaveAttribute('aria-hidden', 'true')
+    expect(compactBar).not.toHaveAttribute('aria-hidden', 'true')
+
+    // Mở lại rồi bấm chuyển trang -> đóng ngay
+    await user.hover(mainNav)
+    await user.click(within(dropPanel).getByRole('link', { name: 'Bộ luật' }))
+    expect(screen.getByText('Rules Content')).toBeInTheDocument()
+    expect(dropPanel).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('hỗ trợ chế độ Header expanded luôn hiển thị tên trực tiếp không cần khay sổ xuống', () => {
+    usePreferencesStore.getState().setPreference('headerDisplayMode', 'expanded')
+    renderShell(['/'])
+
+    const mainNav = screen.getByRole('navigation', { name: 'Điều hướng chính' })
+    expect(within(mainNav).getByText('Trang chủ')).toBeInTheDocument()
+    expect(within(mainNav).getByText('Bộ luật')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Thanh điều hướng mở rộng')).not.toBeInTheDocument()
   })
 })

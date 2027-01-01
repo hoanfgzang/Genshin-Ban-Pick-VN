@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import logging
+
 import anyio
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
+
+logger = logging.getLogger(__name__)
 
 from ..core.config import get_settings
 from ..core.database import async_session_maker
@@ -143,14 +147,14 @@ async def match_websocket(websocket: WebSocket, code: str) -> None:
                 if err.params:
                     err_payload["params"] = err.params
                 await websocket.send_json(err_payload)
-            except Exception as exc:
+            except Exception:
+                logger.exception("Unhandled WS match error in room %s", code)
                 await websocket.send_json(
                     {
                         "type": "match:error",
-                        "code": "SERVER_ERROR",
+                        "code": "WS_SERVER_ERROR",
                         "errorKey": "error.ws.serverError",
-                        "params": {"detail": str(exc)},
-                        "message": f"Không thể xử lý thao tác: {exc}",
+                        "message": "Đã xảy ra lỗi xử lý từ máy chủ.",
                     }
                 )
     except WebSocketDisconnect:

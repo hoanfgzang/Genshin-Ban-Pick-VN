@@ -1,4 +1,5 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 export interface InputProps extends ComponentProps<'input'> {
@@ -8,6 +9,7 @@ export interface InputProps extends ComponentProps<'input'> {
 }
 
 export function Input({ label, error, hint, className, id, type, ...props }: InputProps) {
+  const { t } = useT()
   const autoId = useId()
   const inputId = id ?? autoId
   const describedBy = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined
@@ -38,7 +40,7 @@ export function Input({ label, error, hint, className, id, type, ...props }: Inp
             type="button"
             onClick={() => setReveal((r) => !r)}
             className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center text-muted hover:text-text"
-            aria-label={reveal ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            aria-label={reveal ? t('input.hidePassword') : t('input.showPassword')}
           >
             {reveal ? <EyeOffIcon /> : <EyeIcon />}
           </button>

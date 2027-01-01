@@ -18,8 +18,15 @@ export interface User {
 }
 
 export interface UpdateProfileInput {
+  displayName?: string
+  email?: string | null
   avatar?: string | null
   isInventoryPublic?: boolean
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
 }
 
 export interface AdminUserItem {
@@ -284,16 +291,19 @@ export class ServiceError extends Error {
   readonly code: string
   readonly errorKey?: string
   readonly params?: Record<string, unknown>
+  readonly status?: number
   constructor(
     code: string,
     message: string,
     errorKey?: string,
     params?: Record<string, unknown>,
+    status?: number,
   ) {
     super(message)
     this.code = code
     this.errorKey = errorKey
     this.params = params
+    this.status = status
     this.name = 'ServiceError'
   }
 }
@@ -306,6 +316,7 @@ export interface AuthService {
   logout(): Promise<void>
   getCurrentUser(): Promise<User | null>
   updateProfile(input: UpdateProfileInput): Promise<User>
+  changePassword(input: ChangePasswordInput): Promise<void>
 }
 
 export interface InventoryService {

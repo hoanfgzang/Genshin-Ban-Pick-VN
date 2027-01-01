@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type ComponentType, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { Toaster } from '@/components/ui/Toaster'
 import { BRAND } from '@/config/brand'
@@ -7,15 +7,28 @@ import { useActiveMatchRedirect } from '@/features/match/useActiveMatchRedirect'
 import { IncomingInvitePopup } from '@/features/notifications/IncomingInvitePopup'
 import { NewCharactersPromptDialog } from '@/features/notifications/NewCharactersPromptDialog'
 import { useNotificationSocket } from '@/features/notifications/useNotificationSocket'
+import { usePreferencesStore } from '@/features/settings/preferencesStore'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import {
+  AdminNavIcon,
+  CloseNavIcon,
+  FeedbackNavIcon,
+  HomeNavIcon,
+  InventoryNavIcon,
+  LobbyNavIcon,
+  MenuLogoIcon,
+  PlayersNavIcon,
+  RulesNavIcon,
+} from './NavIcons'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 
 interface NavItem {
   to: string
   label: string
+  icon: ComponentType<{ className?: string }>
 }
 
 export function AppShell() {
@@ -23,46 +36,81 @@ export function AppShell() {
   const location = useLocation()
   const isMatchPage = Boolean(useMatch('/match/:code'))
   const user = useAuthStore((s) => s.user)
+  const headerDisplayMode = usePreferencesStore((s) => s.headerDisplayMode)
   useNotificationSocket()
   const activeMatchBanner = useActiveMatchRedirect()
 
   const baseNav: NavItem[] = [
-    { to: '/', label: t('nav.home') },
-    { to: '/profile', label: t('nav.profile') },
-    { to: '/rules', label: t('nav.rules') },
-    { to: '/lobby', label: t('nav.lobby') },
-    { to: '/players', label: t('nav.players') },
-    { to: '/feedback', label: t('nav.feedback') },
+    { to: '/', label: t('nav.home'), icon: HomeNavIcon },
+    { to: '/profile', label: t('nav.profile'), icon: InventoryNavIcon },
+    { to: '/rules', label: t('nav.rules'), icon: RulesNavIcon },
+    { to: '/lobby', label: t('nav.lobby'), icon: LobbyNavIcon },
+    { to: '/players', label: t('nav.players'), icon: PlayersNavIcon },
+    { to: '/feedback', label: t('nav.feedback'), icon: FeedbackNavIcon },
   ]
   const navItems = user?.isSuperAdmin
-    ? [...baseNav, { to: '/admin/users', label: t('nav.adminUsers') }]
+    ? [...baseNav, { to: '/admin/users', label: t('nav.adminUsers'), icon: AdminNavIcon }]
     : baseNav
+
+  const desktopGridCols = {
+    gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
+  }
 
   const routeKey = location.key || location.pathname
   const [openAtKey, setOpenAtKey] = useState<string | null>(null)
-  const [isCondensed, setIsCondensed] = useState(false)
+  const [expandedAtKey, setExpandedAtKey] = useState<string | null>(null)
+  const closeTimerRef = useRef<number | null>(null)
 
   const menuOpen = openAtKey === routeKey
+  const hoverExpanded = headerDisplayMode === 'hover' && expandedAtKey === routeKey
   const toggleMenu = () => setOpenAtKey((cur) => (cur === routeKey ? null : routeKey))
   const closeMenu = () => setOpenAtKey(null)
 
-  useEffect(() => {
-    const onScroll = () => {
-      setIsCondensed(window.scrollY > 40)
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
     }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+  }
+
+  const openHoverPanel = () => {
+    if (headerDisplayMode !== 'hover') return
+    clearCloseTimer()
+    setExpandedAtKey(routeKey)
+  }
+
+  const scheduleCloseHoverPanel = () => {
+    clearCloseTimer()
+    closeTimerRef.current = window.setTimeout(() => {
+      setExpandedAtKey(null)
+      closeTimerRef.current = null
+    }, 150)
+  }
+
+  const closeHoverPanel = () => {
+    clearCloseTimer()
+    setExpandedAtKey(null)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+      }
+    }
   }, [])
 
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen && !hoverExpanded) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenAtKey(null)
+      if (e.key === 'Escape') {
+        setOpenAtKey(null)
+        setExpandedAtKey(null)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [menuOpen])
+  }, [menuOpen, hoverExpanded])
 
   const activeNavItem = navItems.find((item) =>
     item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to),
@@ -71,166 +119,420 @@ export function AppShell() {
     activeNavItem?.label ??
     (isMatchPage
       ? t('nav.matchRoom')
-      : location.pathname.startsWith('/login')
-        ? t('nav.login')
-        : location.pathname.startsWith('/register')
-          ? t('nav.register')
-          : t('nav.home'))
+      : location.pathname.startsWith('/settings')
+        ? t('nav.settings')
+        : location.pathname.startsWith('/login')
+          ? t('nav.login')
+          : location.pathname.startsWith('/register')
+            ? t('nav.register')
+            : t('nav.home'))
 
   const mobileContainerCls = isMatchPage
-    ? 'mx-auto w-full max-w-[1680px] px-3 sm:px-5'
-    : 'mx-auto w-full max-w-7xl px-4 sm:px-6'
+    ? 'mx-auto w-full max-w-[1680px] px-2 sm:px-4'
+    : 'mx-auto w-full max-w-7xl px-2 sm:px-4'
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header
-        className={cn(
-          'sticky top-0 z-30 h-12 sm:h-14 xl:h-16',
-          isCondensed && !menuOpen
-            ? 'pointer-events-none xl:pointer-events-auto xl:border-b xl:border-line/70 xl:bg-bg/80 xl:backdrop-blur'
-            : 'border-b border-line/70 bg-bg/80 backdrop-blur',
-        )}
-      >
-        {/* Desktop (>= xl): exact original HEAD horizontal bar */}
-        <div className="mx-auto hidden h-16 max-w-7xl items-center gap-4 px-4 xl:flex">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5">
-            <img src={BRAND.logo} alt="" className="size-9" />
-            <span className="font-extrabold tracking-wide text-gold-strong">{BRAND.name}</span>
-          </Link>
-
-          <nav
-            className="-mx-1 flex flex-1 items-center gap-1 overflow-x-auto px-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
-            aria-label={t('nav.mainAria')}
+      <header className="sticky top-0 z-30 h-14 border-b border-line/60 bg-bg/92 backdrop-blur-md">
+        {/* Desktop (>= lg): spaced unboxed logos + connected full-replace drop-down curtain */}
+        <div className="relative hidden h-14 lg:block">
+          {/* Compact Top Bar — fades & hides when drop-down curtain appears */}
+          <div
+            aria-hidden={hoverExpanded || undefined}
+            className={cn(
+              'mx-auto h-14 max-w-7xl px-6 transition-all duration-200 ease-out',
+              headerDisplayMode === 'hover'
+                ? 'grid grid-cols-[220px_minmax(0,1fr)_220px] items-center xl:grid-cols-[260px_minmax(0,1fr)_260px]'
+                : 'flex items-center justify-between gap-6',
+              hoverExpanded
+                ? 'pointer-events-none -translate-y-1.5 opacity-0'
+                : 'translate-y-0 opacity-100',
+            )}
           >
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'shrink-0 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition',
-                    isActive ? 'bg-gold/10 text-gold-strong' : 'text-muted hover:text-text',
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <LanguageSwitcher />
-          <NotificationBell />
-          <UserMenu />
-        </div>
-
-        {/* Mobile & iPad (< xl): single-tab compact bar / right-docked scroll pill + clean sheet */}
-        <div className="h-full xl:hidden">
-          {isCondensed && !menuOpen ? (
-            <div className={cn(mobileContainerCls, 'flex h-full items-center justify-end')}>
-              <div className="pointer-events-auto inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 shadow-md sm:h-10">
-                <Link to="/" className="flex shrink-0 items-center" aria-label={BRAND.name}>
-                  <img src={BRAND.logo} alt="" className="size-5" />
-                </Link>
-                <span className="max-w-28 truncate text-xs font-medium text-muted">
-                  {activeLabel}
-                </span>
-                <span className="h-4 w-px bg-line/80" aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={toggleMenu}
-                  aria-expanded={false}
-                  aria-controls="mobile-nav-drawer"
-                  aria-label={t('nav.allTabsShowAria')}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-xs font-semibold text-gold-strong transition-colors hover:text-text"
+            {headerDisplayMode === 'hover' ? (
+              <>
+                <div
+                  className="flex items-center"
+                  onMouseEnter={openHoverPanel}
+                  onMouseLeave={scheduleCloseHoverPanel}
+                  onFocus={openHoverPanel}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      scheduleCloseHoverPanel()
+                    }
+                  }}
                 >
-                  <MenuGridIcon />
-                  <span>{t('nav.allTabs')}</span>
-                  <span aria-hidden="true">▾</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div
-              className={cn(
-                mobileContainerCls,
-                'pointer-events-auto flex h-full items-center justify-between gap-2',
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <Link to="/" className="flex shrink-0 items-center gap-2">
-                  <img src={BRAND.logo} alt="" className="size-7" />
-                  <span className="hidden text-sm font-extrabold tracking-wide text-gold-strong md:inline">
-                    {BRAND.name}
-                  </span>
-                </Link>
-                <span className="text-line" aria-hidden="true">
-                  /
-                </span>
-                <span className="truncate text-sm font-semibold text-text">{activeLabel}</span>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <LanguageSwitcher />
-                <NotificationBell />
-                <button
-                  type="button"
-                  onClick={toggleMenu}
-                  aria-expanded={menuOpen}
-                  aria-controls="mobile-nav-drawer"
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-3 text-xs font-medium text-text transition hover:border-gold/60 sm:h-10 sm:text-sm"
-                >
-                  <MenuGridIcon />
-                  <span>{menuOpen ? `${t('nav.collapse')} ▴` : `${t('nav.allTabs')} ▾`}</span>
-                </button>
-                <UserMenu compact />
-              </div>
-            </div>
-          )}
-
-          {menuOpen && (
-            <>
-              <div
-                aria-hidden="true"
-                onClick={closeMenu}
-                className="pointer-events-auto fixed inset-0 top-12 z-20 bg-black/65 sm:top-14 xl:hidden"
-              />
-              <div
-                id="mobile-nav-drawer"
-                className="pointer-events-auto relative z-30 border-b border-line bg-panel xl:hidden"
-              >
-                <div className={cn(mobileContainerCls, 'flex flex-col gap-3 py-3 sm:py-4')}>
-                  <nav
-                    aria-label={t('nav.allTabsNavAria')}
-                    className="flex flex-col divide-y divide-line/40 sm:grid sm:grid-cols-4 sm:gap-2 sm:divide-y-0"
+                  <Link
+                    to="/"
+                    aria-label={BRAND.name}
+                    title={BRAND.name}
+                    className="group flex shrink-0 items-center py-2 transition"
                   >
-                    {navItems.map((item) => (
+                    <img
+                      src={BRAND.logo}
+                      alt=""
+                      className="size-8 shrink-0 transition duration-200 group-hover:scale-105 group-hover:drop-shadow-[0_0_12px_rgba(211,188,142,0.45)]"
+                    />
+                  </Link>
+                </div>
+
+                <nav
+                  aria-label={t('nav.mainAria')}
+                  style={desktopGridCols}
+                  onMouseEnter={openHoverPanel}
+                  onMouseLeave={scheduleCloseHoverPanel}
+                  onFocus={openHoverPanel}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      scheduleCloseHoverPanel()
+                    }
+                  }}
+                  className="grid w-full items-center"
+                >
+                  {navItems.map((item) => {
+                    const Icon = item.icon
+                    return (
                       <NavLink
                         key={item.to}
                         to={item.to}
                         end={item.to === '/'}
-                        onClick={closeMenu}
+                        aria-label={item.label}
+                        title={item.label}
+                        tabIndex={hoverExpanded ? -1 : 0}
                         className={({ isActive }) =>
                           cn(
-                            'flex min-h-11 items-center border-l-2 px-3 text-sm font-medium transition-colors sm:justify-center sm:rounded-lg sm:border sm:border-l',
-                            isActive
-                              ? 'border-gold bg-gold/10 font-semibold text-gold-strong sm:border-gold'
-                              : 'border-transparent text-muted hover:text-text sm:border-line/70 sm:bg-bg/50 sm:hover:border-gold/40',
+                            'group relative flex h-14 items-center justify-center transition-colors',
+                            isActive ? 'text-gold-strong' : 'text-muted hover:text-gold-strong',
                           )
                         }
                       >
-                        {item.label}
+                        {({ isActive }) => (
+                          <>
+                            <Icon className="size-5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110" />
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'absolute bottom-0 left-1/2 h-[2px] w-7 -translate-x-1/2 bg-gold-strong transition-transform duration-200',
+                                isActive
+                                  ? 'scale-x-100'
+                                  : 'scale-x-0 group-hover:scale-x-75',
+                              )}
+                            />
+                          </>
+                        )}
                       </NavLink>
-                    ))}
-                  </nav>
-                  <LanguageSwitcher variant="segmented" className="w-full" />
-                  <UserMenu variant="drawer" onNavigate={closeMenu} />
+                    )
+                  })}
+                </nav>
+              </>
+            ) : (
+              <div className="flex min-w-0 flex-1 items-center gap-8">
+                <Link
+                  to="/"
+                  aria-label={BRAND.name}
+                  title={BRAND.name}
+                  className="group flex shrink-0 items-center gap-2.5 py-2 transition"
+                >
+                  <img
+                    src={BRAND.logo}
+                    alt=""
+                    className="size-8 shrink-0 transition duration-200 group-hover:scale-105 group-hover:drop-shadow-[0_0_12px_rgba(211,188,142,0.45)]"
+                  />
+                  <span className="truncate text-sm font-extrabold tracking-wide text-gold-strong">
+                    {BRAND.name}
+                  </span>
+                </Link>
+
+                <span className="h-5 w-px shrink-0 bg-line/60" aria-hidden="true" />
+
+                <nav
+                  aria-label={t('nav.mainAria')}
+                  className="flex min-w-0 items-center gap-6 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden"
+                >
+                  {navItems.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === '/'}
+                        className={({ isActive }) =>
+                          cn(
+                            'group relative flex h-14 shrink-0 items-center gap-2 text-sm font-medium whitespace-nowrap transition-colors',
+                            isActive ? 'text-gold-strong' : 'text-muted hover:text-text',
+                          )
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <Icon className="size-4.5 shrink-0" />
+                            <span>{item.label}</span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'absolute inset-x-0 bottom-0 h-[2px] bg-gold-strong transition-transform duration-200',
+                                isActive
+                                  ? 'scale-x-100'
+                                  : 'scale-x-0 group-hover:scale-x-100',
+                              )}
+                            />
+                          </>
+                        )}
+                      </NavLink>
+                    )
+                  })}
+                </nav>
+              </div>
+            )}
+
+            <div className="flex shrink-0 items-center justify-end gap-2.5">
+              <LanguageSwitcher />
+              <NotificationBell />
+              <UserMenu />
+            </div>
+          </div>
+
+          {/* Connected Drop-down Curtain (drops from top-0, hides/replaces compact header!) */}
+          {headerDisplayMode === 'hover' && (
+            <div
+              role="region"
+              aria-label={t('nav.expandedNavAria')}
+              aria-hidden={!hoverExpanded}
+              onMouseEnter={openHoverPanel}
+              onMouseLeave={scheduleCloseHoverPanel}
+              className={cn(
+                'header-dropdown-panel absolute inset-x-0 top-0 z-40 border-b border-gold/30 bg-bg/98 shadow-[0_24px_64px_rgba(0,0,0,0.78)] backdrop-blur-xl transition-all duration-250 ease-out',
+                hoverExpanded
+                  ? 'pointer-events-auto translate-y-0 opacity-100'
+                  : 'pointer-events-none -translate-y-2.5 opacity-0',
+              )}
+            >
+              {/* Top horizontal gold hairline anchoring every connector stem */}
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-gradient-to-r from-transparent via-gold/45 to-transparent"
+              />
+
+              <div className="mx-auto max-w-7xl px-6">
+                <div className="grid grid-cols-[220px_minmax(0,1fr)_220px] items-start xl:grid-cols-[260px_minmax(0,1fr)_260px]">
+                  {/* Left Brand Lockup — exact same column width as compact bar */}
+                  <div className="flex items-center self-center border-r border-line/50 py-4 pr-5">
+                    <Link
+                      to="/"
+                      tabIndex={hoverExpanded ? 0 : -1}
+                      onClick={closeHoverPanel}
+                      className="group flex items-center gap-3 transition"
+                    >
+                      <img
+                        src={BRAND.logo}
+                        alt=""
+                        className="size-9 shrink-0 transition duration-200 group-hover:scale-105 group-hover:drop-shadow-[0_0_14px_rgba(211,188,142,0.45)]"
+                      />
+                      <div className="min-w-0 leading-tight">
+                        <div className="truncate text-sm font-extrabold tracking-wide text-gold-strong">
+                          {BRAND.name}
+                        </div>
+                        <div className="mt-1 text-[11px] leading-snug text-muted">
+                          {t('brand.tagline')}
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+
+                  {/* Connected Nav Columns: pixel-locked to compact bar center track */}
+                  <div
+                    style={desktopGridCols}
+                    className="grid w-full items-start"
+                  >
+                    {navItems.map((item, idx) => {
+                      const Icon = item.icon
+                      const stemDelay = hoverExpanded ? `${idx * 28}ms` : '0ms'
+                      const itemDelay = hoverExpanded ? `${idx * 28 + 40}ms` : '0ms'
+                      return (
+                        <div key={item.to} className="flex flex-col items-center">
+                          {/* Origin diamond node + animated vertical connector stem */}
+                          <div aria-hidden="true" className="flex flex-col items-center">
+                            <span
+                              style={{ transitionDelay: stemDelay }}
+                              className={cn(
+                                'mt-2 size-1.5 rotate-45 bg-gold-strong transition-transform duration-200',
+                                hoverExpanded ? 'scale-100' : 'scale-0',
+                              )}
+                            />
+                            <span
+                              style={{ transitionDelay: stemDelay }}
+                              className={cn(
+                                'h-5 w-px origin-top bg-gradient-to-b from-gold-strong/85 via-gold/45 to-gold/10 transition-transform duration-300 ease-out',
+                                hoverExpanded ? 'scale-y-100' : 'scale-y-0',
+                              )}
+                            />
+                          </div>
+
+                          {/* Connected Dropdown Action (unboxed editorial button) */}
+                          <NavLink
+                            to={item.to}
+                            end={item.to === '/'}
+                            tabIndex={hoverExpanded ? 0 : -1}
+                            onClick={closeHoverPanel}
+                            style={{ transitionDelay: itemDelay }}
+                            className={({ isActive }) =>
+                              cn(
+                                'group relative flex w-full flex-col items-center gap-1.5 px-2 pt-2 pb-4 text-center transition-all duration-300 ease-out',
+                                hoverExpanded
+                                  ? 'translate-y-0 opacity-100'
+                                  : '-translate-y-2.5 opacity-0',
+                                isActive
+                                  ? 'text-gold-strong'
+                                  : 'text-text/80 hover:text-gold-strong',
+                              )
+                            }
+                          >
+                            {({ isActive }) => (
+                              <>
+                                <Icon className="size-5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110" />
+                                <span className="text-xs font-semibold tracking-wide whitespace-nowrap">
+                                  {item.label}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'mt-0.5 h-[2px] w-8 origin-center bg-gold-strong transition-transform duration-200',
+                                    isActive
+                                      ? 'scale-x-100'
+                                      : 'scale-x-0 group-hover:scale-x-100',
+                                  )}
+                                />
+                              </>
+                            )}
+                          </NavLink>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {/* Minimal dismiss trigger aligned to the right edge */}
+                  <div className="flex items-center justify-end self-center py-4 pl-2">
+                    <button
+                      type="button"
+                      tabIndex={hoverExpanded ? 0 : -1}
+                      onClick={closeHoverPanel}
+                      aria-label={t('nav.collapse')}
+                      title={t('nav.collapse')}
+                      className="flex size-10 cursor-pointer items-center justify-center text-muted transition hover:text-gold-strong"
+                    >
+                      <CloseNavIcon className="size-5" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
+
+        {/* Mobile & Portrait Tablet (< lg): LEFT menu logo icon + slide-over left sidebar */}
+        <div className="h-full lg:hidden">
+          <div className={cn(mobileContainerCls, 'flex h-full items-center justify-between gap-2')}>
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={toggleMenu}
+                aria-expanded={menuOpen}
+                aria-controls="mobile-left-drawer"
+                aria-label={menuOpen ? t('nav.closeMenuAria') : t('nav.openMenuAria')}
+                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-gold-strong transition hover:text-text"
+              >
+                {menuOpen ? <CloseNavIcon className="size-5.5" /> : <MenuLogoIcon className="size-5.5" />}
+              </button>
+
+              <Link
+                to="/"
+                aria-label={BRAND.name}
+                className="flex shrink-0 items-center gap-2 pr-1"
+              >
+                <img src={BRAND.logo} alt="" className="size-7 shrink-0" />
+              </Link>
+
+              <span className="h-4 w-px shrink-0 bg-line/70" aria-hidden="true" />
+              <span className="truncate pl-2 text-sm font-semibold text-text">{activeLabel}</span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <NotificationBell />
+              <UserMenu compact />
+            </div>
+          </div>
+        </div>
       </header>
+
+      {/* Mobile Left Slide-Over Sidebar (mounted outside <header> so backdrop-blur never traps position:fixed) */}
+      {menuOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={closeMenu}
+            className="fixed inset-0 z-40 bg-black/65 backdrop-blur-[2px] lg:hidden"
+          />
+          <aside
+            id="mobile-left-drawer"
+            aria-label={t('nav.mainAria')}
+            className="mobile-left-drawer fixed inset-y-0 left-0 z-50 flex w-[min(19rem,84vw)] flex-col border-r border-line/70 bg-bg shadow-2xl shadow-black/85 lg:hidden"
+          >
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-line/60 px-4">
+              <Link
+                to="/"
+                onClick={closeMenu}
+                className="flex min-w-0 items-center gap-2.5"
+              >
+                <img src={BRAND.logo} alt="" className="size-7 shrink-0" />
+                <span className="truncate text-sm font-extrabold tracking-wide text-gold-strong">
+                  {BRAND.name}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={closeMenu}
+                aria-label={t('nav.closeMenuAria')}
+                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-muted transition hover:text-gold-strong"
+              >
+                <CloseNavIcon className="size-5" />
+              </button>
+            </div>
+
+            <nav
+              aria-label={t('nav.allTabsNavAria')}
+              className="flex-1 overflow-y-auto py-3"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={closeMenu}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex min-h-12 items-center gap-3.5 border-l-2 px-5 text-sm font-medium transition-colors',
+                        isActive
+                          ? 'border-gold-strong bg-gold/[0.08] font-semibold text-gold-strong'
+                          : 'border-transparent text-muted hover:bg-white/[0.03] hover:text-text',
+                      )
+                    }
+                  >
+                    <Icon className="size-5 shrink-0" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                )
+              })}
+            </nav>
+
+            <div className="flex shrink-0 flex-col gap-4 border-t border-line/60 px-4 py-4">
+              <LanguageSwitcher variant="segmented" className="w-full" />
+              <UserMenu variant="drawer" onNavigate={closeMenu} />
+            </div>
+          </aside>
+        </>
+      )}
 
       <main
         className={cn(
@@ -278,23 +580,5 @@ export function AppShell() {
       <NewCharactersPromptDialog />
       <Toaster />
     </div>
-  )
-}
-
-function MenuGridIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-3.5 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-    </svg>
   )
 }

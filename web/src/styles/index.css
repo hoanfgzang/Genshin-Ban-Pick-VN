@@ -140,6 +140,21 @@
   }
 }
 
+@keyframes mobile-drawer-in {
+  from {
+    opacity: 0.6;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.mobile-left-drawer {
+  animation: mobile-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .team-card-reveal-blue,
   .team-card-reveal-red {
@@ -149,4 +164,37 @@
   .draft-slot-active-ring::before {
     animation: none;
   }
+
+  .header-dropdown-panel {
+    transition: none;
+  }
+
+  .mobile-left-drawer {
+    animation: none;
+  }
+}
+
+html[data-reduced-motion='true'] .team-card-reveal-blue,
+html[data-reduced-motion='true'] .team-card-reveal-red {
+  animation: none;
+}
+
+html[data-reduced-motion='true'] .draft-slot-active-ring::before {
+  animation: none;
+}
+
+html[data-reduced-motion='true'] .header-dropdown-panel {
+  transition: none;
+}
+
+html[data-reduced-motion='true'] .mobile-left-drawer {
+  animation: none;
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

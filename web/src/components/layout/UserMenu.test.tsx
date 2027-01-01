@@ -47,6 +47,7 @@ describe('components/layout/UserMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Kho & Hồ sơ của tôi' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Đổi ảnh đại diện' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Tìm người chơi' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Cài đặt' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }))
 
@@ -55,5 +56,22 @@ describe('components/layout/UserMenu', () => {
     expect(useNotificationStore.getState().unreadCount).toBe(0)
     expect(screen.getByText('Login Page')).toBeInTheDocument()
     logoutSpy.mockRestore()
+  })
+
+  it('điều hướng tới trang /settings khi chọn mục Cài đặt trong menu tài khoản', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/lobby']}>
+        <Routes>
+          <Route path="/lobby" element={<UserMenu />} />
+          <Route path="/settings" element={<div>Settings Page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: /FurinaPlayer/i }))
+    await user.click(screen.getByRole('menuitem', { name: 'Cài đặt' }))
+
+    expect(screen.getByText('Settings Page')).toBeInTheDocument()
   })
 })

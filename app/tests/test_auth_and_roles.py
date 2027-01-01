@@ -257,3 +257,125 @@ def test_super_admin_role_management_and_secret_key(
         monkeypatch.delenv("ADMIN_SECRET_KEY", raising=False)
         get_settings.cache_clear()
 
+
+def test_update_profile_display_name_email_and_change_password(test_client: TestClient) -> None:
+    # Đăng ký 2 tài khoản
+    u1_res = test_client.post(
+        "/api/auth/register",
+        json={"uid": "807777001", "displayName": "Original Name", "email": "", "password": "OldPassword1"},
+    )
+    assert u1_res.status_code == 200
+    u1_token = u1_res.json()["token"]
+    u1_headers = {"Authorization": f"Bearer {u1_token}"}
+
+    u2_res = test_client.post(
+        "/api/auth/register",
+        json={"uid": "807777002", "displayName": "Other Player", "email": "taken@example.com", "password": "Password123"},
+    )
+    assert u2_res.status_code == 200
+
+    # Đổi tên hiển thị & thêm email hợp lệ
+    upd_res = test_client.patch(
+        "/api/auth/me",
+        headers=u1_headers,
+        json={"displayName": "  Updated Traveler  ", "email": "NewMail@Example.com"},
+    )
+    assert upd_res.status_code == 200
+    assert upd_res.json()["displayName"] == "Updated Traveler"
+    assert upd_res.json()["email"] == "newmail@example.com"
+
+    # Kiểm tra lưu bền vững qua GET /api/auth/me
+    me_res = test_client.get("/api/auth/me", headers=u1_headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["displayName"] == "Updated Traveler"
+    assert me_res.json()["email"] == "newmail@example.com"
+
+    # Từ chối email trùng với tài khoản khác
+    dup_res = test_client.patch(
+        "/api/auth/me",
+        headers=u1_headers,
+        json={"email": "taken@example.com"},
+    )
+    assert dup_res.status_code == 409
+    assert dup_res.json()["code"] == "EMAIL_TAKEN"
+    assert dup_res.json()["errorKey"] == "error.auth.emailTaken"
+
+    # Giữ nguyên email của chính mình -> 200
+    same_email_res = test_client.patch(
+        "/api/auth/me",
+        headers=u1_headers,
+        json={"email": "newmail@example.com"},
+    )
+    assert same_email_res.status_code == 200
+    assert same_email_res.json()["email"] == "newmail@example.com"
+
+    # Xóa email về None
+    clear_email_res = test_client.patch(
+        "/api/auth/me",
+        headers=u1_headers,
+        json={"email": ""},
+    )
+    assert clear_email_res.status_code == 200
+    assert clear_email_res.json()["email"] is None
+
+    # Tên hiển thị None -> 400 DISPLAY_NAME_REQUIRED
+    null_name_res = test_client.patch(
+        "/api/auth/me",
+        headers=u1_headers,
+        json={"displayName": None},
+    )
+    assert null_name_res.status_code == 400
+    assert null_name_res.json()["code"] == "DISPLAY_NAME_REQUIRED"
+    assert null_name_res.json()["errorKey"] == "error.auth.displayNameRequired"
+
+    # Tên hiển thị quá ngắn -> 422
+    short_name_res = test_client.patch(
+        "/api/auth/me",
+        headers=u1_headers,
+        json={"displayName": "A"},
+    )
+    assert short_name_res.status_code == 422
+
+    # Đổi mật khẩu: sai mật khẩu hiện tại -> 400
+    bad_pw_res = test_client.post(
+        "/api/auth/change-password",
+        headers=u1_headers,
+        json={"currentPassword": "WrongPassword1", "newPassword": "NewPassword2"},
+    )
+    assert bad_pw_res.status_code == 400
+    assert bad_pw_res.json()["code"] == "INVALID_CURRENT_PASSWORD"
+    assert bad_pw_res.json()["errorKey"] == "error.auth.invalidCurrentPassword"
+
+    # Đổi mật khẩu: trùng mật khẩu hiện tại -> 400
+    same_pw_res = test_client.post(
+        "/api/auth/change-password",
+        headers=u1_headers,
+        json={"currentPassword": "OldPassword1", "newPassword": "OldPassword1"},
+    )
+    assert same_pw_res.status_code == 400
+    assert same_pw_res.json()["code"] == "PASSWORD_UNCHANGED"
+    assert same_pw_res.json()["errorKey"] == "error.auth.passwordUnchanged"
+
+    # Đổi mật khẩu thành công
+    ok_pw_res = test_client.post(
+        "/api/auth/change-password",
+        headers=u1_headers,
+        json={"currentPassword": "OldPassword1", "newPassword": "NewPassword2"},
+    )
+    assert ok_pw_res.status_code == 200
+    assert ok_pw_res.json() == {"ok": True}
+
+    # Đăng nhập bằng mật khẩu cũ thất bại, mật khẩu mới thành công
+    old_login = test_client.post(
+        "/api/auth/login",
+        json={"uid": "807777001", "password": "OldPassword1", "remember": False},
+    )
+    assert old_login.status_code == 401
+
+    new_login = test_client.post(
+        "/api/auth/login",
+        json={"uid": "807777001", "password": "NewPassword2", "remember": False},
+    )
+    assert new_login.status_code == 200
+    assert new_login.json()["user"]["displayName"] == "Updated Traveler"
+

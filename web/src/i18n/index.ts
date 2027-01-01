@@ -10,7 +10,7 @@ export {
   matchesWeaponQuery,
   normalizeSearchText,
 } from './catalog'
-export { translateError, translateNotice, type WsNoticePayload } from './errors'
+export { formatErrorDisplay, translateError, translateNotice, type WsNoticePayload } from './errors'
 export type { TranslationDict, TranslationKey } from './locales/vi'
 export {
   DICTIONARIES,

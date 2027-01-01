@@ -11,7 +11,12 @@ export interface WsNoticePayload {
 }
 
 const CODE_FALLBACK_KEYS: Record<string, TranslationKey> = {
+  ERR_NETWORK: 'error.network',
   NETWORK_ERROR: 'error.network',
+  INTERNAL_SERVER_ERROR: 'error.internalServer',
+  INVALID_RESPONSE: 'error.invalidResponse',
+  WS_SERVER_ERROR: 'error.ws.serverError',
+  UNKNOWN_ERROR: 'error.generic',
   UNAUTHORIZED: 'error.unauthorized',
   FORBIDDEN: 'error.forbiddenAdmin',
   VALIDATION_ERROR: 'error.validation',
@@ -19,6 +24,9 @@ const CODE_FALLBACK_KEYS: Record<string, TranslationKey> = {
   UID_TAKEN: 'error.auth.uidTaken',
   EMAIL_TAKEN: 'error.auth.emailTaken',
   INVALID_CREDENTIALS: 'error.auth.invalidCredentials',
+  DISPLAY_NAME_REQUIRED: 'error.auth.displayNameRequired',
+  INVALID_CURRENT_PASSWORD: 'error.auth.invalidCurrentPassword',
+  PASSWORD_UNCHANGED: 'error.auth.passwordUnchanged',
   CANNOT_DEMOTE_SELF: 'error.admin.cannotDemoteSelf',
   CANNOT_DEMOTE_SEED_ADMIN: 'error.admin.cannotDemoteSeedAdmin',
   USER_NOT_FOUND: 'error.admin.userNotFound',
@@ -126,7 +134,21 @@ export function translateError(
     const mapped = CODE_FALLBACK_KEYS[errorKeyOrCode]
     if (mapped) return t(mapped, enriched, locale)
   }
+  if (errorKeyOrCode) {
+    const httpMatch = /^HTTP_(\d{3})$/.exec(errorKeyOrCode)
+    if (httpMatch) {
+      return t('error.httpStatus', { status: Number(httpMatch[1]) }, locale)
+    }
+  }
   return fallbackMessage || t('error.generic', undefined, locale)
+}
+
+export function formatErrorDisplay(code: string | undefined, message: string): string {
+  const normalized = (code?.trim() || 'UNKNOWN_ERROR').toUpperCase()
+  const trimmed = message.trim()
+  const prefix = `[${normalized}]`
+  if (!trimmed) return prefix
+  return trimmed.startsWith(prefix) ? trimmed : `${prefix} ${trimmed}`
 }
 
 export function translateNotice(

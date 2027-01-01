@@ -1,8 +1,9 @@
 import { create } from 'zustand'
-import { t, translateError } from '@/i18n'
+import { formatErrorDisplay, t, translateError } from '@/i18n'
 import {
   authService,
   ServiceError,
+  type ChangePasswordInput,
   type LoginInput,
   type RegisterInput,
   type UpdateProfileInput,
@@ -20,6 +21,7 @@ interface AuthState {
   loginAsGuest: () => Promise<void>
   logout: () => Promise<void>
   updateProfile: (input: UpdateProfileInput) => Promise<User>
+  changePassword: (input: ChangePasswordInput) => Promise<void>
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -58,11 +60,16 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ user, status: 'ready' })
     return user
   },
+
+  async changePassword(input) {
+    await authService.changePassword(input)
+  },
 }))
 
 export function errorMessage(err: unknown): string {
   if (err instanceof ServiceError) {
-    return translateError(err.errorKey ?? err.code, err.params, err.message)
+    const translated = translateError(err.errorKey ?? err.code, err.params, err.message)
+    return formatErrorDisplay(err.code, translated)
   }
-  return t('error.generic')
+  return formatErrorDisplay('UNKNOWN_ERROR', t('error.generic'))
 }

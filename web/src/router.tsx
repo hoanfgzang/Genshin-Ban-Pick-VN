@@ -12,6 +12,7 @@ import { PlayersPage } from '@/pages/PlayersPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { PublicProfilePage } from '@/pages/PublicProfilePage'
 import { RulesPage } from '@/pages/RulesPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 
 export const routes = [
   { path: '/login', element: <LoginPage mode="login" /> },
@@ -25,6 +26,7 @@ export const routes = [
       { path: 'players', element: <PlayersPage /> },
       { path: 'players/:uid', element: <PublicProfilePage /> },
       { path: 'feedback', element: <FeedbackPage /> },
+      { path: 'settings', element: <SettingsPage /> },
       { path: 'match/:code', element: <MatchPage /> },
       { path: 'admin/users', element: <AdminUsersPage /> },
       {
